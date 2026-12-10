@@ -1,4 +1,5 @@
 import outline from './data/japan-outline.js';
+import lakeBiwa from './data/lake-biwa.js';
 import { prefectures } from './world-data.js';
 
 export function atlas(canvas,selected,choose,highlighted=[],detail={}) {
@@ -12,6 +13,20 @@ export function atlas(canvas,selected,choose,highlighted=[],detail={}) {
   for(const ring of outline){
     ctx.beginPath();ring.forEach(([x,y],i)=>ctx[i?'lineTo':'moveTo'](...coords(x,y)));ctx.closePath();
     ctx.fillStyle='#ece0ba';ctx.strokeStyle='#728c7d';ctx.lineWidth=2.3;ctx.stroke();ctx.fill();
+  }
+  ctx.beginPath();
+  lakeBiwa.forEach(([lon,lat],i)=>ctx[i?'lineTo':'moveTo'](...coords(lon,lat)));
+  ctx.closePath();
+  ctx.fillStyle='#b2d3c8';
+  ctx.strokeStyle='#728c7d';
+  ctx.lineWidth=1.4;
+  ctx.fill();
+  ctx.stroke();
+  if(detail.region==='JP-25'){
+    const [x,y]=coords(136.131,35.306);
+    ctx.font='20px serif';
+    ctx.fillStyle='#385c53';
+    ctx.fillText('琵琶湖',x-19,y-5);
   }
   const glyph=(lon,lat,symbol)=>{
     const [x,y]=coords(lon,lat);ctx.save();ctx.translate(x,y);ctx.lineWidth=1.7;
@@ -77,7 +92,9 @@ export function atlas(canvas,selected,choose,highlighted=[],detail={}) {
 }
 
 export function regionBounds(towns){
-  const lons=towns.map(town=>town.lon),lats=towns.map(town=>town.lat);
+  const landmarks=towns[0]?.pref==='JP-25'?lakeBiwa:[];
+  const lons=[...towns.map(town=>town.lon),...landmarks.map(([lon])=>lon)];
+  const lats=[...towns.map(town=>town.lat),...landmarks.map(([,lat])=>lat)];
   const lon=(Math.max(...lons)+Math.min(...lons))/2,lat=(Math.max(...lats)+Math.min(...lats))/2;
   const size=Math.max(.29,(Math.max(...lats)-Math.min(...lats))*.72,(Math.max(...lons)-Math.min(...lons))*.60);
   return [lon-size*1.35,lon+size*1.35,lat-size,lat+size];

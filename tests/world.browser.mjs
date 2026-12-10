@@ -128,9 +128,24 @@ async function verifyRegions(browser,origin,tile,errors){
   await mobile.getByRole('heading',{name:'琵琶湖と近江の暮らし'}).waitFor();
   await mobile.getByRole('button',{name:'絵地図に現在地'}).tap();
   await mobile.getByText('この画面だけに現在地を表示しています。').waitFor();
+  const {lakePixel,kokaPin}=await mobile.locator('#japan-map').evaluate(async canvas=>{
+    const {regionBounds}=await import('/world-map.js');
+    const {editionTownsFor,regionalTowns}=await import('/regional-editions.js');
+    const [west,east,south,north]=regionBounds(editionTownsFor('JP-25'));
+    const {lat,lon}=regionalTowns.koka, {width,height}=canvas.getBoundingClientRect();
+    const project=(x,y)=>[(x-west)/(east-west),(north-y)/(north-south)];
+    const [x,y]=project(136.12,35.24),[a,b]=project(lon,lat);
+    return {
+      lakePixel:Array.from(canvas.getContext('2d').getImageData(x*canvas.width,y*canvas.height,1,1).data),
+      kokaPin:{x:a*width,y:b*height}
+    };
+  });
+  assert.deepEqual(lakePixel,[178,211,200,255],'Lake Biwa is painted as water in the regional view');
   await shot('atlas');
   assert.ok(await mobile.evaluate(async()=>!(await (await import('/storage.js')).read('world'))));
-  await mobile.getByRole('link',{name:'甲賀市',exact:true}).tap();
+  await mobile.locator('#japan-map').tap({position:kokaPin});
+  await mobile.waitForURL(/city=koka/);
+  await mobile.locator('.region-cities a[aria-current="page"]').filter({hasText:'甲賀市'}).waitFor();
   assert.equal(await mobile.locator('.region-entry').count(),1);
   await mobile.getByRole('link',{name:'実用地図',exact:true}).tap();
   await mobile.locator('.tile-widget canvas').waitFor();
@@ -158,6 +173,8 @@ async function verifyRegions(browser,origin,tile,errors){
   await mobile.getByRole('heading',{name:'旅人の家'}).waitFor();
   await mobile.clock.setFixedTime(new Date('2026-12-10T11:05:00Z'));
   await mobile.reload();
+  const intro=mobile.getByRole('dialog').getByRole('button',{name:'タップでスキップ'});
+  if(await intro.isVisible())await intro.tap();
   await mobile.getByText('冬の夜',{exact:true}).waitFor();
   await shot('home');
   await mobile.goto(origin+'#medals');

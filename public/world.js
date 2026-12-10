@@ -287,7 +287,7 @@ export function createWorld(root,{go,notify,profile,records,onRecords}){
         go('#atlas?'+next);
       };
       if(canvas){
-        const paint=location=>atlas(canvas,p.id,id=>changePref(id,params),markers,{towns,city:city?.id,chooseCity,location});
+        const paint=location=>atlas(canvas,p.id,id=>changePref(id,params),markers,{towns,region:towns.length?p.id:null,city:city?.id,chooseCity,location});
         paint();
         const locate=root.querySelector('[data-atlas-locate]'),status=root.querySelector('[data-atlas-position]');
         locate.onclick=()=>{

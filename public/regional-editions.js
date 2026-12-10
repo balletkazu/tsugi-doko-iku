@@ -18,7 +18,7 @@ const sources={
   funa:['農林水産省 うちの郷土料理','https://www.maff.go.jp/j/keikaku/syokubunka/k_ryouri/search_menu/menu/funa_zushi_shiga.html'],
   leaf:['伝統的工芸品産業振興協会','https://kougeihin.jp/craft/1502/'],
   kutani:['伝統的工芸品産業振興協会','https://kougeihin.jp/craft/0405/'],
-  rice:['ユネスコ無形文化遺産','https://ich.unesco.org/en/RL/oku-noto-no-aenokoto-00271'],
+  rice:['文化遺産オンライン（文化庁）','https://online.bunka.go.jp/heritages/detail/199492'],
   alpine:['環境省 白山国立公園','https://www.env.go.jp/park/hakusan/'],
   lacquer:['伝統的工芸品産業振興協会','https://kougeihin.jp/craft/0517/'],
   ichijodani:['福井県立一乗谷朝倉氏遺跡博物館','https://asakura-museum.pref.fukui.lg.jp/'],
