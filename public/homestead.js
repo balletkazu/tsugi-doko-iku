@@ -38,7 +38,7 @@ function image(url,draw){
   const img=new Image();img.onload=draw;img.src=url;return img;
 }
 function loaded(img){return img?.complete&&img.naturalWidth>0;}
-export function mountHomestead(root,{game,avatar,reduced,commit,notify}){
+export function mountHomestead(root,{game,avatar,reduced,commit,notify,focusItem}){
   const scene=root.querySelector('[data-homestead]');
   if(!scene)return ()=>{};
   const area=scene.dataset.homestead,spec=homeAreas[area],editing=scene.dataset.edit==='true';
@@ -419,6 +419,16 @@ export function mountHomestead(root,{game,avatar,reduced,commit,notify}){
     busy=true;control.setAttribute('aria-disabled','true');
     try{await commit(layout,dest);dirty=false;}catch(error){notify(error.message);}
     finally{busy=false;control.removeAttribute('aria-disabled');}
+  }
+  if(editing&&homeStock(game).includes(focusItem)){
+    const existing=objects().find(item=>item.kind===focusItem);
+    if(existing){
+      selected=existing.id;
+      tell(furniture(focusItem).name+'を選びました。');
+    }else if(!allUsed().has(focusItem)&&(!furniture(focusItem).outside||spec.outside)){
+      armed=focusItem;
+      tell(furniture(focusItem).name+'を置く場所をタップ。');
+    }
   }
   refreshPhoto();refreshTools();resize();
   const timer=reduced?0:setInterval(()=>{if(!document.hidden){frame++;request();}},110);

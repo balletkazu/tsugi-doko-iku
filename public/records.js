@@ -1,7 +1,11 @@
 import { escapeHtml as e, mapsSearch } from './core.js';
 import { importPhoto } from './storage.js';
 import {collectionItem} from './item-catalog.js';
-import { empty, external, icon, link, page } from './ui.js';
+import { external, icon, link, page } from './ui.js';
+import {memoriesForTrip,memoryUrl,savedSearchUrl,tripActivityUrl,tripUrl} from './toyama-trip.js';
+import {journeyLines,savedJourneyMarkup} from './saved-journey.js';
+import {dateInJapan} from './travel-life.js';
+import {activities} from './world-data.js';
 
 export const recordGroup = type => type === 'trip' ? 'trips' : 'journals';
 const recordHome = type => type === 'trip' ? '#plan' : '#plan?view=journal';
@@ -24,31 +28,68 @@ function formScreen(type, entry) {
   return page(title,trip ? '日付、立ち寄り先、移動のメモをまとめる。' : '思い出す風景や、そのときの気持ちを残す。',`${back(type)}<form id="record-form" data-type="${type}" data-id="${entry?.id ?? ''}" class="surface flow"><label>タイトル<input name="title" required maxlength="100" value="${e(entry?.title)}" placeholder="${trip ? '例：海辺をめぐる一日' : '例：森で出会った音'}"></label><div class="field-grid"><label>日付<input type="date" name="date" value="${e(entry?.date)}"></label><label>${trip ? '主な目的地' : '訪ねた場所'}<input name="place" maxlength="120" value="${e(entry?.place)}"></label></div>${trip ? `<label>旅程・立ち寄り先<textarea name="body" maxlength="4000" rows="5">${e(entry?.body)}</textarea></label><label>交通・持ち物のメモ<textarea name="transport" maxlength="2000" rows="3">${e(entry?.transport)}</textarea></label>` : `<label>そのときの気持ち<select name="mood">${moods.map(value=>`<option ${value===mood?'selected':''}>${value}</option>`).join('')}</select></label><label>日記の本文<textarea name="body" maxlength="4000" rows="7">${e(entry?.body)}</textarea></label>`}${photoFields(entry)}<p class="notice">公開範囲：自分だけ。このブラウザーに保存されます。</p><div class="actions"><button class="button" type="submit">${entry ? '変更を保存する' : '保存する'}${icon('arrow')}</button>${link(entry ? `#${type}/${entry.id}` : recordHome(type),'戻る',null,'text-link')}</div><p id="record-error" class="error" role="alert" hidden></p></form>`,{narrow:true,eyebrow:trip ? 'Trip booklet' : 'Travel journal'});
 }
 
-function itemScreen(type, entry) {
+function tripMemories(entry,entries){
+  const linked=memoriesForTrip(entries,entry.id);
+  return `<section class="linked-memories flow">
+    <h2>旅の思い出</h2>
+    ${linked.map(memory=>`<article class="linked-memory">
+      ${memory.photo?`<img data-trip-photo="${e(memory.id)}" alt="この体験に添えた写真" loading="lazy">`:''}
+      <div><small>${e(dateInJapan(new Date(memory.date)))} · ${e(activities[memory.activity]?.[0]??'体験')}</small>
+      <h3>${link(memoryUrl(memory.id),memory.place||'旅の絵日記',null,'text-link')}</h3>
+      ${memory.note?`<p class="prewrap">${e(memory.note)}</p>`:''}</div>
+    </article>`).join('')}
+    ${link(tripActivityUrl(entry.id),linked.length?'この旅の体験を追加する':'この旅の体験を記録する','edit','button button-outline no-print')}
+  </section>`;
+}
+function itemScreen(type, entry, memories) {
   const trip = type === 'trip';
   const keepsakes=(entry.keepsakeIds??[]).map(collectionItem).filter(Boolean);
   const souvenirs=keepsakes.length?`<p class="muted record-keepsakes">添えた記念品　${keepsakes.map(item=>e(item.name)).join('・')}</p>`:'';
-  return page(entry.title,trip ? '旅の栞' : '旅の日記・自分だけ',`${back(type)}<article class="surface flow">${entry.date || entry.place ? `<p>${[entry.date,entry.place].filter(Boolean).map(e).join(' · ')}</p>` : ''}${entry.mood && entry.mood !== '指定なし' ? `<p class="eyebrow">${e(entry.mood)}</p>` : ''}${entry.photos?.length ? `<div class="photo-list" data-photos="${entry.id}"></div>` : ''}${souvenirs}${entry.body ? `<section class="flow"><h2>${trip ? '旅程・立ち寄り先' : '日記'}</h2><p class="prewrap">${e(entry.body)}</p></section>` : ''}${entry.transport ? `<section class="flow"><h2>交通・持ち物のメモ</h2><p class="prewrap">${e(entry.transport)}</p></section>` : ''}${entry.place ? `<div class="no-print">${external(mapsSearch(entry.place),'地図で見る')}</div>` : ''}<div class="actions no-print">${link(`#${type}/${entry.id}/edit`,'編集する','edit','button button-outline')}${trip ? '<button class="button button-outline" type="button" data-action="print">印刷・PDFにする</button><button class="button button-outline" type="button" data-action="share">テキストで共有</button>' : ''}<button class="button button-danger" type="button" data-action="delete-record" data-type="${type}" data-id="${entry.id}">削除</button></div>${trip ? '<small class="muted no-print">テキスト共有には写真を含みません。</small>' : ''}</article>`,{narrow:true,eyebrow:trip ? 'Trip booklet' : 'Travel journal'});
+  const journey=trip?entry.journey:null;
+  return page(entry.title,trip?'旅の栞':'旅の日記・自分だけ',`${back(type)}<article class="surface flow">
+    ${entry.date||entry.place?`<p>${[entry.date,entry.place].filter(Boolean).map(e).join(' · ')}</p>`:''}
+    ${entry.mood && entry.mood !== '指定なし'?`<p class="eyebrow">${e(entry.mood)}</p>`:''}
+    ${journey?savedJourneyMarkup(journey):''}
+    ${entry.body?`<section class="flow"><h2>${trip?'旅程・立ち寄り先':'日記'}</h2><p class="prewrap">${e(entry.body)}</p></section>`:''}
+    ${entry.transport?`<section class="flow"><h2>交通・持ち物のメモ</h2><p class="prewrap">${e(entry.transport)}</p></section>`:''}
+    ${entry.photos?.length?`<div class="photo-list" data-photos="${e(entry.id)}"></div>`:''}
+    ${souvenirs}
+    ${trip?tripMemories(entry,memories):''}
+    ${entry.place&&!journey?`<div class="no-print">${external(mapsSearch(entry.place),'地図で見る')}</div>`:''}
+    <div class="actions no-print">
+      ${link((trip?tripUrl(entry.id):'#journal/'+encodeURIComponent(entry.id))+'/edit','編集する','edit','button button-outline')}
+      ${journey?link(savedSearchUrl(entry.id),'この条件で検索し直す','route','text-link'):''}
+      ${trip?'<button class="button button-outline" type="button" data-action="print">印刷・PDFにする</button><button class="button button-outline" type="button" data-action="share">テキストで共有</button>':''}
+      <button class="button button-danger" type="button" data-action="delete-record" data-type="${type}" data-id="${e(entry.id)}">削除</button>
+    </div>${trip?'<small class="muted no-print">テキスト共有には写真や絵日記の体験は含みません。</small>':''}
+  </article>`,{narrow:true,eyebrow:trip?'Trip booklet':'Travel journal'});
 }
-
-export function recordScreen(type, id, edit, data) {
+export function recordScreen(type, id, edit, data, memories=[]) {
   if (!id || id === 'new') return formScreen(type);
   const entry = data[recordGroup(type)].find(item=>item.id === id);
   if (!entry) return missing(type);
-  return edit === 'edit' ? formScreen(type,entry) : itemScreen(type,entry);
+  return edit === 'edit' ? formScreen(type,entry) : itemScreen(type,entry,memories);
 }
 
-export function renderPhotos(view, data) {
-  for (const gallery of view.querySelectorAll('[data-photos]')) {
-    const entry = [...data.trips,...data.journals].find(item=>item.id === gallery.dataset.photos);
-    for (const [index,blob] of (entry?.photos ?? []).entries()) {
-      const url = URL.createObjectURL(blob);
-      photoUrls.add(url);
-      const image = new Image();
-      image.src = url;
-      image.alt = `旅の記録写真 ${index+1}`;
+function photoUrl(blob){
+  const url=URL.createObjectURL(blob);
+  photoUrls.add(url);
+  return url;
+}
+
+export function renderPhotos(view,data,memories=[]){
+  for(const gallery of view.querySelectorAll('[data-photos]')){
+    const entry=[...data.trips,...data.journals].find(item=>item.id===gallery.dataset.photos);
+    for(const [index,blob] of (entry?.photos??[]).entries()){
+      const image=new Image();
+      image.src=photoUrl(blob);
+      image.alt=`旅の記録写真 ${index+1}`;
       gallery.append(image);
     }
+  }
+  for(const image of view.querySelectorAll('[data-trip-photo]')){
+    const blob=memories.find(memory=>memory.id===image.dataset.tripPhoto)?.photo;
+    if(blob)image.src=photoUrl(blob);
   }
 }
 
@@ -69,13 +110,14 @@ export async function submitRecord(form, current) {
   for (const file of fresh) photos.push(await importPhoto(file));
   return {
     ...(current?.keepsakeIds?{keepsakeIds:current.keepsakeIds}:{}),
+    ...(current?.journey?{journey:current.journey}:{}),
     id:current?.id ?? crypto.randomUUID(), title, date:value('date'), place:value('place'), body:value('body'),
     transport:value('transport'), mood:value('mood'), photos, updatedAt:Date.now()
   };
 }
 
 export async function shareTrip(entry) {
-  const text = [entry.title,entry.date,entry.place,entry.body,entry.transport,entry.place && mapsSearch(entry.place)].filter(Boolean).join('\n\n');
+  const text = [entry.title,entry.date,entry.place,entry.body,entry.transport,journeyLines(entry.journey).join('\n'),!entry.journey && entry.place && mapsSearch(entry.place)].filter(Boolean).join('\n\n');
   if (navigator.share) {
     try {
       await navigator.share({ title:entry.title, text });

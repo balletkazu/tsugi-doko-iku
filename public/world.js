@@ -5,7 +5,7 @@ import {places} from './data.js';
 import {update,importPhoto} from './storage.js';
 import {avatarDefaults,avatarFrom,saveAppearance,activities,prefectures,regions,inventory,items,estimateActivity,newEntry} from './world-data.js';
 import {homesteadScreen,mountHomestead} from './homestead.js';
-import {readHome,validateHome} from './home-layout.js';
+import {decorationUrl,readHome,validateHome} from './home-layout.js';
 import {cabinetScreen,proposal,exportProposal,relicArt} from './cabinet.js';
 import {keepsakesFor,eventFor} from './regional-data.js';
 import {keepEarnedMedals,selectedTitle} from './medals.js';
@@ -19,6 +19,7 @@ import {economy,reward,purchase,recordSteps,shopScreen,lifeTrips,companionScreen
 import {nearbyTransport,toyamaMobility} from './mobility.js';
 import {playRoomSound} from './room.js';
 import {atlas,practicalMap,practicalMarkup} from './world-map.js';
+import {memoryUrl,toyamaDestination,toyamaDestinations,toyamaDestinationUrl,toyamaPrefecture,tripById,tripUrl,visitTimestamp} from './toyama-trip.js';
 
 const guideText=['はじめまして！','この世界には、まだあなたの知らない場所がたくさんあります。','これから一緒に、いろんな場所へ旅に出て、いろんなものに出会いましょう。'];
 const person=(pose='look',extra='')=>`<canvas data-person data-pose="${pose}" width="96" height="96" aria-hidden="true" ${extra}></canvas>`;
@@ -30,7 +31,7 @@ const characterSpot=(pose,extra='')=>`<div class="scene-person">${person(pose,ex
 const choice=(v,label,selected)=>`<option value="${e(v)}" ${selected?'selected':''}>${e(label)}</option>`;
 const selectPref=(value,optional=false)=>(optional?choice('','記録しない',!value):'')+regions.map(region=>`<optgroup label="${region}">${prefectures.filter(p=>p.region===region).map(p=>choice(p.id,p.name,p.id===value)).join('')}</optgroup>`).join('');
 const stamp=(text)=>`<span class="field-stamp"><span>✧</span>${e(text)}</span>`;
-const dateLabel=date=>new Intl.DateTimeFormat('ja-JP',{year:'numeric',month:'short',day:'numeric'}).format(date);
+const dateLabel=date=>new Intl.DateTimeFormat('ja-JP',{year:'numeric',month:'short',day:'numeric',timeZone:'Asia/Tokyo'}).format(date);
 const byId=id=>prefectures.find(p=>p.id===id);
 const guideFooter=()=>btn('skip','案内をスキップ','world-text');
 const where=(entry)=>[byId(entry.pref)?.name,entry.place].filter(Boolean).join('・')||'旅先';
@@ -67,9 +68,10 @@ export function createWorld(root,{go,notify,profile,records,onRecords}){
     if(!record)return '';
     const [title,description,,hint]=event??['旅の思い出が届きました','絵日記にこの日の思い出を残しました。'];
     const receipt=record.reward;
-    const relief=(receipt?.finds??record.finds??[]).map(collectionItem).filter(Boolean);
-    return `<section class="episode">${person(!receipt||receipt.item||receipt.coins||receipt.medals?.length||relief.length?'joy':'look')}<div><h2>${title}</h2><p>${description}</p>
-      ${receipt?.item||receipt?.coins?`<p class="episode-reward">${receipt.item?e(items[receipt.item]):''}${receipt.item&&receipt.coins?' · ':''}${receipt.coins?receipt.coins+' 旅コイン':''}を受け取りました。</p>`:''}${hint?`<small>${hint}</small>`:''}${relief.map(item=>`<div class="episode-keepsake">${relicArt(item)}<span>${e(item.name)}が図鑑に届きました。</span></div>`).join('')}</div>${relief.length?a('#cabinet','図鑑をひらく','world-text'):''}${receipt?.medals?.length?a('#medals','届いた勲章を見る','world-text'):''}</section>`;
+    const newFinds=new Set(receipt?.finds??record.finds??[]);
+    const relief=(record.finds??receipt?.finds??[]).map(collectionItem).filter(Boolean);
+    return `<section class="episode">${person(!receipt||receipt.item||receipt.coins||receipt.medals?.length||newFinds.size?'joy':'look')}<div><h2>${title}</h2><p>${description}</p>
+      ${receipt?.item||receipt?.coins?`<p class="episode-reward">${receipt.item?e(items[receipt.item]):''}${receipt.item&&receipt.coins?' · ':''}${receipt.coins?receipt.coins+' 旅コイン':''}を受け取りました。</p>`:''}${hint?`<small>${hint}</small>`:''}${relief.map(item=>`<div class="episode-keepsake">${relicArt(item)}<div><span>${e(item.name)}${newFinds.has(item.id)?'が図鑑に届きました。':'は図鑑に所蔵しています。'}</span> ${a(decorationUrl(game,item.id),'家に飾る','world-text')}</div></div>`).join('')}</div>${relief.length?a('#cabinet','図鑑をひらく','world-text'):''}${receipt?.medals?.length?a('#medals','届いた勲章を見る','world-text'):''}</section>`;
   }
   const mapFilters={visited:'訪問済み',saved:'行きたい場所',journal:'旅の記録'};
   function journalsFor(pref){
@@ -93,7 +95,7 @@ export function createWorld(root,{go,notify,profile,records,onRecords}){
     const recall=entries().filter(entry=>entry.pref===pref.id);
     const list=filter==='saved'?saved.map(p=>a('#place/'+p.id,e(p.name),'world-text')).join(''):
       filter==='journal'?[
-        ...recall.map(entry=>a('#memories?pref='+pref.id,e(where(entry)),'world-text')),
+        ...recall.map(entry=>a(memoryUrl(entry.id),e(where(entry)),'world-text')),
         ...journalsFor(pref).map(entry=>a('#journal/'+e(entry.id),e(entry.title),'world-text'))
       ].join(''):'';
     return `<section class="page atlas-page"><header class="page-title"><h1>日本地図</h1></header>
@@ -104,6 +106,12 @@ export function createWorld(root,{go,notify,profile,records,onRecords}){
       <section class="travel-collection"><h2>${e(pref.name)}</h2>${visited?'<p class="muted">訪問記録があります。</p>':''}
       ${list?`<div class="world-actions">${list}</div>`:filter!=='visited'?'<p class="muted">この都道府県の記録はまだありません。</p>':''}
       <div class="world-actions">${a('#stamps/prefecture?item='+pref.id,'スタンプを見る')}${a('#discover','旅先を探す','world-text')}${a('#nearby','寄り道','world-text')}</div>
+      ${pref.id===toyamaPrefecture?`<section class="toyama-destinations" aria-label="富山市の収録旅先">
+        <h3>富山で行き先を選ぶ</h3><ul class="item-list">${toyamaDestinations.map(place=>`<li class="list-item">
+          <div><strong>${e(place.name)}</strong><p class="muted">${e(place.description)}</p></div>
+          ${a(toyamaDestinationUrl(place.id),'行き方を探す','world-btn alt')}
+        </li>`).join('')}</ul>
+      </section>`:''}
       <details class="travel-secondary"><summary>この地域でできること</summary><div class="world-actions">${btn('explore','ここを散策する　→','world-btn alt')}${guided?guideFooter():a('#type','旅の好み診断','world-text')}</div></details></section>
       <small class="map-credit">絵地図の地形　<a href="https://www.naturalearthdata.com/" target="_blank" rel="noreferrer">Natural Earth</a> · 都道府県の印は県庁所在地付近</small></section>`;
   }
@@ -111,12 +119,17 @@ export function createWorld(root,{go,notify,profile,records,onRecords}){
     const p=byId(id)??prefectures[15];
     return frame('仮想の旅',p.name+'を散策',art('trail',characterSpot('walk'),({'北海道':'north','東北':'north','関東':'spring','中部':'spring','近畿':'maple','中国':'maple','四国':'island','九州・沖縄':'island'})[p.region])+`<div class="world-actions">${[['walk','小道を歩く'],['look','景色を眺める']].map(([pose,label])=>`<button type="button" class="world-btn alt" data-world="field-action" data-pose="${pose}">${label}</button>`).join('')}</div><p id="field-voice" role="status"></p><section class="letter"><div class="stamp-row">${stamp(p.name)}<div><small>散策のしるし</small><h2>${p.name}の一頁</h2></div></div><p>地方と四季をもとに描いた創作の風景です。この印は仮想の旅の記録です。</p><div class="world-actions">${a('#atlas?pref='+p.id,'地図に戻る','world-btn')}${a('#cottage','自分の世界へ')}</div></section>`);
   }
-  function activity(){
+  function activity(params){
+    const trip=tripById(records(),params.get('trip'));
+    const suggested=toyamaDestination(trip?.journey?.destination)?.activity;
+    const today=dateInJapan();
     const artId={walk:6,hike:4,tour:5,photo:7,cafe:7,meal:0,spa:6,beach:6};
     const primary=['walk','hike','meal','tour','photo','cafe'];
+    if(suggested&&!primary.includes(suggested))primary.unshift(suggested);
     const tile=id=>`<button type="button" data-world="pick-activity" data-kind="${id}" aria-pressed="false"><span aria-hidden="true" class="relic-tile relic-${artId[id]??(Object.keys(activities).indexOf(id)%8)}"></span><span>${activities[id][0]}</span></button>`;
     return `<section class="page page-narrow activity-page"><header class="page-title"><h1>旅を記録</h1><p>この端末だけの絵日記</p></header>
-      <form id="activity-form" class="flow">
+      <form id="activity-form" class="flow" data-trip-id="${e(trip?.id??'')}">
+        ${trip?`<p class="trip-context">${a(tripUrl(trip.id),e(trip.title),'world-text')} の絵日記</p>`:''}
         <label class="activity-photo"><img id="activity-photo-preview" alt="選択した旅の写真" hidden><span id="activity-file-label">${icon('edit')} 写真を添える <small>任意</small></span><input name="photo" type="file" accept="image/jpeg,image/png,image/webp,image/avif" aria-labelledby="activity-file-label"></label>
         <fieldset class="activity-experiences"><legend>どんな体験でしたか？</legend><input type="hidden" name="activity" value="">
           <div class="experience-picks">${primary.map(tile).join('')}</div>
@@ -124,13 +137,15 @@ export function createWorld(root,{go,notify,profile,records,onRecords}){
           <div class="activity-preview" hidden>${person('look')}<p id="activity-label"></p></div>
         </fieldset>
         <fieldset class="activity-location"><legend>訪ねた場所 <small>任意</small></legend>
-          <label class="visually-hidden" for="activity-place">訪ねた場所</label><input id="activity-place" name="place" maxlength="80" placeholder="場所の名前">
-          <label class="activity-pref">都道府県<select name="pref">${selectPref('',true)}</select></label>
+          <label class="visually-hidden" for="activity-place">訪ねた場所</label><input id="activity-place" name="place" maxlength="80" placeholder="場所の名前" value="${e(trip?.place?.slice(0,80)??'')}">
+          <label class="activity-pref"><span id="activity-pref-label">都道府県</span><select name="pref" aria-labelledby="activity-pref-label">${selectPref(trip?.journey?.region??'',true)}</select></label>
         </fieldset>
+        ${trip?`<div class="field-grid"><label>訪問日<input type="date" name="visited" required max="${today}" value="${today}"></label>
+          <label>思い出のひとこと <small>任意</small><input name="note" maxlength="350" placeholder="心に残ったこと"></label></div>`:''}
         <div class="activity-suggestions">${btn('sense','現在地から候補を探す','world-text')} <span id="sense-status" role="status"></span>
           <details class="travel-secondary"><summary>位置情報とセンサーについて</summary><p>候補を出す間だけ測位します。座標は保存・送信せず、画面を離れると測位を止めます。</p>${btn('motion','動きセンサーを試す','world-text')} <small id="motion-status" role="status"></small></details></div>
         <button type="button" class="button" data-world="review-activity">記録を確認</button>
-        <dialog class="activity-review"><h2>この体験を残しますか？</h2><p data-review-name></p><p data-review-place></p><p data-review-photo></p>
+        <dialog class="activity-review"><h2>この体験を残しますか？</h2><p data-review-name></p><p data-review-place></p><p data-review-date hidden></p><p data-review-photo></p>
           <p class="muted">本人が確認した体験として、この端末に保存します。</p>
           <div class="actions"><button type="button" class="button button-outline" data-world="edit-activity">戻る</button><button class="button">自分の体験として記録</button></div>
         </dialog>
@@ -143,9 +158,14 @@ export function createWorld(root,{go,notify,profile,records,onRecords}){
     renderActivity(id);
   }
   function memories(params){
-    const records=entries().filter(entry=>!byId(params.get('pref'))||entry.pref===params.get('pref'));
+    const chosen=params.get('entry');
+    const visible=entries().filter(entry=>(!chosen||entry.id===chosen)&&(!byId(params.get('pref'))||entry.pref===params.get('pref')));
+    const linkToTrip=entry=>{
+      const trip=tripById(records(),entry.tripId);
+      return trip?a(tripUrl(trip.id),'この旅のしおりへ','world-text'):'';
+    };
     return frame('自分だけの冒険記録','旅の絵日記',episode(params.get('event'))+`<div class="world-actions">${a('#activity','体験を記録　＋','world-btn')}${a('#journal/new','自由に日記を書く')}</div>
-      <h2>現実の旅 <small>${records.length}件</small></h2>${records.length?records.map(entry=>`<article class="memory-card">${entry.photo?`<img data-memory-photo="${e(entry.id)}" alt="自分で選んだ旅の写真">`:''}<div class="memory-body">${person(activities[entry.activity][1],`data-entry="${e(entry.id)}" data-activity="${entry.activity}"`)}<div><small>${dateLabel(entry.date)} · 本人が記録</small><h3>${e(where(entry))}</h3><p>${e(entryText(entry))}</p></div></div><div class="world-actions">${btn('export','絵はがきを画像にする','world-text').replace('data-world','data-id="'+e(entry.id)+'" data-world')}${btn('booklet','絵入りの栞にする','world-text').replace('data-world','data-id="'+e(entry.id)+'" data-world')}${btn('remove','この記録を削除','world-text').replace('data-world','data-id="'+e(entry.id)+'" data-world')}</div></article>`).join(''):'<p class="letter">旅先で見たもの、食べたもの。最初の体験を記録すると、ここに絵日記が届きます。</p>'}
+      <h2>現実の旅 <small>${visible.length}件</small></h2>${visible.length?visible.map(entry=>`<article class="memory-card">${entry.photo?`<img data-memory-photo="${e(entry.id)}" alt="自分で選んだ旅の写真">`:''}<div class="memory-body">${person(activities[entry.activity][1],`data-entry="${e(entry.id)}" data-activity="${entry.activity}"`)}<div><small>${dateLabel(entry.date)} · 本人が記録</small><h3>${e(where(entry))}</h3><p>${e(entryText(entry))}</p>${entry.note?`<p class="prewrap">${e(entry.note)}</p>`:''}</div></div><div class="world-actions">${linkToTrip(entry)}${btn('export','絵はがきを画像にする','world-text').replace('data-world','data-id="'+e(entry.id)+'" data-world')}${btn('booklet','絵入りの栞にする','world-text').replace('data-world','data-id="'+e(entry.id)+'" data-world')}${btn('remove','この記録を削除','world-text').replace('data-world','data-id="'+e(entry.id)+'" data-world')}</div></article>`).join(''):'<p class="letter">旅先で見たもの、食べたもの。最初の体験を記録すると、ここに絵日記が届きます。</p>'}
       <h2>仮想の旅 <small>${(game.explored??[]).length} / 47</small></h2><div class="world-actions">${(game.explored??[]).map(id=>a('#trail/'+id,stamp(byId(id)?.name??''),'stamp-link')).join('')||a('#atlas','絵地図をひらく')}</div>`);
   }
   function screen(name,id,params){
@@ -154,7 +174,7 @@ export function createWorld(root,{go,notify,profile,records,onRecords}){
       case 'village':return village();case 'welcome':return intro();case 'avatar':return editor(params.get('guide')==='1');case 'cottage':return cottage(id,params.get('guide')==='1');
       case 'decorate':return homesteadScreen(game,avatar(),id,true);case 'cabinet':return cabinetScreen(game,params);case 'atlas':return mapPage(params);case 'trail':return (game.explored??[]).includes(id)?trail(id):mapPage(params);
       case 'shop':return shopScreen(game);case 'companions':return companionScreen(game);
-      case 'activity':return activity();case 'memories':return memories(params);
+      case 'activity':return activity(params);case 'memories':return memories(params);
     }
   }
   function renderActivity(id,tentative=false){
@@ -232,7 +252,7 @@ export function createWorld(root,{go,notify,profile,records,onRecords}){
       return game.looks;
     }});
     const hash=location.hash;
-    const closeHome=mountHomestead(root,{game,avatar:avatar(),reduced,notify,commit:async(next,dest)=>{
+    const closeHome=mountHomestead(root,{game,avatar:avatar(),reduced,notify,focusItem:params.get('item'),commit:async(next,dest)=>{
       game=await update('world',(latest={})=>{
         if(readHome(latest).revision!==next.revision)throw new Error('別の画面で配置が変わりました。開き直してから編集してください。');
         return {...latest,homestead:{...validateHome(latest,next),revision:next.revision+1}};
@@ -309,8 +329,15 @@ export function createWorld(root,{go,notify,profile,records,onRecords}){
     if(form.dataset.saving || !form.querySelector('dialog')?.open)return;
     const subject=fields.get('activity'),file=fields.get('photo'),button=event.submitter;form.dataset.saving='1';if(button)button.disabled=true;
     try{
+      const trip=tripById(records(),form.dataset.tripId);
+      const date=trip?visitTimestamp(fields.get('visited')):Date.now();
       const photo=file?.size?await importPhoto(file):null;
-      const entry=newEntry({activity:subject,place:fields.get('place'),pref:fields.get('pref'),photo,avatar:avatar(),date:Date.now(),id:crypto.randomUUID()});
+      const entry=newEntry({activity:subject,place:fields.get('place'),pref:fields.get('pref'),photo,avatar:avatar(),date,id:crypto.randomUUID()});
+      if(trip){
+        entry.tripId=trip.id;
+        const note=String(fields.get('note')??'').trim().slice(0,350);
+        if(note)entry.note=note;
+      }
       const finds=keepsakesFor(entry);entry.finds=finds;
       const preferences=profile(),answers=preferences.quiz??[];
       const votes=new Map();
@@ -327,7 +354,7 @@ export function createWorld(root,{go,notify,profile,records,onRecords}){
         const next=keepEarnedMedals({...g,entries:[{...entry,reward:receipt},...prior],localFinds:[...new Set([...owned,...finds])],economy:newCoins},profile(),records());
         receipt.medals=next.earnedMedals.filter(id=>!previous.earnedMedals.includes(id));
         return next;
-      },()=>{if(form.isConnected)go('#memories?event='+entry.id);notify('絵日記に保存しました。');});
+      },()=>{if(form.isConnected)go('#memories?'+new URLSearchParams({event:entry.id,...(entry.tripId?{entry:entry.id}:{})}));notify('絵日記に保存しました。');});
     }catch(err){notify(err.message);}finally{delete form.dataset.saving;if(button)button.disabled=false;}
   });
   root.addEventListener('click',async event=>{
@@ -355,6 +382,9 @@ export function createWorld(root,{go,notify,profile,records,onRecords}){
         if(!Object.hasOwn(activities,kind)){notify('体験をひとつ選んでください。');form.querySelector('[data-kind]').focus();break;}
         d.querySelector('[data-review-name]').textContent=activities[kind][0];
         d.querySelector('[data-review-place]').textContent=[byId(data.get('pref'))?.name,data.get('place')?.trim()].filter(Boolean).join(' · ')||'場所の記録なし';
+        const day=d.querySelector('[data-review-date]');
+        day.textContent=data.get('visited')?'訪問日 '+data.get('visited'):'';
+        day.hidden=!day.textContent;
         d.querySelector('[data-review-photo]').textContent=data.get('photo')?.size?'写真あり':'写真なし';
         d.showModal();break;
       }
@@ -367,7 +397,7 @@ export function createWorld(root,{go,notify,profile,records,onRecords}){
         try{
           const id='world-'+entry.id,photo=await postcard(entry,'image/jpeg');
           const date=new Date(entry.date);
-          const formatted=new Intl.DateTimeFormat('sv-SE',{year:'numeric',month:'2-digit',day:'2-digit'}).format(date);
+          const formatted=dateInJapan(date);
           const records=await update('records',(current={trips:[],journals:[]})=>current.trips.some(x=>x.id===id)?current:
             {...current,trips:[{id,title:where(entry)+'の旅の栞',date:formatted,place:where(entry),body:entryText(entry),keepsakeIds:(entry.finds??[]).filter(id=>collectionItem(id)?.booklet),photos:[photo],updatedAt:Date.now()},...current.trips]});
           onRecords(records);if(b.isConnected)go('#trip/'+id);

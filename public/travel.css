@@ -149,3 +149,26 @@ body .nav-link[aria-current=page]::after{display:none}
 .collection-cell-3,.collection-cell-7{background-position-x:100%}
 .collection-cell-4,.collection-cell-5,.collection-cell-6,.collection-cell-7{background-position-y:50%}
 .collection-cell-8{background-position-y:100%}
+
+.toyama-destinations{border-top:1px solid #deded1;margin-top:16px;padding-top:12px}
+.toyama-destinations h3,.trip-destination h2{margin:0 0 4px;font-size:1rem}
+.toyama-destinations .item-list{padding:0;margin:0}
+.toyama-destinations .list-item{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:9px;padding:8px 0}
+.toyama-destinations .list-item p{margin:2px 0 0;font-size:.83rem}
+.trip-destination,.saved-journey,.trip-context{padding:11px 14px;background:#edf1e4;border:1px solid #d4dcc9;border-radius:9px}
+.trip-destination p,.saved-journey p,.trip-context{margin:0}
+.trip-destination p{margin-bottom:5px}
+.saved-journey h2,.linked-memories h2{margin:0;font-size:1.1rem}
+.saved-journey summary{user-select:none;min-height:42px;padding-block:8px;cursor:pointer;color:#345c46;font-weight:650}
+.saved-journey details[open] summary{margin-bottom:4px}
+.pilot-result [data-action=save-journey]{margin-top:12px}
+.linked-memories{border-top:1px solid #ddded1;padding-top:10px}
+.linked-memory{display:flex;gap:10px;align-items:flex-start}
+.linked-memory img{width:76px;height:66px;object-fit:cover;border-radius:6px}
+.linked-memory h3,.linked-memory p{margin:1px 0}
+.linked-memory small{color:#506859}
+.episode .episode-keepsake .world-text,.cabinet-shelves .world-text{padding:4px 2px;display:inline-flex;min-height:44px;align-items:center}
+@media(max-width:360px){
+  .toyama-destinations .list-item{grid-template-columns:1fr}
+  .toyama-destinations .world-btn{justify-self:start}
+}

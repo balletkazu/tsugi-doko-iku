@@ -54,6 +54,11 @@ export function readHome(game){
   }
   return {revision:0,items:{room,garden:[],studio:[],orchard:[]},styles:{},additions:[],wallPhoto:game.wallPhoto??null};
 }
+export function decorationUrl(game,id){
+  const area=Object.entries(readHome(game).items).find(([,items])=>items.some(item=>item.kind===id))?.[0]
+    ??(furniture(id)?.outside?'garden':'room');
+  return '#decorate'+(area==='room'?'':'/'+area)+'?'+new URLSearchParams({item:id});
+}
 export function footprint(item){
   const {w,h}=furniture(item.kind);
   return item.r%2?[h,w]:[w,h];

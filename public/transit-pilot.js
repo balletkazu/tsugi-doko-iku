@@ -2,20 +2,13 @@ import { practicalMap, practicalMarkup } from './world-map.js';
 import { escapeHtml as e, walkingLimits } from './core.js';
 import { link, page } from './ui.js';
 import { isScheduleDate, searchRegion } from './transit-router.js';
+import {isoDate as iso, journeyVersion, minutes, routeTitles, timeAt as clock, transitNames as modeLabel} from './saved-journey.js';
 
 export async function loadToyamaPilot() {
   const [schedule,walking,geometry,footpaths] = await Promise.all([import('./data/toyama-schedule.js'),import('./data/toyama-walking.js'),import('./data/toyama-geometry.js'),import('./data/toyama-footpaths.js')]);
   if ([walking,geometry].some(module=>module.default.pointHash!==schedule.default.pointHash)) throw new Error('Unmatched transport snapshots');
   return {geometry:geometry.default,footpaths:footpaths.default.pointHash===schedule.default.pointHash?footpaths.default.paths:{},schedule:schedule.default,walking:walking.default.durationSeconds,walkDate:walking.default.builtOn};
 }
-
-const modeLabel = {bus:'バス',tram:'路面電車',rail:'鉄道',place:'周辺地点'};
-const clock = seconds => {
-  const h = Math.floor(seconds/3600), m = Math.floor(seconds/60)%60;
-  return `${h>=24?'翌日 ':''}${String(h%24).padStart(2,'0')}:${String(m).padStart(2,'0')}`;
-};
-const minutes = seconds => `${Math.ceil(seconds/60)}分`;
-const iso = short => `${short.slice(0,4)}-${short.slice(4,6)}-${short.slice(6)}`;
 
 function step(schedule,leg,numbers) {
   const stopLabel=id=>e(schedule.points[id][1])+(numbers.has(id)?` <span class="stop-number">${numbers.get(id)}</span>`:'');
@@ -25,16 +18,20 @@ function step(schedule,leg,numbers) {
   return `<li><strong>${modeLabel[mode]} · ${e(name)}</strong> <span>${clock(leg.start)}発 ${from} → ${clock(leg.end)}着 ${to}</span></li>`;
 }
 
-function results(pilot,request) {
+export function pilotRoutes(pilot,request) {
+  const routes=searchRegion(pilot,request);
+  const firstArrival=routes[0]?.end;
+  if(request.order==='fare')routes.sort((a,b)=>(a.fare??Infinity)-(b.fare??Infinity)||a.end-b.end);
+  return {routes,firstArrival};
+}
+
+function results(pilot,request,updating) {
   const {schedule} = pilot;
   if (!isScheduleDate(schedule,request.date)) return '<p class="notice">収録期間内の日付を選んでください。</p>';
   if (request.from===request.to) return '<p class="notice">出発地と目的地を別に選んでください。</p>';
-  const routes = searchRegion(pilot,request);
-  const firstArrival=routes[0]?.end;
-  if(request.order==='fare')routes.sort((a,b)=>(a.fare??Infinity)-(b.fare??Infinity)||a.end-b.end);
-  const titles = ['徒歩のみ','路面電車','バス','路面電車とバス'];
+  const {routes,firstArrival}=pilotRoutes(pilot,request);
   if (!routes.length) return `<p class="notice">この日時・徒歩${request.limit}分以内で${request.mixed?'路面電車とバスの両方を使う':''}候補は収録データから見つかりませんでした。</p>`;
-  const title=route=>titles[route.mask]+(route.end===firstArrival?' · 最速':'');
+  const title=route=>routeTitles[route.mask]+(route.end===firstArrival?' · 最速':'');
   return `<div class="route-results" data-journeys="${e(JSON.stringify(routes.map(route=>route.legs)))}">
     <nav class="travel-tabs route-tabs" aria-label="経路の候補">${routes.map((route,i)=>`<button type="button" data-route-index="${i}" aria-controls="route-option-${i}" aria-pressed="${i===0}">${title(route)} <small>${clock(route.end)}着</small></button>`).join('')}</nav>
     <div class="route-map">${practicalMarkup('選んだ経路の乗降・徒歩・乗換地図')}</div>
@@ -48,6 +45,7 @@ function results(pilot,request) {
       <ol class="route-steps">${route.legs.map(leg=>step(schedule,leg,numbers)).join('')}</ol>
       ${detour(pilot,route,request.limit)}
       ${route.rides?`<p class="muted">${Number.isFinite(route.fare)?`収録運賃の合計 ${route.fare}円 · 割引などは含みません`:'運賃の全区間分は収録されていません'}</p>`:''}
+      <button class="button" type="button" data-action="save-journey" data-value="${i}">${updating?'しおりの経路を更新':'この経路をしおりに保存'}</button>
     </article>`;}).join('')}
   </div>`;
 }
@@ -67,10 +65,13 @@ function detour({schedule,walking},route,limit) {
   return `<details><summary>降車地点からの寄り道</summary><ul>${[...best].map(([i,d])=>`<li>${e(schedule.points[d.stop][1])}から${e(schedule.points[i][1])}まで往復徒歩 約${minutes(d.time)}</li>`).join('')}</ul><p class="muted">歩ける時間内の候補です。滞在時間と乗り継ぐ便は再検索してください。</p></details>`;
 }
 
-export function pilotPage(pilot,request) {
+export function pilotPage(pilot,request,{destination,previous,origin}={}) {
   const back = link('#plan','旅の計画へ','back','text-link');
   if (!pilot) return page('富山市で行き方を探す','',`<p role="status">${pilot===false?'データを読み込めませんでした。ページを再読み込みしてください。':'時刻表を読み込んでいます。'}</p>${back}`,{narrow:true});
   const {schedule} = pilot;
+  const defaults=request??previous;
+  const target=destination&&schedule.points.find(([id])=>id===destination.stop);
+  const targetLabel=target?.[2]==='tram'?target[1]+'停留場':target?.[2]==='place'?target[1]:target?.[1];
   const today = new Intl.DateTimeFormat('sv-SE',{year:'numeric',month:'2-digit',day:'2-digit',timeZone:schedule.timezone}).format();
   const select = (name,label,current) => {
     const seen = new Set();
@@ -83,18 +84,19 @@ export function pilotPage(pilot,request) {
     return `<label><span id="pilot-${name}-label">${label}</span><select name="${name}" aria-labelledby="pilot-${name}-label">${list.map(([id,text,mode])=>`<option value="${e(id)}" ${current===id?'selected':''}>${e(text)}${mode==='place'?'':`（${modeLabel[mode]}）`}</option>`).join('')}</select></label>`;
   };
   return page('富山市で行き方を探す','富山地方鉄道の市内電車、まいどはやバス、徒歩を組み合わせます。',`<div class="flow">
+    ${target&&(!request||target[0]===request.to)?`<section class="trip-destination"><h2>${e(destination.name)}</h2><p>この旅先への検索は${e(targetLabel)}までです。施設や海岸までの最後の区間は収録対象外です。${destination.arrivalNote?' '+e(destination.arrivalNote):''}</p>${destination.source?`<a href="${e(destination.source)}" target="_blank" rel="noopener noreferrer">施設の公式案内</a>`:''}</section>`:''}
     ${!isScheduleDate(schedule,today) ? '<p class="notice">今日の日付は収録対象外です。収録期間の日付を選んで当時の時刻表を確認できます。</p>' : ''}
     <form id="pilot-form" class="surface flow">
-      <div class="field-grid">${select('from','出発地',request?.from ?? 'maidohaya/31_01')}${select('to','目的地',request?.to ?? 'chitetsu-tram/3003-C39_01')}</div>
-      <div class="field-grid"><label>日付<input type="date" name="date" required min="${iso(schedule.start)}" max="${iso(schedule.end)}" value="${e(request?.date ?? (isScheduleDate(schedule,today)?today:iso(schedule.start)))}"></label>
-        <label>出発時刻（日本時間）<input type="time" name="time" required value="${e(request?.time ?? '10:00')}"></label></div>
-      <fieldset><legend>歩く時間の合計上限</legend><div class="world-actions">${walkingLimits.map(n=>`<button type="button" class="chip" data-walk-minutes="${n}">${n===30?'30分':n/60+'時間'}</button>`).join('')}</div><label>分単位で設定（0〜180分）<input type="number" min="0" max="180" step="1" required name="limit" value="${request?.limit??30}"></label></fieldset>
-      <details class="travel-secondary"><summary>経路の表示条件</summary><label>表示する候補の順番<select name="order"><option value="arrival">到着が早い順</option><option value="fare" ${request?.order==='fare'?'selected':''}>収録された運賃が低い順</option></select></label>
+      <div class="field-grid">${select('from','出発地',defaults?.from ?? (target?'chitetsu-tram/3001-C15_01':'maidohaya/31_01'))}${select('to','目的地',defaults?.to ?? target?.[0] ?? 'chitetsu-tram/3003-C39_01')}</div>
+      <div class="field-grid"><label>日付<input type="date" name="date" required min="${iso(schedule.start)}" max="${iso(schedule.end)}" value="${e(defaults?.date ?? (isScheduleDate(schedule,today)?today:iso(schedule.start)))}"></label>
+        <label>出発時刻（日本時間）<input type="time" name="time" required value="${e(defaults?.time ?? '10:00')}"></label></div>
+      <fieldset><legend>歩く時間の合計上限</legend><div class="world-actions">${walkingLimits.map(n=>`<button type="button" class="chip" data-walk-minutes="${n}">${n===30?'30分':n/60+'時間'}</button>`).join('')}</div><label>分単位で設定（0〜180分）<input type="number" min="0" max="180" step="1" required name="limit" value="${defaults?.limit??30}"></label></fieldset>
+      <details class="travel-secondary"><summary>経路の表示条件</summary><label>表示する候補の順番<select name="order"><option value="arrival">到着が早い順</option><option value="fare" ${defaults?.order==='fare'?'selected':''}>収録された運賃が低い順</option></select></label>
       <small>全区間の運賃が分かる候補を比較します。運賃が未収録の候補は運賃順の末尾に表示します。</small>
-      <label class="check-row"><input type="checkbox" name="mixed" ${request?.mixed?'checked':''}>路面電車とバスの両方を使う</label></details>
+      <label class="check-row"><input type="checkbox" name="mixed" ${defaults?.mixed?'checked':''}>路面電車とバスの両方を使う</label></details>
       <button class="button">経路を検索</button>
     </form>
-    ${request ? `<section id="pilot-results" tabindex="-1" class="flow"><h2>検索結果</h2>${results(pilot,request)}</section>` : ''}
+    ${request ? `<section id="pilot-results" tabindex="-1" class="flow"><h2>検索結果</h2>${results(pilot,request,Boolean(origin))}</section>` : ''}
     <p class="notice">出発から6時間以内、乗り換え2回までの時刻表検索です。徒歩の時間は推定です。運休、遅延、通行止め、他社の路線は反映されません。</p>
     <details><summary>時刻表と徒歩データの出典</summary><p class="muted">両方の時刻表に対応する期間 ${iso(schedule.start)}〜${iso(schedule.end)} · 検証日 ${schedule.verified}</p>
       <ul class="muted">${schedule.feeds.map(feed=>`<li><a href="${e(feed.source)}" target="_blank" rel="noopener noreferrer">${e(feed.name)}（${e(feed.license)}）</a></li>`).join('')}</ul>
@@ -151,4 +153,36 @@ export function mountRouteMaps(root,pilot) {
   }
   for(const button of root.querySelectorAll('[data-walk-minutes]'))button.onclick=()=>{button.form.elements.limit.value=button.dataset.walkMinutes;};
   return ()=>close();
+}
+
+
+export function mountSavedRouteMap(root,journey,load) {
+  const details=root.querySelector('[data-saved-journey-map]');
+  if(!details||!journey)return ()=>{};
+  const panel=details.querySelector('[data-saved-map-content]');
+  let close=()=>{},generation=0;
+  async function toggle(){
+    const turn=++generation;
+    close();
+    if(!details.open)return;
+    panel.textContent='地図を開いています。';
+    try{
+      const pilot=await load();
+      if(turn!==generation)return;
+      if(journey.version!==journeyVersion(pilot)){
+        panel.textContent='経路データが更新されました。保存時の時刻は上に残っています。現在のデータで検索し直せます。';
+        return;
+      }
+      const legs=journey.legs.flatMap(leg=>geometryForLeg(pilot,leg));
+      panel.innerHTML=practicalMarkup('保存した乗降・徒歩・乗換の地図');
+      close=practicalMap(panel.querySelector('.tile-widget'),[36.7,137.21],{legs,markers:journeyMarkers(pilot,journey.legs),fit:true});
+      const note=document.createElement('p');note.className='muted';
+      note.textContent=legs.some(leg=>leg.mode==='point')?'形状が未収録の区間は両端の地点のみ表示します。徒歩は概算です。':'収録時の路線と徒歩経路です。徒歩は概算です。';
+      panel.append(note);
+    }catch{
+      if(turn===generation)panel.textContent='地図を開けませんでした。乗り降りと徒歩は上の一覧でご確認ください。';
+    }
+  }
+  details.addEventListener('toggle',toggle);
+  return ()=>{generation++;close();details.removeEventListener('toggle',toggle);};
 }

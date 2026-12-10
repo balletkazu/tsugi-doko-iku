@@ -486,3 +486,32 @@ test('reference wardrobe selects authored views and shares stable attachment soc
   assert.ok(gear.camera[1]>gear.cameraRoots[0][1]&&gear.shoulder[0][1]<gear.camera[1]);
   assert.equal(equipmentSlots({accessory:4}).neck,null);
 });
+
+test('Toyama booklets preserve the selected real departure and the distinction between destination and stop',async()=>{
+  const {loadToyamaPilot,pilotRoutes}=await import('../public/transit-pilot.js');
+  const {journeyLines,makeJourney,sameJourney}=await import('../public/saved-journey.js');
+  const {toyamaDestinations}=await import('../public/toyama-trip.js');
+  const pilot=await loadToyamaPilot();
+  assert.ok(toyamaDestinations.every(place=>pilot.schedule.points.some(([id])=>id===place.stop)));
+  const request={from:'chitetsu-tram/3001-C15_01',to:toyamaDestinations[0].stop,date:'2026-11-25',
+    time:'10:00',limit:30,order:'arrival',mixed:false};
+  const route=pilotRoutes(pilot,request).routes.find(item=>item.rides);
+  assert.ok(route);
+  const journey=makeJourney(pilot,request,route,'toyama-glass');
+  assert.equal(journey.place,'富山市ガラス美術館');
+  assert.equal(journey.toLabel,'西町');
+  assert.deepEqual(journey.legs,route.legs);
+  assert.ok(journeyLines(journey).some(line=>line.includes('路面電車')&&line.includes('西町')));
+  assert.ok(sameJourney(journey,structuredClone(journey)));
+  assert.ok(!sameJourney(journey,{...journey,request:{...request,limit:60}}));
+  assert.ok(!sameJourney(journey,{...journey,version:'updated-feed'}));
+  assert.ok(!makeJourney(pilot,request,route,'iwasehama').destination);
+});
+
+test('the date of a confirmed memory and its booklet link remain distinct from planned travel',async()=>{
+  const {dateInJapan}=await import('../public/travel-life.js');
+  const {memoriesForTrip,visitTimestamp}=await import('../public/toyama-trip.js');
+  assert.equal(dateInJapan(new Date(visitTimestamp('2026-11-25','2026-12-10'))),'2026-11-25');
+  for(const bad of ['2026-12-11','2026-02-31','2026-12', ''])assert.throws(()=>visitTimestamp(bad,'2026-12-10'));
+  assert.deepEqual(memoriesForTrip([{id:'old'},{id:'linked',tripId:'plan'}],'plan'),[{id:'linked',tripId:'plan'}]);
+});

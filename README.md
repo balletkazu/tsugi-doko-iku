@@ -2,6 +2,7 @@
 
 現実の旅で見つけたものを、もう一人の自分の家と絵日記に持ち帰る、スマートフォン向けの旅のRPGです。
 
+- [富山の旅を地図から計画して、思い出を持ち帰る](docs/toyama-trip.md)
 - [旅人の身体・装着品・8方向の描画規格と比較画像](docs/avatar-rendering.md)
 - [髪・肌の合成とご当地コレクションの最新版](docs/materials-and-collections.md)
 - [着せ替え・コレクションの収録数と作画規格](docs/wardrobe-preview.md)

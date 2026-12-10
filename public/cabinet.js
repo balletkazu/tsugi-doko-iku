@@ -1,6 +1,6 @@
 import {escapeHtml as e} from './core.js';
 import {relicIcons,collectionCategories,searchCollection} from './item-catalog.js';
-import {homeStock} from './home-layout.js';
+import {decorationUrl,homeStock} from './home-layout.js';
 import {regionalTopics} from './regional-data.js';
 import {activities} from './world-data.js';
 export function relicArt(item){
@@ -27,6 +27,7 @@ export function cabinetScreen(game,params){
       ${item.category==='regional'?relicArt(item):Number.isInteger(item.placement.art)?relicArt(item.placement):''}
       <div><small>${e(item.place??collectionCategories[item.category])}${found.has(item.id)?' · 所蔵':''}</small><h3>${e(item.name)}</h3>
       <p class="muted">${[item.placement.wall?'壁に飾る':item.placement.outside?'庭に置く':'飾る',...(item.wear?['身につける']:[]),...(item.booklet?['しおりに添える']:[])].join('・')}</p>
+      ${found.has(item.id)&&item.category==='regional'?`<a class="world-text" href="${e(decorationUrl(game,item.id))}">家に飾る</a>`:''}
       ${item.source?`<details><summary>土地の話と出典</summary>${item.fact?`<p><strong>${item.lore?'伝承':'地域の資料'}　</strong>${e(item.fact)}</p>`:''}
       <p class="muted">関連する場所や題材　${e((item.aliases??[]).join('・'))}</p>
       <p class="muted">獲得　この土地を訪れた体験（${e(item.themes.map(key=>activities[key]?.[0]).filter(Boolean).join('・'))}）を記録</p><p>創作の記念品　${e(item.story)}</p><a href="${e(item.source)}" target="_blank" rel="noopener noreferrer">出典をひらく（別のタブ）</a></details>`:''}</div></article>`).join('')||'<p>別の名前で探してみてください。</p>'}</div>
