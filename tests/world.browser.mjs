@@ -113,6 +113,94 @@ async function verifyToyamaLoop(browser,origin,tile,errors){
   await tourContext.close();
   console.log('PASS Toyama map → real tram → unique booklet → private confirmed photo memory → hand-placed keepsake.');
 }
+async function verifyRegions(browser,origin,tile,errors){
+  const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:3,reducedMotion:'reduce'});
+  const mobile=await context.newPage();
+  mobile.setDefaultTimeout(12000);
+  mobile.on('pageerror',error=>errors.push(error.message));
+  await mobile.route('https://cyberjapandata.gsi.go.jp/**',r=>r.fulfill({body:tile,contentType:'image/png'}));
+  await mobile.addInitScript(()=>{Object.defineProperty(navigator,'geolocation',{value:{getCurrentPosition(ok){
+    ok({coords:{latitude:34.9661,longitude:136.1663,accuracy:8}});
+  }}});});
+  const shot=async n=>{if(process.env.ARTIFACT_DIR)await mobile.screenshot({path:process.env.ARTIFACT_DIR+'/regional-'+n+'.png',scale:'css',animations:'disabled'});};
+  const chapter=origin+'#atlas?pref=JP-25&region=1';
+  await mobile.goto(chapter);
+  await mobile.getByRole('heading',{name:'琵琶湖と近江の暮らし'}).waitFor();
+  await mobile.getByRole('button',{name:'絵地図に現在地'}).tap();
+  await mobile.getByText('この画面だけに現在地を表示しています。').waitFor();
+  await shot('atlas');
+  assert.ok(await mobile.evaluate(async()=>!(await (await import('/storage.js')).read('world'))));
+  await mobile.getByRole('link',{name:'甲賀市',exact:true}).tap();
+  assert.equal(await mobile.locator('.region-entry').count(),1);
+  await mobile.getByRole('link',{name:'実用地図',exact:true}).tap();
+  await mobile.locator('.tile-widget canvas').waitFor();
+  await mobile.getByRole('link',{name:/信楽焼/}).tap();
+  await mobile.getByRole('heading',{name:'信楽の土色の小壺'}).waitFor();
+  assert.ok(await mobile.getByText('確認日 2026-12-10').isVisible());
+  await shot('source');
+  await mobile.getByRole('link',{name:'訪れた体験を記録する'}).tap();
+  assert.equal(await mobile.getByLabel('訪ねた場所').inputValue(),'信楽焼');
+  assert.equal(await mobile.getByLabel('都道府県',{exact:true}).inputValue(),'JP-25');
+  await mobile.getByRole('button',{name:'アート鑑賞'}).tap();
+  await mobile.getByLabel('思い出のひとこと').fill('土の色が窯ごとに違っていた。');
+  await mobile.getByRole('button',{name:'記録を確認',exact:true}).tap();
+  await mobile.getByRole('button',{name:'自分の体験として記録'}).tap();
+  await mobile.getByText('信楽の土色の小壺が図鑑に届きました。').waitFor();
+  await mobile.getByRole('link',{name:'家に飾る',exact:true}).tap();
+  const stage=mobile.locator('[data-home-view]');
+  await stage.waitFor();await stage.focus();await stage.press('ArrowLeft');await stage.press('ArrowUp');await stage.press('Enter');
+  await mobile.getByText('信楽の土色の小壺を置きました。').waitFor();
+  await mobile.getByRole('button',{name:'旅の飾り棚',exact:true}).tap();
+  await stage.focus();await stage.press('ArrowUp');await stage.press('Enter');
+  await mobile.getByText('旅の飾り棚を置きました。').waitFor();
+  await shot('placement');
+  await mobile.getByRole('button',{name:'配置を保存'}).tap();
+  await mobile.getByRole('heading',{name:'旅人の家'}).waitFor();
+  await mobile.clock.setFixedTime(new Date('2026-12-10T11:05:00Z'));
+  await mobile.reload();
+  await mobile.getByText('冬の夜',{exact:true}).waitFor();
+  await shot('home');
+  await mobile.goto(origin+'#medals');
+  await mobile.getByRole('heading',{name:'手に伝わる工芸'}).waitFor();
+  await mobile.goto(origin+'#avatar');
+  await mobile.getByRole('button',{name:'服',exact:true}).tap();
+  await mobile.getByLabel('洋服を探す').fill('短い羽織');
+  await mobile.getByRole('button',{name:'赤茶の短い羽織'}).tap();
+  await mobile.getByRole('button',{name:'右へ回す'}).tap();
+  await mobile.getByText('右斜め',{exact:true}).waitFor();
+  await shot('wardrobe');
+  await mobile.evaluate(async()=>{
+    const {character,travelerAssets}=await import('/traveler-art.js');
+    const {turnSequence}=await import('/avatar-frame.js');
+    const grid=document.createElement('section');grid.id='regional-wardrobe-review';
+    grid.style.display='grid';grid.style.gridTemplateColumns='repeat(4,1fr)';grid.style.background='#f1e7cf';
+    document.querySelector('.atelier-view').after(grid);
+    for(const a of [
+      {design:2,hair:23,outfit:16,skin:17,hairTint:'#eee2ce',bag:1,accessory:1,hat:1},
+      {design:2,hair:8,outfit:17,skin:4,clothColor:2,hairTint:'#283b42',bag:0,hat:2,accessory:4}
+    ]){
+      await travelerAssets(a);
+      const looks=[];
+      for(const dir of turnSequence){
+        const c=document.createElement('canvas');c.width=c.height=256;c.dataset.direction=dir;c.style.width='100%';
+        character(c,a,'look',0);looks.push(c.toDataURL());grid.append(c);
+      }
+      if(new Set(looks).size!==8)throw new Error('The new outfit does not retain eight distinct views');
+      const first=grid.lastElementChild;
+      const feet=()=>Array.from(first.getContext('2d').getImageData(70,194,124,43).data).join();
+      character(first,a,'walk',24);const step=feet();
+      character(first,a,'walk',8);if(step===feet())throw new Error('Walking did not move the boots');
+      character(first,a,'look',0);
+    }
+  });
+  if(process.env.ARTIFACT_DIR)await mobile.locator('#regional-wardrobe-review').screenshot({path:process.env.ARTIFACT_DIR+'/regional-directions.png',scale:'css'});
+  await mobile.waitForFunction(()=>navigator.serviceWorker.controller!==null);
+  await context.setOffline(true);
+  await mobile.goto(origin+'#memories?pref=JP-25');
+  await mobile.getByText('土の色が窯ごとに違っていた。').waitFor();
+  await context.close();
+  console.log('PASS regional map and private position, verified source, self-confirmed pottery, medal and placement, two eight-view outfits, walking, time and offline memory.');
+}
 try {
   const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:3});
   const page=await ctx.newPage();
@@ -473,7 +561,7 @@ try {
   await page.getByRole('button',{name:'自分の体験として記録'}).tap();
   await page.getByText('大島椿のピンが図鑑に届きました。').waitFor();
   await page.getByRole('link',{name:'図鑑をひらく'}).tap();
-  await page.getByText('2 / 21 種').waitFor();await shot('cabinet');
+  await page.getByText('2 / 37 種').waitFor();await shot('cabinet');
   await page.getByLabel('図鑑で探す').fill('大島');
   await page.getByRole('button',{name:'探す',exact:true}).tap();
   await page.waitForFunction(()=>document.querySelectorAll('.cabinet-shelves article').length===1);
@@ -504,7 +592,7 @@ try {
   await visit('#medals');await page.getByRole('heading',{name:'手仕事に出会う旅'}).waitFor();
   await visit('#cabinet?kind=regional&topic=craft');
   await page.getByRole('heading',{name:'水紋ガラスの飾り'}).waitFor();
-  assert.equal(await page.locator('.cabinet-shelves article').count(),7);
+  assert.equal(await page.locator('.cabinet-shelves article').count(),12);
   await shot('crafts');
   await visit('#avatar');await page.getByLabel('髪型を探す').fill('坊主');
   await page.getByRole('button',{name:'坊主',exact:true}).tap();
@@ -526,6 +614,7 @@ try {
   const proposalDownload=page.waitForEvent('download');await page.getByRole('button',{name:'書き出す'}).tap();
   assert.match((await proposalDownload).suggestedFilename(),/txt$/);
   await verifyToyamaLoop(browser,origin,tile,errors);
+  await verifyRegions(browser,origin,tile,errors);
   const ctx2=await browser.newContext({viewport:{width:320,height:680},reducedMotion:'reduce'});const denied=await ctx2.newPage();await denied.addInitScript(()=>{Object.defineProperty(navigator,'geolocation',{value:{watchPosition(_ok,fail){setTimeout(fail,10);return 3;},clearWatch(){}}});});await denied.goto(origin+'#activity');await denied.getByText('現在地から候補を探す').click();await denied.getByText('位置情報を取得できません。手入力で記録できます。').waitFor();await ctx2.close();
   await visit('#avatar');
   const version=page.locator('meta[name="app-version"]'), name=page.getByLabel('旅人の名前');

@@ -1,31 +1,38 @@
 import {referenceGuides} from './reference-guides.js';
-import {bodyFrame,equipmentSlots,sockets} from './avatar-frame.js';
+import {wardrobeGuides} from './wardrobe-guides.js';
+import {bodyFrame,equipmentSlots,referenceOutfit,sockets} from './avatar-frame.js';
 import {hairPalette,skinPalette,clothPalette} from './avatar-palette.js';
 import {channelsOf,lightness,toneValue,skinInk} from './material-color.js';
 
 const CELL=256;
 const fileNames=['heads','heads-material','heads-features','clothes','clothes-material','gear','hats'];
-const atlas=new Map();
-let pending;
-export function referenceAssets(){
-  pending??=Promise.all(fileNames.map(name=>{
-    const art=new Image();
-    art.src='./assets/rig/'+name+'.webp';
-    atlas.set(name,art);
-    return art.decode().catch(()=>{});
-  }));
-  return pending;
+const atlas=new Map(),loads=new Map();
+function load(name){
+  if(loads.has(name))return loads.get(name);
+  const art=new Image(),external=name.startsWith('wardrobe-rig');
+  art.src='./assets/'+(external?'catalog':'rig')+'/'+name+'.webp';
+  atlas.set(name,art);
+  const decoded=art.decode().catch(()=>{});
+  loads.set(name,decoded);
+  return decoded;
+}
+const optionFiles=['wardrobe-rig','wardrobe-rig-material'];
+export function referenceAssets(outfit){
+  const optional=referenceOutfit.get(outfit)?.sheet==='wardrobe-rig'?optionFiles:[];
+  return Promise.all([...fileNames,...optional].map(load));
 }
 export const referenceReady=()=>fileNames.every(name=>atlas.get(name)?.naturalWidth);
-if(typeof window!=='undefined')window.addEventListener('online',()=>{if(!referenceReady())pending=null;});
-
+export const referenceOptionReady=outfit=>referenceOutfit.get(outfit)?.sheet!=='wardrobe-rig'||optionFiles.every(name=>atlas.get(name)?.naturalWidth);
+if(typeof window!=='undefined')window.addEventListener('online',()=>{
+  for(const [name,art] of atlas)if(!art.naturalWidth){atlas.delete(name);loads.delete(name);}
+});
 function surface(w,h){
   const canvas=document.createElement('canvas');
   canvas.width=w;canvas.height=h;
   return canvas;
 }
 function sample(name,i){
-  const [w,h]=referenceGuides[name][i][0];
+  const [w,h]=name==='wardrobe-rig'?wardrobeGuides[i]:referenceGuides[name][i][0];
   return {sx:i%5*CELL,sy:Math.floor(i/5)*CELL,w,h};
 }
 function draw(ctx,name,i,x,y,w,h){
@@ -53,13 +60,13 @@ function texture(source){
   ctx.putImageData(source,0,0);
   return canvas;
 }
-function dyedClothes(i,a){
+function dyedClothes(name,i,a){
   const tint=clothPalette[a.clothColor][1];
   if(!tint&&!a.pattern&&!a.material)return null;
-  const key=['cloth',i,tint,a.pattern,a.material].join('|');
+  const key=['cloth',name,i,tint,a.pattern,a.material].join('|');
   if(painted.has(key))return painted.get(key);
-  const s=sample('clothes',i);
-  const rgb=pixels('clothes',i,s),material=pixels('clothes-material',i,s).data;
+  const s=sample(name,i);
+  const rgb=pixels(name,i,s),material=pixels(name+'-material',i,s).data;
   const colors=tint?ramp(tint,'fabric'):null;
   for(let at=0;at<rgb.data.length;at+=4){
     if(!rgb.data[at+3]||!material[at+2])continue;
@@ -118,11 +125,11 @@ function sized(ctx,name,i,cx,baseY,h,width=1){
   const s=sample(name,i),w=h*s.w/s.h*width;
   draw(ctx,name,i,cx-w/2,baseY-h,w,h);
 }
-function cloth(ctx,i,cx,baseY,h,a){
-  const {w:pw,h:ph}=sample('clothes',i);
-  const w=h*pw/ph,color=dyedClothes(i,a);
+function cloth(ctx,i,cx,baseY,h,a,name='clothes'){
+  const {w:pw,h:ph}=sample(name,i);
+  const w=h*pw/ph,color=dyedClothes(name,i,a);
   if(color)ctx.drawImage(color,cx-w/2,baseY-h,w,h);
-  else draw(ctx,'clothes',i,cx-w/2,baseY-h,w,h);
+  else draw(ctx,name,i,cx-w/2,baseY-h,w,h);
   return {x:cx-w/2,y:baseY-h,w,h};
 }
 
@@ -132,29 +139,51 @@ export function referenceBody(ctx,a,turn,{steps,drawShoes,layer,walking}){
   const sk=skinPalette[a.skin][1];
   const warm=skinInk(sk,213),shade=skinInk(sk,143);
   const front=view<3;
-  const boots=()=>{
-    if(a.shoes){drawShoes();return;}
-    // The anatomical ankle and shoes are independent of the hem.
-    const dx=walking?steps[view===2?1:0].x*.4:0;
-    const rise=walking?Math.min(steps[0].lift,steps[1].lift)*.46:0;
-    sized(ctx,'gear',5+view,view===2?3+dx:dx,-rise,14,view===2?.82:.95);
-  };
   const ankles=[[-5.6,5.6],[-5.3,6.7],[.7],[-4.6,6.3],[-5.6,5.6]][view];
-  ankles.forEach(x=>rounded(ctx,x,-13.5,2.1,3.8,warm,shade));
-  boots();
-  const pantsClock={...a,pattern:0,material:0,clothColor:0};
-  cloth(ctx,10+view,view===2?.8:0,-15,19.5,pantsClock);
+  if(a.shoes){
+    ankles.forEach(x=>rounded(ctx,x,-13.5,2.1,3.8,warm,shade));
+    drawShoes();
+  }else if(walking){
+    walkingBoots(ctx,view,steps,warm,shade);
+  }else{
+    ankles.forEach(x=>rounded(ctx,x,-13.5,2.1,3.8,warm,shade));
+    sized(ctx,'gear',5+view,view===2?3:0,0,14,view===2?.82:.95);
+  }
+  const pants={...a,pattern:0,material:0,clothColor:0};
+  cloth(ctx,10+view,view===2?.8:0,-15,19.5,pants);
   rounded(ctx,nx,ny+.8,4.4,7,warm,shade);
-  const box={...sample('clothes',a.outfit*5+view)};
+  const outfit=referenceOutfit.get(a.outfit),cell=outfit.row*5+view;
+  const box=sample(outfit.sheet,cell);
   const h=35,w=h*box.w/box.h;
-  // Cuffs belong to the outer clothing and cover the independent hands.
+  // Cuffs cover the independent hands and share the outer garment's fit.
   const cuffs=[[.11,.89],[.14,.89],[.47],[.13,.86],[.13,.88]][view];
-  cuffs.forEach((at,i)=>rounded(ctx,(at-.5)*w,ny+h*(view===1&&i===1?.72:.83),2.5,3.75,warm,shade));
-  cloth(ctx,a.outfit*5+view,0,-24,h,a);
+  const sleeve=outfit.sheet==='wardrobe-rig'?.79:.83;
+  cuffs.forEach((at,i)=>rounded(ctx,(at-.5)*w,ny+h*(view===1&&i===1?sleeve-.11:sleeve),2.5,3.75,warm,shade));
+  cloth(ctx,cell,0,-24,h,a,outfit.sheet);
   if(a.layer&&front)layer(w,ny);
   return {neck:ny,w,pageTurn:0};
 }
 
+// Preserve the native standing pair. During movement each shoe follows its
+// foot independently; profile has one authored shape with a farther copy.
+const bootSplit=[.5,.48,1,.51,.5];
+function walkingBoots(ctx,view,steps,warm,shade){
+  const i=5+view,{sx,sy,w,h}=sample('gear',i),single=view===2;
+  const scale=14/h*(single?.82:.95),cut=Math.round(w*bootSplit[view]);
+  for(const [n,step] of steps.entries()){
+    const offset=n===1&&!single?cut:0;
+    const width=n===0?cut:(single?w:w-cut);
+    const lane=single?(n===0?-1.1:3.7):(-w/2+offset+width/2)*scale;
+    const x=lane+step.x*(single?.78:.38),y=-step.lift*.57;
+    ctx.save();
+    ctx.translate(x,y);
+    ctx.rotate(step.angle*(single?1:.44));
+    if(single&&n===0)ctx.globalAlpha=.75;
+    rounded(ctx,0,-12.8,2.1,3.6,warm,shade);
+    ctx.drawImage(atlas.get('gear'),sx+offset,sy,width,h,-width*scale/2,-14,width*scale,14);
+    ctx.restore();
+  }
+}
 export function referencePack(ctx,a,turn,behind){
   const slot=equipmentSlots(a).back;
   if(!slot||behind===turn.behind)return;

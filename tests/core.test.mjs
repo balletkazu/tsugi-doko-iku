@@ -332,7 +332,7 @@ test('avatar palettes and customization keep truthful stable counts',async()=>{
   const {avatarFrom,parts}=await import('../public/world-data.js');
   const {hairPalette,skinPalette}=await import('../public/avatar-palette.js');
   const {facings}=await import('../public/traveler-art.js');
-  assert.equal(parts.hair.length-1,24);assert.equal(parts.outfit.length-1,16);
+  assert.equal(parts.hair.length-1,24);assert.equal(parts.outfit.length-1,18);
   assert.equal(new Set(hairPalette.map(([,color])=>color)).size,50);
   assert.equal(skinPalette.length,20);assert.equal(facings.length,8);
   const a=avatarFrom({design:2,hairTint:'#63848e',tune:{eyes:{size:99,gap:-77},mouth:{x:5}}});
@@ -341,7 +341,7 @@ test('avatar palettes and customization keep truthful stable counts',async()=>{
 });
 test('regional keepsakes match precise user-entered activities rather than an adjacent prefecture',async()=>{
   const {activityEvents,regionalItems,keepsakesFor}=await import('../public/regional-data.js');
-  assert.equal(Object.keys(regionalItems).length,21);
+  assert.equal(Object.keys(regionalItems).length,37);
   assert.ok(Object.values(regionalItems).every(item=>item.source.startsWith('https://')));
   assert.equal(Object.keys(activityEvents).length,10);
   assert.deepEqual(keepsakesFor({pref:'JP-16',place:'氷見 市',activity:'meal'}),['himi-buri']);
@@ -455,7 +455,7 @@ test('larger content catalogs keep old numbers and distinguish actual records fr
   assert.deepEqual(keepsakesFor({...entry,source:'virtual'}),[]);
   assert.equal(searchCollection('regional','越前','craft')[0].id,'echizen-paper');
   assert.equal(searchCollection('regional','越前','food').length,0);
-  assert.equal(milestones.length,17);
+  assert.equal(milestones.length,21);
   assert.ok(medalEarned(medalById('first-material'),{},{},{entries:[{...entry,finds:['toyama-glass']}]}));
   assert.equal(medalEarned(medalById('first-material'),{},{},{entries:[{...entry,source:'companion',finds:['toyama-glass']}]}),false);
 });
@@ -514,4 +514,53 @@ test('the date of a confirmed memory and its booklet link remain distinct from p
   assert.equal(dateInJapan(new Date(visitTimestamp('2026-11-25','2026-12-10'))),'2026-11-25');
   for(const bad of ['2026-12-11','2026-02-31','2026-12', ''])assert.throws(()=>visitTimestamp(bad,'2026-12-10'));
   assert.deepEqual(memoriesForTrip([{id:'old'},{id:'linked',tripId:'plan'}],'plan'),[{id:'linked',tripId:'plan'}]);
+});
+
+test('regional release attaches bounded art, sources, municipality and eligible real records',async()=>{
+  const {readFile}=await import('node:fs/promises');
+  const {editionItems,regionalTowns,editionTownsFor}=await import('../public/regional-editions.js');
+  const {editionArt,wardrobeGuides}=await import('../public/wardrobe-guides.js');
+  const {collectionItem}=await import('../public/item-catalog.js');
+  const {keepsakesFor,regionalTopics}=await import('../public/regional-data.js');
+  const {activities,avatarFrom,saveAppearance}=await import('../public/world-data.js');
+  const {regionBounds}=await import('../public/world-map.js');
+  const {approvedTurns}=await import('../public/avatar-frame.js');
+  assert.equal(Object.keys(editionItems).length,16);
+  assert.equal(Object.keys(regionalTowns).length,12);
+  assert.deepEqual(Object.values(editionItems).map(item=>item.art),Array.from({length:16},(_,i)=>i));
+  for(const [id,item] of Object.entries(editionItems)){
+    assert.equal(item.pref,regionalTowns[item.cityId].pref);
+    assert.ok(regionalTopics[item.topic]&&item.source.startsWith('https://')&&item.sourceName&&item.verified);
+    assert.ok(item.themes.every(mode=>activities[mode]));
+    assert.ok(collectionItem(id).placement);
+    assert.ok(keepsakesFor({source:'self-confirmed',pref:item.pref,place:item.subject,activity:item.themes[0]}).includes(id));
+    assert.ok(!keepsakesFor({source:'virtual',pref:item.pref,place:item.subject,activity:item.themes[0]}).includes(id));
+  }
+  for(const pref of ['JP-17','JP-18','JP-25']){
+    const towns=editionTownsFor(pref),[west,east,south,north]=regionBounds(towns);
+    assert.ok(towns.every(t=>t.lat>south&&t.lat<north&&t.lon>west&&t.lon<east));
+  }
+  for(const [sheet,frames] of Object.entries(editionArt)){
+    const file=await readFile(new URL('../public/assets/catalog/'+sheet+'.webp',import.meta.url));
+    assert.equal(file.toString('ascii',12,16),'VP8X');
+    assert.equal(file.readUIntLE(24,3)+1,512);
+    assert.equal(file.readUIntLE(27,3)+1,Math.ceil(frames.length/4)*128);
+    assert.ok(frames.every(([x,y,x1,y1])=>x>=4&&y>=4&&x1<=124&&y1<=124&&x1>x&&y1>y));
+  }
+  assert.equal(wardrobeGuides.length,10);
+  assert.ok(wardrobeGuides.every(([w,h])=>w>140&&h>190&&Math.max(w,h)===252));
+  const saved=saveAppearance({design:2,hair:8,outfit:17});
+  assert.equal(saved.styleIds.outfit,'rust-haori');
+  assert.equal(approvedTurns(avatarFrom(saved)).length,8);
+});
+
+test('life context reads Japan time and keeps new transport as manual choices',async()=>{
+  const {homeTime,homeLine}=await import('../public/companion-life.js');
+  const {activities,estimateActivity}=await import('../public/world-data.js');
+  const night=homeTime(new Date('2026-12-10T11:05:00Z'));
+  assert.deepEqual([night.period,night.season,night.label],['night','冬','夜']);
+  assert.equal(homeTime(new Date('2026-07-01T00:00:00Z')).season,'夏');
+  assert.match(homeLine(night,1,'八幡堀'),/八幡堀の思い出.*ありがとう/);
+  assert.ok(['motorbike','car','nightbus','shinkansen'].every(mode=>Object.hasOwn(activities,mode)));
+  assert.equal(estimateActivity(null,{accuracy:4,speed:55}).kind,null);
 });

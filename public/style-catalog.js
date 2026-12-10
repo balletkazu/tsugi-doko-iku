@@ -29,7 +29,9 @@ const rows = {
     outfit('town-overshirt','街歩きのオーバーシャツ',['town'],0,'atelier-towns'),
     outfit('charcoal-tailoring','チャコールのジャケットスーツ',['formal','town'],4,'atelier-towns'),
     outfit('quilted-workwear','キルトの仕事着',['winter','outdoor'],8,'atelier-towns'),
-    outfit('haori-hakama','藍の羽織と袴',['japanese','formal'],12,'atelier-towns')
+    outfit('haori-hakama','藍の羽織と袴',['japanese','formal'],12,'atelier-towns'),
+    outfit('workshop-vest','藍の工房ベスト',['town'],0,'wardrobe-rig'),
+    outfit('rust-haori','赤茶の短い羽織',['japanese','town'],5,'wardrobe-rig')
   ],
   hat:[
     {id:'none',name:'なし'}, {id:'straw-trail',name:'山歩き帽'},

@@ -172,3 +172,42 @@ body .nav-link[aria-current=page]::after{display:none}
   .toyama-destinations .list-item{grid-template-columns:1fr}
   .toyama-destinations .world-btn{justify-self:start}
 }
+
+.atlas-tools,.region-actions{display:flex;align-items:center;flex-wrap:wrap;gap:4px 12px;padding:4px 12px}
+.atlas-tools button,.atlas-tools a{min-height:43px}
+.atlas-tools [data-atlas-position]{font-size:.79rem;color:#4b6659}
+.region-guide{margin:14px 0 8px;padding:12px 0;border-block:1px solid #dcddcc}
+.region-guide header{display:flex;gap:6px 12px;flex-wrap:wrap;align-items:baseline}
+.region-guide h3{font-family:serif;font-size:1.13rem;margin:0;color:#355644}
+.region-guide header span,.region-credit{color:#506859;font-size:.79rem}
+.region-cities{display:flex;flex-wrap:wrap;gap:5px;margin:9px 0}
+.region-cities a{display:grid;place-items:center;min-height:44px;padding:5px 10px;border:1px solid #d6ddcc;border-radius:7px;color:#355849;text-decoration:none}
+.region-cities [aria-current=page]{background:#e3ebdb;border-color:#82947d;font-weight:750}
+.region-entries{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin:7px 0;padding:0;list-style:none}
+.region-entries li{min-width:0}
+.region-entry{min-height:61px;display:flex;align-items:center;gap:5px;padding:4px 6px;border-radius:7px;background:#f6f3e7;color:#294b3c;text-decoration:none}
+.region-entry small,.region-entry strong{display:block;line-height:1.32;overflow-wrap:anywhere}
+.region-entry small{color:#496859;font-size:.67rem}
+.region-entry strong{font-size:.88rem;margin-top:2px}
+.region-entry .collection-tile{width:44px;height:44px;flex:none}
+.region-credit{margin-bottom:0}
+.regional-edition-01{background-image:url('./assets/catalog/regional-edition-01.webp');background-size:400% 400%}
+.house-edition-01{background-image:url('./assets/catalog/house-edition-01.webp');background-size:400% 200%}
+.regional-edition-01:is(.collection-cell-4,.collection-cell-5,.collection-cell-6,.collection-cell-7){background-position-y:33.333%}
+.regional-edition-01.collection-cell-8{background-position:0 66.666%}
+.collection-cell-9{background-position:33.333% 66.666%}
+.collection-cell-10{background-position:66.666% 66.666%}
+.collection-cell-11{background-position:100% 66.666%}
+.collection-cell-12{background-position:0 100%}
+.collection-cell-13{background-position:33.333% 100%}
+.collection-cell-14{background-position:66.666% 100%}
+.collection-cell-15{background-position:100% 100%}
+.house-edition-01.collection-cell-4{background-position:0 100%}
+.house-edition-01.collection-cell-5{background-position:33.333% 100%}
+@media(max-width:360px){.region-entries{grid-template-columns:1fr}}
+
+.house-time{margin-inline-start:auto;align-self:center;padding:0 8px;color:#fff3d7;font-size:.77rem;white-space:nowrap}
+
+.atlas-editions{display:flex;align-items:center;flex-wrap:wrap;gap:5px 10px;margin-top:6px}
+.atlas-editions a{min-height:42px;display:inline-grid;place-items:center;padding:1px 10px;border-radius:7px;color:#31594c;text-decoration:none;background:#e9eee1;font-size:.83rem;font-weight:700}
+.atlas-editions [aria-current=page]{background:#d6e6d8;text-decoration:underline;text-underline-offset:.23em}

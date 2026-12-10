@@ -2,7 +2,10 @@
 // Positive x always points toward the visible face before reflecting a symmetric rig.
 export const turnSequence=['south','southeast','east','northeast','north','northwest','west','southwest'];
 export const referenceHair=new Map([[0,0],[8,1],[23,2]]);
-export const referenceOutfit=new Set([0,1]);
+export const referenceOutfit=new Map([
+  [0,{sheet:'clothes',row:0}], [1,{sheet:'clothes',row:1}],
+  [16,{sheet:'wardrobe-rig',row:0}], [17,{sheet:'wardrobe-rig',row:1}]
+]);
 
 const poses=[
   {head:[0,-78],neck:[0,-57],shoulders:[[-14,-53],[14,-53]],hands:[[-20,-27],[20,-27]],hips:[[-8,-21],[8,-21]],ankles:[[-8,-8],[8,-8]],chest:[0,-38],back:[-1,-42]},

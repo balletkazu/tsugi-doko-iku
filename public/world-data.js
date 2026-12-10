@@ -43,7 +43,8 @@ export const activities = {
   walk:['徒歩','walk','leaf'], cycle:['自転車','run','wheel'],train:['電車','look','ticket'],bus:['バス','sit','ticket'],boat:['船','look','shell'],plane:['飛行機','sit','wing'],
   hike:['登山','climb','leaf'],peak:['山頂','joy','stone'],spa:['温泉','sit','bowl'],hotel:['宿泊','sleep','lamp'],hut:['山小屋','read','lamp'],
   meal:['ご当地の食事','eat','bowl'],cafe:['カフェ','drink','cup'],beach:['海辺','look','shell'],resort:['休養','sit','shell'],
-  art:['アート鑑賞','read','frame'],tour:['観光','look','frame'],nature:['自然観察','look','leaf'],play:['レジャー','joy','wheel'],photo:['風景の撮影','photo','frame'],rain:['雨の散歩','walk','drop'],snow:['雪の散歩','walk','snow']
+  art:['アート鑑賞','read','frame'],tour:['観光','look','frame'],nature:['自然観察','look','leaf'],play:['レジャー','joy','wheel'],photo:['風景の撮影','photo','frame'],rain:['雨の散歩','walk','drop'],snow:['雪の散歩','walk','snow'],
+  motorbike:['バイク','look','wheel'],car:['車','look','wheel'],nightbus:['夜行バス','sit','ticket'],shinkansen:['新幹線','look','ticket']
 };
 export const items = itemNames;
 export const starterSlots = ['plant',null,'books'];

@@ -15,12 +15,19 @@ const furnishings={
   'oak-desk':{name:'オークの旅机',sheet:'home-crafts',art:0,w:2,h:1,scale:1.65,pose:'read',line:'旅先のことを手帖で振り返りました。'},
   'rocking-chair':{name:'木のロッキングチェア',sheet:'home-crafts',art:1,w:1,h:1,scale:1.11,pose:'look',line:'椅子のそばで、少しひと休み。'},
   'potted-hydrangea':{name:'あじさいの鉢',sheet:'home-crafts',art:2,w:1,h:1,scale:.93,outside:true},
-  'cedar-birdbath':{name:'庭の小さな水鉢',sheet:'home-crafts',art:3,w:1,h:1,scale:.8,outside:true}
+  'cedar-birdbath':{name:'庭の小さな水鉢',sheet:'home-crafts',art:3,w:1,h:1,scale:.8,outside:true},
+  'indigo-stool':{name:'藍の座布団の腰掛け',sheet:'house-edition-01',art:0,w:1,h:1,scale:.91,pose:'look',line:'腰を下ろして旅を振り返った。'},
+  'souvenir-cabinet':{name:'旅の飾り棚',sheet:'house-edition-01',art:1,w:2,h:1,scale:1.50},
+  'stitched-frame':{name:'藍の刺し子の壁飾り',sheet:'house-edition-01',art:2,w:1,h:1,scale:1.11,wall:true},
+  'reed-bench':{name:'竹の庭いす',sheet:'house-edition-01',art:3,w:2,h:1,scale:1.24,outside:true,pose:'look',line:'庭の風を感じて、ひと休み。'},
+  'lily-basin':{name:'小さな睡蓮の水鉢',sheet:'house-edition-01',art:4,w:1,h:1,scale:.92,outside:true},
+  'cedar-lantern':{name:'杉の庭灯り',sheet:'house-edition-01',art:5,w:1,h:1,scale:.9,outside:true}
+
 };
 
 export const relicIcons = {fish:0,tuna:1,snake:2,rabbit:3};
 export const collectionCategories = {regional:'ご当地',objects:'家具・道具',garden:'植物・庭',memory:'思い出'};
-const garden = new Set(['plant','fern','bench','pond','greenhouse','stream','lantern','potted-hydrangea','cedar-birdbath']);
+const garden = new Set(['plant','fern','bench','pond','greenhouse','stream','lantern','potted-hydrangea','cedar-birdbath','reed-bench','lily-basin','cedar-lantern']);
 const objects = new Set([...Object.keys(furnishings), 'books','teaset','cup','frame']);
 const olderWearables = new Set(Object.keys(commonItems).filter(id=>id!=='plant'&&id!=='books'));
 const entries = Object.entries({...commonItems,...Object.fromEntries(Object.entries(furnishings).map(([id,model])=>[id,model.name]))})
@@ -35,7 +42,7 @@ if(collection.size!==entries.length)throw new Error('Duplicate collection ID');
 export const collectionItem = id=>collection.get(id);
 export const itemNames = Object.fromEntries(entries.map(([id,item])=>[id,item.name]));
 const normalize = text=>text.normalize('NFKC').toLocaleLowerCase('ja-JP').trim();
-const terms = new Map(entries.map(([id,item])=>[id,normalize([item.name,item.place,...(item.aliases??[])].filter(Boolean).join(' '))]));
+const terms = new Map(entries.map(([id,item])=>[id,normalize([item.name,item.place,item.subject,...(item.aliases??[])].filter(Boolean).join(' '))]));
 const shelves = new Map(Object.keys(collectionCategories).map(category=>[category,entries.flatMap(([,item])=>item.category===category?[item]:[])]));
 export function searchCollection(category,query='',topic=''){
   const keyword=normalize(query);

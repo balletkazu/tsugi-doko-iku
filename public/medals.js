@@ -33,6 +33,10 @@ export const milestones=[
   {id:'three-ateliers',name:'素材の旅をつづる人',theme:'文化',detail:'異なる工芸の記念品を3種持ち帰る',hidden:true,qualifies:atelierCount(3)},
   {id:'tales-and-beads',name:'土地の昔話を拾う人',theme:'文化',detail:'出雲の玉作や高野山の伝承に触れた旅を記録する',hidden:true,qualifies:localFind('izumo-bead','koyasan-pine')},
   {id:'geology-trace',name:'地面の記憶を訪ねる人',theme:'自然',detail:'翡翠や湯けむりをきっかけに土地の地質の記録を残す',hidden:true,qualifies:localFind('itoigawa-jade','unzen-steam')},
+  {id:'omi-water',name:'湖の暮らしをたどる人',theme:'文化',detail:'ヨシの湖辺や八幡堀での体験を記録する',qualifies:localFind('hachiman-reed','hachiman-boat')},
+  {id:'craft-hand',name:'手に伝わる工芸',theme:'文化',detail:'近江上布や越前漆器などの体験を記録する',qualifies:localFind('aisho-linen','sabae-lacquer','kanazawa-gold','nomi-kutani','koka-shigaraki')},
+  {id:'water-texture',name:'水辺の手帖',theme:'自然',detail:'三方五湖か千里浜で見た水辺の景色を記録する',hidden:true,qualifies:localFind('wakasa-lakes','hakui-sand')},
+  {id:'old-streets',name:'昔の暮らしに耳を澄ます人',theme:'文化',detail:'町家や一乗谷の歴史に触れた体験を記録する',hidden:true,qualifies:localFind('kanazawa-lattice','fukui-ichijodani')},
   {id:'local-storyteller',name:'ふるさとの語り部',theme:'貢献',detail:'編集部が地域の提案を採用した記念',hidden:true,qualifies:()=>false},
   {id:'companion-memory',name:'旅を分かち合う人',theme:'おとも',detail:'旅を終えたおともから届いた記念',hidden:true,qualifies:()=>false}
 ];

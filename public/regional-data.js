@@ -1,7 +1,9 @@
 import {localCrafts} from './local-crafts.js';
+import {editionItems} from './regional-editions.js';
 // Geographical facts and sources only. All keepsake names and artwork are original.
 export const regionalItems={
   ...localCrafts,
+  ...editionItems,
   'himi-buri':{name:'寒ブリの木彫り',place:'富山県 氷見市',aliases:['氷見'],pref:'JP-16',themes:['meal'],icon:'fish',source:'https://himi-teichiami.com/teichiami',story:'冬の富山湾と氷見の寒ブリを、手のひらに乗る木彫りに。'},
   'oma-tuna':{name:'大間のマグロの置物',place:'青森県 大間町',aliases:['大間'],pref:'JP-02',themes:['meal'],icon:'tuna',source:'https://oma-wide.net/oomatuna/',story:'津軽海峡でマグロ漁が営まれる大間。濃い藍の背と銀色の腹を、小さな置物にしました。'},
   'nose-star':{name:'北極星のランタン',place:'大阪府・兵庫県 能勢妙見山',aliases:['能勢妙見山','能勢の妙見山'],pref:['JP-27','JP-28'],themes:['hike','tour'],art:15,source:'https://www.myoken.org/omen/',story:'北極星と結びつく妙見信仰から着想を得た、小さな星窓の灯りです。'},
@@ -38,7 +40,7 @@ export const activityEvents={
 export function keepsakesFor(entry){
   if(entry.source&&entry.source!=='self-confirmed')return [];
   const place=String(entry.place??'').normalize('NFKC').replace(/\s/g,'');
-  return Object.entries(regionalItems).filter(([,item])=>[item.pref].flat().includes(entry.pref)&&
+  return Object.entries(regionalItems).filter(([,item])=>(!item.cityId||entry.source==='self-confirmed')&&[item.pref].flat().includes(entry.pref)&&
     item.aliases.some(alias=>place.includes(alias))&&(!item.themes||item.themes.includes(entry.activity))).map(([id])=>id);
 }
 
