@@ -69,6 +69,35 @@ export async function verifyTravelExpansion(browser,origin,errors,artifactDir){
     await page.getByRole('heading',{name:'雄勝の石の硯'}).waitFor();
     await page.getByRole('heading',{name:'次に見つける旅先'}).waitFor();
     await capture('exploration-collection');
-    console.log('PASS municipality filter, atlas zoom, linked notebook, foreground movement, Kushimoto service and original craft.');
+
+    await page.goto(origin+'#avatar');
+    await page.getByRole('button',{name:'服',exact:true}).tap();
+    await page.getByRole('button',{name:'ボトムス',exact:true}).tap();
+    await page.getByRole('button',{name:'青灰色の縫い目ズボン'}).tap();
+    await page.getByRole('button',{name:'アウター',exact:true}).tap();
+    await page.getByRole('button',{name:'赤茶の道具ベスト'}).tap();
+    const preview=page.getByRole('img',{name:'選んだ旅人の全身'});
+    await preview.evaluate(async element=>{
+      const {travelerAssets}=await import('/traveler-art.js');
+      await travelerAssets(element._avatar);
+    });
+    await capture('exploration-layered');
+    await page.getByRole('button',{name:'できあがり'}).tap();
+    await page.getByRole('link',{name:'模様替え'}).waitFor();
+    const wardrobe=await page.evaluate(async()=> (await (await import('/storage.js')).read('world')).avatar.styleIds);
+    assert.equal(wardrobe.bottom,'slate-stitch-trousers');
+    assert.equal(wardrobe.outer,'cinnamon-tool-gilet');
+    await page.goto(origin+'#decorate?item=field-map-lectern');
+    const room=page.locator('[data-home-view]');
+    await room.focus();
+    await room.press('ArrowUp');
+    await room.press('Enter');
+    await page.getByText('旅の地図台を置きました。',{exact:true}).waitFor();
+    await page.getByRole('button',{name:'配置を保存'}).tap();
+    await page.getByRole('button',{name:'家具を使う'}).tap();
+    await page.getByRole('button',{name:'旅の地図台',exact:true}).tap();
+    await page.getByText('次の旅の地図をひらいた。',{exact:true}).waitFor();
+    await capture('exploration-home');
+    console.log('PASS municipality filter, atlas zoom, linked notebook, foreground movement, Kushimoto service, original craft, layered outfits and placed furniture.');
   }finally{await context.close();}
 }

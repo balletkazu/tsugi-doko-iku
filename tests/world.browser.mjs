@@ -591,6 +591,10 @@ try {
   await shot('cabinet-filtered');
   await visit('#decorate/garden');
   const pin=page.locator('[data-furnish="oshima-camellia"]');
+  if(!await pin.count()){
+    await page.getByLabel('家具を探す').fill('大島椿のピン');
+    await page.locator('.furniture-search').getByRole('button',{name:'探す'}).tap();
+  }
   await pin.tap();
   const garden=page.locator('[data-home-view]');
   await garden.focus();

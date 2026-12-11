@@ -368,7 +368,7 @@ export function mountHomestead(root,{game,avatar,reduced,commit,notify,focusItem
       event.preventDefault();
       trayQuery=furnitureQuery(new FormData(event.target).get('furniture-query'));
       trayPage=0;armed=null;refreshTools();
-      tools.querySelector('[data-furnish], .furniture-search input')?.focus();
+      (tools.querySelector('[data-furnish]')??tools.querySelector('.furniture-search input'))?.focus();
     };
     tools.onpointerdown=event=>{
       const button=event.target.closest('[data-furnish]');if(!button)return;
@@ -416,7 +416,7 @@ export function mountHomestead(root,{game,avatar,reduced,commit,notify,focusItem
       case 'save':await save(b,'#cottage'+(area==='room'?'':'/'+area));break;
     }
   };
-  let finger=null,handledAt=-Infinity;
+  let finger=null,handledAt=-Infinity,handledButton=null;
   scene.addEventListener('pointerdown',event=>{
     const button=event.target.closest('button:not([data-furnish])');
     if(event.pointerType==='touch'&&button)finger={button,id:event.pointerId,x:event.clientX,y:event.clientY};
@@ -426,12 +426,12 @@ export function mountHomestead(root,{game,avatar,reduced,commit,notify,focusItem
     if(!finger||event.pointerId!==finger.id)return;
     const {button,x,y}=finger;finger=null;
     if(!button.isConnected||Math.hypot(x-event.clientX,y-event.clientY)>12)return;
-    handledAt=performance.now();press(button);
+    handledAt=performance.now();handledButton=button;press(button);
   });
   scene.onclick=event=>{
     const button=event.target.closest('button');
     if(!button)return;
-    if(event.detail&&performance.now()-handledAt<400)return;
+    if(event.detail&&button===handledButton&&performance.now()-handledAt<400)return;
     press(button);
   };
   for(const link of scene.querySelectorAll('.house-areas a'))link.setAttribute('aria-current',link.textContent===spec.name?'page':'false');
