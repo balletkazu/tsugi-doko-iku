@@ -4,6 +4,7 @@ import {detail,headwear,footwear,regionalObjects} from './sprite-guides.js';
 import {materialGuides} from './material-guides.js';
 import {channelsOf as rgb,lightness,toneValue,skinInk,pigmentWeights} from './material-color.js';
 import {styles} from './style-catalog.js';
+import {drawJourneyFootwear} from './journey-footwear.js';
 import {collectionItem} from './item-catalog.js';
 import {authoredTurn,referenceHair,referenceOutfit,resolvedTurn} from './avatar-frame.js';
 import {referenceAssets,referenceReady,referenceOptionReady,missingWardrobeLayers,referenceBody,referencePack,referenceTorsoGear,
@@ -13,7 +14,9 @@ import {spriteSize as cell,groundY,eyeLine,facings,rigView,fitHat,stride,visible
 export {facings};
 
 const core=['head-core','head-core-map','garments','garments-map','wardrobe','wardrobe-map','details','headwear','footwear','regional-objects'];
-const addon=new Set(['head-cuts-a-v1','head-cuts-b-v1','atelier-towns','local-crafts']);
+const journeyShoes='journey-footwear';
+const addon=new Set(['head-cuts-a-v1','head-cuts-b-v1','atelier-towns','local-crafts',journeyShoes]);
+const journeyShoeRow=a=>styles.shoes[a.shoes].journeyRow;
 const images=new Map();
 const painted=new Map();
 const normalized=new WeakMap();
@@ -36,7 +39,8 @@ const materialReady=name=>available(name)&&available(name+'-map');
 function additions(a){
   const parts=[referenceHair.has(a.hair)?null:faces(a),styles.outfit[a.outfit].sheet].filter(name=>addon.has(name));
   const art=a.pin&&collectionItem(a.pin)?.sheet;
-  return [...new Set([...parts.flatMap(part=>[part,part+'-map']),...(addon.has(art)?[art]:[])])];
+  return [...new Set([...parts.flatMap(part=>[part,part+'-map']),...(addon.has(art)?[art]:[]),
+    ...(journeyShoeRow(a)===undefined?[]:[journeyShoes])])];
 }
 function readAll(names){
   return Promise.all(names.map(name=>{sheet(name);return images.get(name).ready;}));
@@ -393,7 +397,15 @@ function drawFoot(ctx,a,view,clothing,box,leg,w,bootY,bootH,side,step,walking){
   }
   ctx.restore();
 }
-function body(ctx,a,view,pose,frame){
+function drawJourneyShoes(ctx,a,turn,steps,walking,scale){
+  const skin=skinPalette[a.skin][1];
+  const shade=skinInk(skin,148),light=skinInk(skin,203);
+  drawJourneyFootwear(ctx,sheet(journeyShoes),journeyShoeRow(a),turn.index,steps,walking,scale,(x,y,heel,sole)=>{
+    curve(ctx,x,y,(x+heel)/2,(y+sole)/2,heel,sole,shade,4.1);
+    curve(ctx,x-.48,y,(x+heel)/2-.48,(y+sole)/2,heel-.48,sole,light,2.45);
+  });
+}
+function body(ctx,a,view,turn,pose,frame){
   const clothing=styles.outfit[a.outfit],old=clothing.sheet==='garments';
   const bounds=materialGuides[clothing.sheet],leg=clothing.cell+(old?0:view.angle),box=bounds[leg],frontBox=bounds[clothing.cell];
   const h=(frontBox[3]-frontBox[1])*.55;
@@ -403,7 +415,8 @@ function body(ctx,a,view,pose,frame){
   const bootY=last(box[1],box[3],a.shoes?.82:.76),bootH=(box[3]-bootY)*h/(box[3]-box[1]);
   const steps=[walking?stride(phase,-1):{x:0,lift:0,angle:0},walking?stride(phase,1):{x:0,lift:0,angle:0}];
   // Shoes attach at the ankle, and the overlapping cuffs conceal the joint.
-  for(const side of [-1,1])drawFoot(ctx,a,view,clothing,box,leg,w,bootY,bootH,side,steps[(side+1)/2],walking);
+  if(journeyShoeRow(a)!==undefined)drawJourneyShoes(ctx,a,turn,steps,walking,Math.min(1.13,Math.max(.8,w/39)));
+  else for(const side of [-1,1])drawFoot(ctx,a,view,clothing,box,leg,w,bootY,bootH,side,steps[(side+1)/2],walking);
   part(ctx,clothing.sheet,leg,a,-w/2,neck,w,h-bootH+1,[box[0],box[1],box[2],bootY+2]);
   if(a.layer&&!view.rearward)prop(ctx,13+a.layer,-w*.38,neck+4,w*.76,h*.40);
   wearPack(ctx,a,view,w,neck,false);
@@ -462,6 +475,7 @@ function drawCharacter(canvas,a,inputPose,frame){
   if(!referenceHair.has(a.hair)&&!materialReady(faces(a)))a={...a,hair:0};
   if(referenceOutfit.has(a.outfit)?!referenceOptionReady(a.outfit):!materialReady(styles.outfit[a.outfit].sheet))a={...a,outfit:0,bottom:0,outer:0};
   if((referenceHair.has(a.hair)||referenceOutfit.has(a.outfit))&&!referenceReady())return;
+  if(journeyShoeRow(a)!==undefined&&!available(journeyShoes))a={...a,shoes:0};
   const direction=resolvedTurn(a,requested);
   const view=rigView(direction),turn=authoredTurn(direction);
   const pose=inputPose==='walk'&&direction!==requested?'look':visibleMotion(inputPose);
@@ -497,13 +511,14 @@ function drawCharacter(canvas,a,inputPose,frame){
     const walking=pose==='walk',phase=(frame%32)/32;
     const steps=[-1,1].map(side=>walking?stride(phase,side):{x:0,lift:0,angle:0});
     referencePack(ctx,a,turn,true);
-    garment=referenceBody(ctx,a,turn,{steps,walking,drawShoes:()=>replacementFootwear(ctx,a,view,steps),
+    const drawShoes=()=>journeyShoeRow(a)===undefined?replacementFootwear(ctx,a,view,steps):drawJourneyShoes(ctx,a,turn,steps,walking,1);
+    garment=referenceBody(ctx,a,turn,{steps,walking,drawShoes,
       layer:(w,neck)=>prop(ctx,13+a.layer,-w*.39,neck+7,w*.78,15)});
     referencePack(ctx,a,turn,false);
     referenceTorsoGear(ctx,a,turn,garment.w,pose);
     collarAndHolding(ctx,{...a,bag:0,accessory:a.accessory===2?2:0},view,garment.w,garment.neck,pose,page);
   }else{
-    garment=body(ctx,a,view,pose,frame);
+    garment=body(ctx,a,view,turn,pose,frame);
     collarAndHolding(ctx,a,view,garment.w,garment.neck,pose,page);
   }
   ctx.restore();

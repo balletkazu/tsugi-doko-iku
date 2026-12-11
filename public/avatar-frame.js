@@ -36,7 +36,7 @@ export function approvedTurns(avatar){
     const {index}=authoredTurn(direction);
     if(index===0)return true;
     if(!coat&&avatar.outfit<8)return false;
-    if(index===3)return coat&&hair&&!avatar.shoes;
+    if(index===3)return coat&&hair&&(!avatar.shoes||styles.shoes[avatar.shoes]?.journeyRow!==undefined);
     return index!==1||hair||avatar.hair>=16;
   });
 }

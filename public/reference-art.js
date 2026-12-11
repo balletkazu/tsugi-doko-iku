@@ -4,6 +4,7 @@ import {travelOutfitGuides} from './travel-outfit-guides.js';
 import {wardrobeLayerGuides} from './wardrobe-layer-guides.js';
 import {bodyFrame,equipmentSlots,fittedSeparates,referenceOutfit,sockets} from './avatar-frame.js';
 import {hairPalette,skinPalette,clothPalette} from './avatar-palette.js';
+import {styles} from './style-catalog.js';
 import {channelsOf,lightness,toneValue,skinInk} from './material-color.js';
 
 const CELL=256;
@@ -153,7 +154,7 @@ export function referenceBody(ctx,a,turn,{steps,drawShoes,layer,walking}){
   const front=view<3;
   const ankles=[[-5.6,5.6],[-5.3,6.7],[.7],[-4.6,6.3],[-5.6,5.6]][view];
   if(a.shoes){
-    ankles.forEach(x=>rounded(ctx,x,-13.5,2.1,3.8,warm,shade));
+    if(styles.shoes[a.shoes].journeyRow===undefined)ankles.forEach(x=>rounded(ctx,x,-13.5,2.1,3.8,warm,shade));
     drawShoes();
   }else if(walking){
     walkingBoots(ctx,view,steps,warm,shade);

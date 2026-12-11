@@ -54,17 +54,18 @@ export function mountDressing(root,initial,{looks=[],saveLook}={}){
       const canvas=button.querySelector('canvas');if(!canvas)continue;
       const value=button.dataset.fittingValue;
       const look={...draft,[part]:part==='pin'?value:Number(value)};
-      const face=faceParts.has(part), clothes=['outfit','bottom','outer','layer','pattern','material'].includes(part);
+      const face=faceParts.has(part),footwear=part==='shoes',clothes=['outfit','bottom','outer','layer','pattern','material'].includes(part);
       if(face){look.hat=0;if(part!=='eyes')look.glasses=0;}
       if(clothes){look.accessory=0;look.bag=0;}
       const facing=group[0]==='gear'?resolvedTurn(look,direction):'south';
       const capture=()=>{
         if(!canvas.isConnected)return;
-        if(face||clothes){
+        if(face||clothes||footwear){
           const source=document.createElement('canvas');source.width=source.height=256;
           character(source,look,'look',0);
           const ctx=canvas.getContext('2d');ctx.clearRect(0,0,88,88);
           if(face)ctx.drawImage(source,46,10,164,131,0,0,88,76);
+          else if(footwear)ctx.drawImage(source,81,163,94,78,0,4,88,73);
           else ctx.drawImage(source,54,111,148,126,0,3,88,76);
         }else{
           canvas.dataset.direction=facing;
@@ -72,7 +73,7 @@ export function mountDressing(root,initial,{looks=[],saveLook}={}){
         }
       };
       capture();
-      if(face||clothes)travelerAssets(look).then(capture);
+      if(face||clothes||footwear)travelerAssets(look).then(capture);
     }
   }
   function renderChoices(){

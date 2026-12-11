@@ -74,7 +74,10 @@ const rows = {
   ],
   shoes:[
     {id:'outfit-default',name:'服に合わせる'}, {id:'canvas-shoes',name:'帆布靴'},
-    {id:'red-shoes',name:'赤い靴'}, {id:'rain-boots',name:'長靴'}
+    {id:'red-shoes',name:'赤い靴'}, {id:'rain-boots',name:'長靴'},
+    {id:'braided-walking-sandals',name:'編み革のサンダル',journeyRow:0},
+    {id:'quilted-trail-boots',name:'キルティングの山靴',journeyRow:1},
+    {id:'fleece-lined-trail-boots',name:'羊毛裏の冬靴',journeyRow:2}
   ],
   bag:[
     {id:'none',name:'なし'}, {id:'leather-pack',name:'革のリュック'}, {id:'cloth-pack',name:'布のリュック'}
