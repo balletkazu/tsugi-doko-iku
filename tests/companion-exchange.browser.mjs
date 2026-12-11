@@ -11,7 +11,10 @@ export async function verifyCompanionExchange(browser,origin,errors){
     const loadWorld=page=>page.evaluate(async()=>await (await import('/storage.js')).read('world'));
     const checkWidth=async page=>assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     const capture=async (page,file)=>{
-      if(process.env.ARTIFACT_DIR)await page.screenshot({path:join(process.env.ARTIFACT_DIR,file+'.png'),scale:'css',animations:'disabled'});
+      if(process.env.ARTIFACT_DIR){
+        await page.locator('#notice').waitFor({state:'hidden'});
+        await page.screenshot({path:join(process.env.ARTIFACT_DIR,file+'.png'),scale:'css',animations:'disabled'});
+      }
     };
     for(const page of [sender,recipient]){
       page.setDefaultTimeout(12000);
@@ -104,9 +107,53 @@ export async function verifyCompanionExchange(browser,origin,errors){
     await capture(recipient,'companion-exchange-memory');
     await recipient.getByRole('link',{name:'この地域の地図'}).tap();
     await recipient.getByRole('heading',{name:'日本地図'}).waitFor();
+
+    await recipient.goto(new URL('#memories?'+new URLSearchParams({entry:entry.id}),origin).href);
+    await recipient.getByRole('link',{name:'旅の絵はがきを作る'}).tap();
+    await recipient.getByRole('heading',{name:'旅の絵はがきを作る'}).waitFor();
+    await recipient.locator('[data-postcard-preview] img').evaluate(img=>img.decode());
+    await checkWidth(recipient);
+    await capture(recipient,'journey-postcard-compose');
+    await recipient.getByLabel('京都府',{exact:true}).check();
+    await recipient.getByLabel('絵柄',{exact:true}).selectOption('maple');
+    await recipient.getByRole('button',{name:'この内容で共有リンクを作る'}).tap();
+    const cardUrl=await recipient.getByLabel('絵はがきの共有リンク').inputValue();
+    assert.match(cardUrl,/\/#companions\?postcard=1\.[a-f0-9-]+\.maple\.JP-26\.\.$/);
+    await recipient.getByRole('button',{name:'リンクをコピー'}).tap();
+    assert.equal(await recipient.evaluate(()=>window.copiedInvite),cardUrl);
+    await recipient.getByLabel('アート鑑賞',{exact:true}).check();
+    assert.equal(await recipient.getByLabel('絵はがきの共有リンク').isVisible(),false);
+    await recipient.getByRole('button',{name:'この内容で共有リンクを作る'}).tap();
+    const revisedCardUrl=await recipient.getByLabel('絵はがきの共有リンク').inputValue();
+    assert.notEqual(revisedCardUrl.split('.')[1],cardUrl.split('.')[1]);
+
+    await sender.goto(cardUrl);
+    await sender.getByRole('heading',{name:'旅の絵はがきが届きました'}).waitFor();
+    await sender.locator('.journey-postcard img').evaluate(img=>img.decode());
+    assert.equal((await loadWorld(sender)).companions.postcards,undefined);
+    assert.equal(await sender.getByText('前庭の展示室').count(),0);
+    await checkWidth(sender);
+    await capture(sender,'journey-postcard-incoming');
+    await sender.getByRole('button',{name:'便りをこの端末に保存'}).tap();
+    await sender.getByRole('heading',{name:'手帖に置いた絵はがき'}).waitFor();
+    assert.equal((await loadWorld(sender)).companions.postcards[0].pref,'JP-26');
+    assert.equal((await loadWorld(sender)).entries,undefined);
+    assert.equal((await loadWorld(sender)).economy,undefined);
+    await sender.getByText('この便りの整理',{exact:true}).tap();
+    await sender.getByRole('button',{name:'この便りを非表示にする'}).tap();
+    await sender.getByRole('heading',{name:'この便りを非表示にしています'}).waitFor();
+    await sender.goto(cardUrl);
+    await sender.getByRole('heading',{name:'この便りを非表示にしています'}).waitFor();
+    assert.equal(await sender.getByText('京都府',{exact:true}).count(),0);
+    await sender.getByRole('button',{name:'この便りを表示する'}).tap();
+    await sender.getByRole('heading',{name:'手帖に置いた絵はがき'}).waitFor();
+    await sender.getByText('この便りの整理',{exact:true}).tap();
+    await sender.getByRole('button',{name:'この便りを手帖から外す'}).tap();
+    await sender.getByRole('heading',{name:'受け取った絵はがき'}).waitFor();
+    assert.equal((await loadWorld(sender)).companions.postcards.length,0);
   }finally{
     await senderContext.close();
     await recipientContext.close();
   }
-  console.log('PASS private invitation and reply links in separate 390px and 320px browsers, explicit consent, revisions, archive and restore, personal diary and atlas links.');
+  console.log('PASS private invitation, reply, and real journey postcard links in separate 390px and 320px browsers, explicit consent, revisions, local visibility, personal diary and atlas links.');
 }

@@ -1,6 +1,7 @@
 import {escapeHtml as e} from './core.js';
 import {link} from './ui.js';
 import {prefectures,regions} from './world-data.js';
+import {isPostcardRoute,mountJourneyPostcards,postcardEntry,postcardScreen} from './journey-postcard.js';
 
 export const inviteThemes={
   walk:['街や水辺を歩く','walk'],
@@ -177,6 +178,7 @@ function ticket(invite,entries,today){
     ${link('#companions','予定の一覧へ','back','text-link')}`);
 }
 export function exchangeScreen(game,params,today){
+  if(isPostcardRoute(params))return postcardScreen(game,params);
   if(params.has('reply')){
     const payload=params.getAll('reply'),reply=payload.length===1&&!params.has('invite')?decodeReply(payload[0]):null;
     return reply?replyPreview(game,reply):section('返信リンクを確認してください',`<p>相手に、URLを最後まで共有してもらってください。</p>${link('#companions','おとも旅へ','back','text-link')}`);
@@ -200,9 +202,10 @@ export function exchangeScreen(game,params,today){
       <label><span id="exchange-theme-label">旅の目的</span><select name="meet-theme" aria-labelledby="exchange-theme-label" required><option value="">選ぶ</option>${Object.keys(inviteThemes).map(key=>`<option value="${key}">${e(themeLabel(key))}</option>`).join('')}</select></label>
       <button type="submit" class="button">旅のリンクを作る</button>
     </form>`)+(trips.length?section('この端末の旅の予定',`${active.length?list(active):'<p>表示中の予定はありません。</p>'}
-    ${archived.length?`<details class="exchange-manage"><summary>非表示の予定（${archived.length}件）</summary>${list(archived)}</details>`:''}`):'');
+    ${archived.length?`<details class="exchange-manage"><summary>非表示の予定（${archived.length}件）</summary>${list(archived)}</details>`:''}`):'')+postcardEntry();
 }
-export function mountExchange(root,base=location.href){
+export function mountExchange(root,base=location.href,options){
+  if(options)mountJourneyPostcards(root,base,options);
   for(const input of root.querySelectorAll('[data-exchange-url]')){
     const invite=decodeInvite(input.dataset.exchangeUrl);
     if(invite)input.value=invitationUrl(invite,base);

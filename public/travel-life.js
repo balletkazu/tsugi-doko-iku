@@ -3,6 +3,7 @@ import {escapeHtml as e} from './core.js';
 import {page,link} from './ui.js';
 import {ornament,character} from './world-art.js';
 import {exchangeScreen} from './companion-exchange.js';
+import {isPostcardRoute} from './journey-postcard.js';
 
 export const shopItems=[
   {id:'fern',price:12,rarity:'通常',note:'木陰の緑を窓辺に。'},
@@ -100,6 +101,7 @@ export function companionFeed(game,query=''){
 export function companionScreen(game,params=new URLSearchParams()){
   const trips=lifeTrips(game),today=dateInJapan();
   const exchange=exchangeScreen(game,params,today);
+  if(isPostcardRoute(params))return page('旅の便り','',exchange,{narrow:true});
   if(params.has('invite')||params.has('ticket')||params.has('reply'))return page('おとも旅','',exchange,{narrow:true});
   const active=trips.drafts.filter(x=>!x.closed);
   const draftList=active.map(draft=>`<article class="life-invitation"><div><small>この端末の下書き · ${{self:'自分だけ',friends:'友達向け',public:'一般公開向け'}[draft.audience]}</small><h3>${e(draft.date)}　${e(draft.place)}</h3>${draft.note?`<p class="prewrap">${e(draft.note)}</p>`:''}

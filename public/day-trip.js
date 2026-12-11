@@ -2,6 +2,8 @@ import {escapeHtml as e} from './core.js';
 import {link,page} from './ui.js';
 import {prefectures,regions} from './world-data.js';
 import {homeTime} from './companion-life.js';
+import {journeyModes} from './journey-modes.js';
+import {postcardComposerUrl} from './journey-postcard.js';
 
 export const steps={
   leave:{label:'出発した',pose:'walk',icon:'route',activity:'walk',line:'今日はどんな景色に会えるかな。'},
@@ -19,6 +21,7 @@ const query=params=>'#activity?'+new URLSearchParams(params);
 export const dayTripStart=(origin={})=>query({today:'1',...origin});
 export const dayTripUrl=id=>query({today:'1',daytrip:id});
 const journalUrl=(id,mark)=>query({daytrip:id,...(mark?{mark}:{})});
+const mapUrl=journey=>'#atlas?'+new URLSearchParams({...(journey.pref?{pref:journey.pref,region:'1'}:{}),ride:journey.id});
 
 export function startDayTrip(game,{id,pref,origin,avatar,at}){
   if(activeDayTrip(game))return game;
@@ -34,10 +37,18 @@ export function recordStep(game,id,kind,note,at,markId){
   const mark={id:markId,kind,note:String(note??'').trim().slice(0,120),at:Math.max(previous,at)};
   return updateTrip(game,id,item=>({...item,steps:[...item.steps,mark]}));
 }
+export function setJourneyMobility(game,id,kind,at){
+  if(!Object.hasOwn(journeyModes,kind)||!Number.isFinite(at))throw new Error('移動手段を選んでください。');
+  const journey=dayTrip(game,id);
+  if(journey?.endedAt!==null)throw new Error('出かけている旅を開いてください。');
+  if(journey.mobility?.kind===kind)return game;
+  const mobility={kind,at:Math.max(journey.startedAt,journey.mobility?.at??0,at)};
+  return updateTrip(game,id,item=>({...item,mobility,modes:[...(item.modes??[]),mobility].slice(-64)}));
+}
 export function finishDayTrip(game,id,at){
   const journey=dayTrip(game,id);
   if(journey?.endedAt!==null)return game;
-  return updateTrip(game,id,item=>({...item,endedAt:Math.max(item.steps.at(-1)?.at??item.startedAt,at)}));
+  return updateTrip(game,id,item=>({...item,endedAt:Math.max(item.steps.at(-1)?.at??item.startedAt,item.mobility?.at??0,at)}));
 }
 
 function originLink(origin){
@@ -63,6 +74,14 @@ const followControls=`<section class="day-trip-follow" data-journey-follow aria-
   <p role="status"></p>
   <p id="day-trip-privacy" class="muted">この画面で最大3分。位置は保存や送信をせず、訪問は自動で記録しません。</p>
 </section>`;
+function mobilityControls(journey){
+  const selected=journey.mobility?.kind;
+  return `<details class="journey-mobility"><summary>移動手段${Object.hasOwn(journeyModes,selected)?' · '+journeyModes[selected]:''}</summary>
+    <form id="day-trip-mobility" class="flow" data-journey-id="${e(journey.id)}">
+      <label>今の移動手段<select name="mode" required><option value="">手段を選ぶ</option>${Object.entries(journeyModes).map(([id,label])=>`<option value="${id}" ${id===selected?'selected':''}>${label}</option>`).join('')}</select></label>
+      <button type="submit" class="button button-outline">手段を記録</button>
+    </form><p class="muted">選んだ手段を旅人の地図演出に使います。</p></details>`;
+}
 export function dayTripScreen(game,params,origin={}){
   const requested=dayTrip(game,params.get('daytrip')),active=activeDayTrip(game);
   const journey=requested??active;
@@ -79,6 +98,9 @@ export function dayTripScreen(game,params,origin={}){
   const running=journey.endedAt===null;
   const last=steps[journey.steps.at(-1)?.kind];
   const memories=(game.entries??[]).filter(entry=>entry.dayTripId===journey.id);
+  const photos=memories.filter(entry=>entry.photo).length;
+  const keepsakes=new Set(memories.flatMap(entry=>entry.reward?.finds??[])).size;
+  const travelled=[...new Set((journey.modes??[]).map(mode=>mode.kind))].filter(kind=>Object.hasOwn(journeyModes,kind));
   const recorded=new Map();
   for(const entry of memories)if(entry.dayTripMarkId&&!recorded.has(entry.dayTripMarkId))recorded.set(entry.dayTripMarkId,entry);
   const memoryLink=entry=>link('#memories?'+new URLSearchParams({entry:entry.id}),entry.place||'絵日記をひらく','arrow','text-link');
@@ -86,6 +108,10 @@ export function dayTripScreen(game,params,origin={}){
     <section class="journey-sheet"><header class="journey-context"><h2>${byId.get(journey.pref)??'旅人とのお出かけ'}</h2>
     <span>${e(localDate.format(journey.startedAt))} · ${localTime.format(journey.startedAt)}に開始</span></header>
     <p data-journey-line>${running?(last?.line??'支度ができたら、出かけよう。'):'覚えておきたい節目から、絵日記に残せます。'}</p>
+    ${running?`<div class="actions journey-primary">${link(mapUrl(journey),'旅人を地図で見る','pin','button')}${link(query({daytrip:journey.id,quick:'photo'}),'写真と体験を残す','edit','button button-outline')}</div>${mobilityControls(journey)}`:
+      `<ul class="journey-totals"><li>絵日記 <strong>${memories.length}</strong></li><li>写真 <strong>${photos}</strong></li><li>ご当地品 <strong>${keepsakes}</strong></li></ul>
+       ${travelled.length?`<p class="journey-mode-history">選んだ移動手段　${travelled.map(kind=>journeyModes[kind]).join('・')}</p>`:''}
+       <div class="actions journey-primary">${link('#cottage','家に帰る','home','button')}${memories.length?link('#memories?'+new URLSearchParams({daytrip:journey.id}),'この旅の絵日記','book','button button-outline'):''}${keepsakes?link('#cabinet','獲得した品を図鑑で見る','book','text-link'):''}${link(postcardComposerUrl('day-trip',journey.id),'旅の絵はがきを作る','arrow','text-link')}</div>`}
     ${running?followControls:''}
     ${running?`<form id="day-trip-mark" class="flow" data-journey-id="${e(journey.id)}">
       <label>短いメモ <small>任意</small><input name="mark-note" placeholder="あとで思い出したいこと" maxlength="120"></label>

@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
-import { extname } from 'node:path';
+import { extname,resolve,sep } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { verifyCompanionExchange } from './companion-exchange.browser.mjs';
 import { verifyDayTrip } from './day-trip.browser.mjs';
 import { verifyHomeExpansion } from './home-expansion.browser.mjs';
@@ -9,6 +10,7 @@ import { verifyTravelExpansion } from './travel-expansion.browser.mjs';
 // Optional mobile browser regression. Build dist/ before running this file.
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const project = new URL('../',import.meta.url);
+const dist=process.env.TEST_DIST?pathToFileURL(resolve(process.env.TEST_DIST)+sep):new URL('dist/',project);
 const types={'.html':'text/html; charset=utf-8','.css':'text/css','.js':'text/javascript; charset=utf-8','.webp':'image/webp','.png':'image/png','.webmanifest':'application/manifest+json'};
 // Fixture tiles keep this interaction test reproducible offline.
 const {headers:rules}=JSON.parse(await readFile(new URL('vercel.json',project),'utf8'));
@@ -19,7 +21,7 @@ const server=createServer(async (req,res)=>{
   const path=new URL(req.url,'http://127.0.0.2').pathname;
   const name=path==='/'?'index.html':path.slice(1);
   try {
-    let bytes=await readFile(new URL(`dist/${name}`,project));
+    let bytes=await readFile(new URL(name,dist));
     if(secondRelease&&name==='sw.js')bytes=bytes.toString().replace(/const version = '[a-f0-9]{16}';/,`const version = '${nextVersion}';`);
     if(secondRelease&&name==='index.html')bytes=bytes.toString().replace(/name="app-version" content="[a-f0-9]{16}"/,`name="app-version" content="${nextVersion}"`);
     res.writeHead(200,{...headers,'Content-Type':types[extname(name)] ?? 'application/octet-stream'});res.end(bytes);
@@ -586,6 +588,9 @@ try {
   await page.getByText(`2 / ${keepsakeCount} 種`,{exact:true}).waitFor();await shot('cabinet');
   await page.getByLabel('図鑑で探す').fill('大島');
   await page.getByRole('button',{name:'探す',exact:true}).tap();
+  await page.getByRole('heading',{name:'大島椿のピン'}).waitFor();
+  await page.locator('#cabinet-search [name=pref]').selectOption('JP-13');
+  await page.getByRole('button',{name:'探す',exact:true}).tap();
   await page.waitForFunction(()=>document.querySelectorAll('.cabinet-shelves article').length===1);
   await page.getByRole('heading',{name:'大島椿のピン'}).waitFor();
   await shot('cabinet-filtered');
@@ -642,7 +647,7 @@ try {
   await verifyToyamaLoop(browser,origin,tile,errors);
   await verifyCompanionExchange(browser,origin,errors);
   await verifyRegions(browser,origin,tile,errors);
-  await verifyDayTrip(browser,origin,errors,process.env.ARTIFACT_DIR);
+  await verifyDayTrip(browser,origin,tile,errors,process.env.ARTIFACT_DIR);
   await verifyHomeExpansion(browser,origin,errors,process.env.ARTIFACT_DIR);
   await verifyTravelExpansion(browser,origin,errors,process.env.ARTIFACT_DIR);
   const ctx2=await browser.newContext({viewport:{width:320,height:680},reducedMotion:'reduce'});const denied=await ctx2.newPage();await denied.addInitScript(()=>{Object.defineProperty(navigator,'geolocation',{value:{watchPosition(_ok,fail){setTimeout(fail,10);return 3;},clearWatch(){}}});});await denied.goto(origin+'#activity');await denied.getByText('現在地から候補を探す').click();await denied.getByText('位置情報を取得できません。手入力で記録できます。').waitFor();await ctx2.close();

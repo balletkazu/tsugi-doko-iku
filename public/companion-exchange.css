@@ -64,6 +64,51 @@
 .exchange-replies [aria-pressed="true"] { background: #325646; color: #fffbed; border-color: #325646; }
 .exchange-manage { margin: .7rem 0; border-top: 1px dashed #b8bb94; }
 .exchange-manage summary { display: list-item; padding-block: .65rem; cursor: pointer; }
+.journey-postcard {
+  margin: .8rem 0 1rem;
+  overflow: hidden;
+  border: 1px solid #bea982;
+  border-radius: 8px;
+  background: #f7efd6;
+  color: #3f4533;
+}
+.journey-postcard img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2 / 1;
+  object-fit: cover;
+}
+.journey-postcard figcaption {
+  padding: .8rem 1rem 1rem;
+}
+.journey-postcard figcaption > strong { display: block; font-size: 1.06rem; line-height: 1.45; }
+.postcard-paper-label { display: block; font-size: .78rem; margin-bottom: .35rem; }
+.postcard-fields {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .3rem .75rem;
+  margin: .5rem 0 0;
+  padding: .5rem 0 0;
+  border-top: 1px dashed #aca581;
+  font-size: .88rem;
+}
+.journey-postcard-panel input[type="checkbox"] { width: 1.1rem; min-width: 1.1rem; }
+.journey-postcard-panel .check-row { min-height: 44px; }
+.journey-postcard-panel fieldset { margin: 0; padding: .15rem .75rem; }
+.journey-postcard-panel [data-postcard-status]:empty { display: none; }
+.postcard-ready:not([hidden]) { display: grid; gap: .45rem; justify-items: start; }
+.postcard-ready label { width: 100%; }
+.postcard-inbox {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: .5rem;
+}
+.postcard-inbox li + li { margin: 0; }
+.postcard-inbox a { height: 100%; padding: .25rem; }
+.postcard-inbox .journey-postcard { height: 100%; margin: 0; }
+.postcard-hidden { list-style: none; padding: 0; }
 @media (max-width: 410px) {
   .exchange-card .field-grid { grid-template-columns: minmax(0, 1fr); }
 }

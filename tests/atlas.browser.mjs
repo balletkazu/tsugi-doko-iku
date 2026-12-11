@@ -4,6 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {extname} from 'node:path';
 import {atlasDiscoveries,findDiscoveries,municipalitiesFor} from '../public/atlas-data.js';
 import {prefectures} from '../public/world-data.js';
+import {verifyAtlasJourney} from './atlas-journey.browser.mjs';
 
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE??'playwright');
 const dist=new URL('../dist/',import.meta.url);
@@ -98,6 +99,7 @@ try{
     });
   });
   console.log('Median milliseconds in Chromium',JSON.stringify(timings));
+  await verifyAtlasJourney(browser,origin,errors,process.env.ARTIFACT_DIR);
   assert.deepEqual(errors,[]);
   console.log(`PASS 47 prefectures, 8 districts, ${atlasDiscoveries.length} sourced places, keyboard district selection, discovery search, representative point, practical map and original stamp source.`);
 }finally{

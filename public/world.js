@@ -17,11 +17,13 @@ import {gameStage,mountStage} from './game-stage.js';
 import {animateWorld,character} from './world-art.js';
 import {economy,reward,purchase,recordSteps,shopScreen,lifeTrips,companionScreen,parseInvitation,addDemoJoin,completeDemoHost,downloadCompanionPostcard,mountLife,dateInJapan} from './travel-life.js';
 import {archiveInvite,chooseReply,copyInvite,decodeInvite,decodeReply,inviteThemes,keepInvite,keepReply,makeInvite,mountExchange,sharedTrip,ticketUrl} from './companion-exchange.js';
-import {activeDayTrip,dayTrip,dayTripScreen,dayTripStart,dayTripUrl,finishDayTrip,recordStep,startDayTrip,steps as daySteps} from './day-trip.js';
+import {activeDayTrip,dayTrip,dayTripScreen,dayTripStart,dayTripUrl,finishDayTrip,recordStep,setJourneyMobility,startDayTrip,steps as daySteps} from './day-trip.js';
 import {mountJourneyFollow} from './journey-follow.js';
+import {postcardComposerUrl} from './journey-postcard.js';
 import {nearbyTransport,toyamaMobility} from './mobility.js';
 import {playRoomSound} from './room.js';
 import {atlas,practicalMap,practicalMarkup} from './world-map.js';
+import {atlasJourney,atlasJourneyCard,atlasMarkers,mountAtlasJourney} from './atlas-journey.js';
 import {atlasPrefecturesFor,atlasRegionFor,atlasRegions,discoveryByKey,discoveryKinds,findDiscoveries,municipalitiesFor,wikidataSource} from './atlas-data.js';
 import {planReferenceUrl} from './plan-reference.js';
 import {transitArea,transitDestination,transitPilotUrl} from './transit-regions.js';
@@ -99,10 +101,11 @@ export function createWorld(root,{go,notify,profile,records,onRecords}){
     const municipality=localities.find(item=>item.id===params.get('muni'))?.id??'';
     const discoveries=filter==='discover'?findDiscoveries(scopePrefs,kind,query,municipality):[];
     const focus=discoveries.find(item=>item.id===params.get('spot'));
-    const scoped={pref:pref.id,show:filter,view:real?'map':null,guide:guided?'1':null,area:area?.id,region:zoomed?'1':null,city:city?.id,muni:municipality,kind,q:query,spot:focus?.id};
+    const ride=game.dayTrips?.find(trip=>trip.id===params.get('ride'))?.id;
+    const scoped={pref:pref.id,show:filter,view:real?'map':null,guide:guided?'1':null,area:area?.id,region:zoomed?'1':null,city:city?.id,muni:municipality,kind,q:query,spot:focus?.id,ride};
     const url=overrides=>'#atlas?'+new URLSearchParams(Object.entries({...scoped,...overrides}).filter(([,value])=>value));
-    const spotUrl=(item,page)=>url({pref:item.prefs.includes(pref.id)?pref.id:item.prefs[0]??pref.id,region:'1',city:null,spot:item.id,p:page||null});
-    return {pref,area,members,zoomed,real,guided,filter,kind,query,towns,city,discoveries,focus,url,spotUrl,localities,municipality};
+    const spotUrl=(item,page)=>url({pref:item.prefs.includes(pref.id)?pref.id:item.prefs[0]??pref.id,region:'1',city:null,spot:item.id,p:page||null,ride:null});
+    return {pref,area,members,zoomed,real,guided,filter,kind,query,towns,city,discoveries,focus,url,spotUrl,localities,municipality,ride};
   }
   function journalsFor(pref){
     return (records().journals??[]).filter(journal=>{
@@ -117,7 +120,8 @@ export function createWorld(root,{go,notify,profile,records,onRecords}){
   }
   function mapPage(params){
     const map=atlasContext(params);
-    const {pref,area,members,real,guided,filter,kind,query,zoomed,city,discoveries,focus,url,spotUrl,localities,municipality}=map;
+    const {pref,area,members,real,guided,filter,kind,query,zoomed,city,discoveries,focus,url,spotUrl,localities,municipality,ride}=map;
+    const journey=real?null:atlasJourney(game,{pref:pref.id,ride});
     const markers=filter==='discover'?[]:pins(filter);
     const visited=filter==='visited'&&markers.some(p=>p.pref===pref.id);
     const saved=places.filter(p=>(profile().saved??[]).includes(p.id)&&p.region.split('・').includes(pref.name));
@@ -148,14 +152,16 @@ export function createWorld(root,{go,notify,profile,records,onRecords}){
     return `<section class="page atlas-page"><header class="page-title atlas-title"><h1>日本地図</h1><p>${e(scope)} <span aria-hidden="true">／</span> ${real?'実用地図':zoomed?'都道府県の絵地図':area?'地方の絵地図':'47都道府県'}</p></header>
       <nav class="atlas-areas" aria-label="地方を選ぶ">
         <a href="${e(national)}" ${!area&&!zoomed&&!real?'aria-current="page"':''}>全国</a>
-        ${atlasRegions.map(region=>`<a href="${e(url({area:region.id,pref:atlasPrefecturesFor(region)[0]?.id,region:null,city:null,spot:null,view:null}))}" ${area?.id===region.id&&!zoomed?'aria-current="page"':''}>${e(region.name)}</a>`).join('')}
+        ${atlasRegions.map(region=>`<a href="${e(url({area:region.id,pref:atlasPrefecturesFor(region)[0]?.id,region:null,city:null,spot:null,view:null,ride:null}))}" ${area?.id===region.id&&!zoomed?'aria-current="page"':''}>${e(region.name)}</a>`).join('')}
       </nav>
       <nav class="travel-tabs" aria-label="地図に表示する記録">${Object.entries(mapFilters).map(([id,label])=>`<a href="${e(url({show:id,spot:null}))}" ${id===filter?'aria-current="page"':''}>${label}</a>`).join('')}</nav>
       <div class="atlas-card"><div class="map-tabs">${a(url({view:null}),'絵地図',real?'':'active')}${a(url({view:'map'}),'実用地図',real?'active':'')}${filter==='discover'?'<button type="button" class="world-text atlas-search-jump">見どころ検索</button>':''}</div>
-      ${real?practicalMarkup(pref.name+'の実用地図'):`<canvas id="japan-map" width="600" height="490" role="img" aria-label="${e(scope)}の絵地図。地図の下の一覧からも場所や都道府県を選べます。"></canvas>`}
+      ${real?practicalMarkup(pref.name+'の実用地図'):`<div class="atlas-map-view"><canvas id="japan-map" width="600" height="490" role="img" aria-label="${e(scope)}の絵地図。地図の下の一覧からも場所や都道府県を選べます。"></canvas>${atlasMarkers}<span class="atlas-view-note" data-atlas-view-note hidden></span></div>`}
       <div class="atlas-foot"><label>都道府県<select id="pref-choice">${selectPref(pref.id)}</select></label><span>${mapFilters[filter]} ${filter==='discover'?discoveries.length:markers.length}件</span></div>
       <div class="atlas-tools">${zoomed?a(national,'日本全体の絵地図へ','world-text'):a(prefectureMap,pref.name+'を拡大','world-text')}
-      ${real?'':`<div class="atlas-zoom" aria-label="絵地図の縮尺"><button class="world-text" type="button" data-atlas-scale="-1" aria-label="絵地図を縮小" disabled>−</button><button class="world-text" type="button" data-atlas-scale="1" aria-label="絵地図を拡大">＋</button></div><button class="world-text" type="button" data-atlas-locate>絵地図に現在地</button><span data-atlas-position role="status"></span>`}</div></div>
+      ${real?'':`<div class="atlas-zoom" aria-label="絵地図の縮尺"><button class="world-text" type="button" data-atlas-scale="-1" aria-label="絵地図を縮小" disabled>−</button><button class="world-text" type="button" data-atlas-scale="1" aria-label="絵地図を拡大">＋</button></div><button class="world-text" type="button" data-atlas-locate aria-pressed="false" aria-describedby="atlas-location-note">現在地を表示</button>`}</div>
+      ${real?'':`<div class="atlas-location-note" id="atlas-location-note"><span>この画面で最大3分。位置の保存や送信は行いません。</span><span data-atlas-position role="status"></span></div>`}</div>
+      ${atlasJourneyCard(journey)}
       ${focusCard}
       ${!zoomed&&!real&&members.length?`<nav class="atlas-pref-links" aria-label="${e(scope)}の都道府県">${members.map(p=>a(url({pref:p.id,region:'1',city:null,spot:null}),e(p.name),'world-text')).join('')}</nav>`:''}
       <details class="atlas-editions-menu"><summary>地域の手帖</summary><nav class="atlas-pref-links" aria-label="地域の手帖">
@@ -164,7 +170,7 @@ export function createWorld(root,{go,notify,profile,records,onRecords}){
       <section class="travel-collection"><h2>${e(pref.name)}</h2>${visited?'<p class="muted">訪問記録があります。</p>':''}
       ${list?`<div class="world-actions">${list}</div>`:filter==='saved'||filter==='journal'?'<p class="muted">この都道府県の記録はまだありません。</p>':''}
       <div class="world-actions">${a('#stamps/prefecture?item='+pref.id,'スタンプを見る')}${a('#discover','旅先を探す','world-text')}${a('#nearby','寄り道','world-text')}</div>
-      ${regionGuide(pref.id,city?.id,(id,p)=>url({region:'1',city:id,spot:null,rp:p??null}),params.get('rp'))}
+      ${regionGuide(pref.id,city?.id,(id,p)=>url({region:'1',city:id,spot:null,rp:p??null}),params.get('rp'),dayTrip(game,ride)?.id)}
       ${pref.id===toyamaPrefecture?`<section class="toyama-destinations" aria-label="富山市の収録旅先">
         <h3>富山で行き先を選ぶ</h3><ul class="item-list">${toyamaDestinations.map(place=>`<li class="list-item">
           <div><strong>${e(place.name)}</strong><p class="muted">${e(place.description)}</p></div>
@@ -197,27 +203,30 @@ export function createWorld(root,{go,notify,profile,records,onRecords}){
     const invite=savedInvite?.date<=today?savedInvite:null;
     const journey=dayTrip(game,params.get('daytrip'));
     const mark=journey?.steps.find(item=>item.id===params.get('mark'));
+    const quickPhoto=journey&&params.get('quick')==='photo';
     const active=activeDayTrip(game);
     const suggested=daySteps[mark?.kind]?.activity??local?.themes[0]??transitDestination(trip?.journey?.destination)?.activity??inviteThemes[invite?.theme]?.[1];
     const artId={walk:6,hike:4,tour:5,photo:7,cafe:7,meal:0,spa:6,beach:6};
     const primary=['walk','hike','meal','tour','photo','cafe'];
     if(suggested&&!primary.includes(suggested))primary.unshift(suggested);
     const tile=id=>`<button type="button" data-world="pick-activity" data-kind="${id}" aria-pressed="false"><span aria-hidden="true" class="relic-tile relic-${artId[id]??(Object.keys(activities).indexOf(id)%8)}"></span><span>${activities[id][0]}</span></button>`;
-    return `<section class="page page-narrow activity-page"><header class="page-title"><h1>旅を記録</h1><p>この端末だけの絵日記</p></header>
+    const experiences=`<fieldset class="activity-experiences"><legend>どんな体験でしたか？</legend><input type="hidden" name="activity" value="">
+      <div class="experience-picks">${primary.map(tile).join('')}</div>
+      <details class="travel-secondary"><summary>ほかの体験</summary><div class="experience-picks">${Object.keys(activities).filter(id=>!primary.includes(id)).map(tile).join('')}</div></details>
+      <div class="activity-preview" hidden>${person('look')}<p id="activity-label"></p></div>
+    </fieldset>`;
+    return `<section class="page page-narrow activity-page"><header class="page-title"><h1>${quickPhoto?'旅の一枚を残す':'旅を記録'}</h1><p>この端末だけの絵日記</p></header>
       ${!trip&&!local&&!invite&&!journey?`<div class="activity-session">${a(active?dayTripUrl(active.id):dayTripStart(),active?'今日の旅を開く':'旅人と出かける','world-text')}</div>`:''}
-      <form id="activity-form" class="flow" data-trip-id="${e(trip?.id??(journey?.origin.kind==='trip'?journey.origin.id:''))}" data-regional="${local?e(params.get('regional')):''}" data-companion-id="${e(invite?.id??(journey?.origin.kind==='companion'?journey.origin.id:''))}" data-day-trip-id="${e(journey?.id??'')}" data-day-trip-mark="${e(mark?.id??'')}">
-        ${trip?`<p class="trip-context">${a(tripUrl(trip.id),e(trip.title),'world-text')} の絵日記</p>`:local?`<p class="trip-context">${e(local.place)} · ${e(local.subject)}</p>`:invite?`<p class="trip-context">${a(ticketUrl(invite.id),'おとも旅の予定','world-text')} に自分の体験を残す</p>`:journey?`<p class="trip-context">${a(dayTripUrl(journey.id),'今日の旅','world-text')}${mark?' · '+e(daySteps[mark.kind].label):''}</p>`:''}
+      <form id="activity-form" class="flow" ${quickPhoto?'data-quick-photo':''} data-trip-id="${e(trip?.id??(journey?.origin?.kind==='trip'?journey.origin.id:''))}" data-regional="${local?e(params.get('regional')):''}" data-companion-id="${e(invite?.id??(journey?.origin?.kind==='companion'?journey.origin.id:''))}" data-day-trip-id="${e(journey?.id??'')}" data-day-trip-mark="${e(mark?.id??'')}">
+        ${journey?`<p class="trip-context">${a(dayTripUrl(journey.id),journey.endedAt?'旅を振り返る':'今日の旅','world-text')}${mark?' · '+e(daySteps[mark.kind].label):''}</p>`:''}
+        ${local?`<p class="trip-context">${e(local.place)} · ${e(local.subject)}</p>`:trip?`<p class="trip-context">${a(tripUrl(trip.id),e(trip.title),'world-text')} の絵日記</p>`:invite?`<p class="trip-context">${a(ticketUrl(invite.id),'おとも旅の予定','world-text')} に自分の体験を残す</p>`:''}
         <label class="activity-photo"><img id="activity-photo-preview" alt="選択した旅の写真" hidden><span id="activity-file-label">${icon('edit')} 写真を添える <small>任意</small></span><input name="photo" type="file" accept="image/jpeg,image/png,image/webp,image/avif" aria-labelledby="activity-file-label"></label>
-        <fieldset class="activity-experiences"><legend>どんな体験でしたか？</legend><input type="hidden" name="activity" value="">
-          <div class="experience-picks">${primary.map(tile).join('')}</div>
-          <details class="travel-secondary"><summary>ほかの体験</summary><div class="experience-picks">${Object.keys(activities).filter(id=>!primary.includes(id)).map(tile).join('')}</div></details>
-          <div class="activity-preview" hidden>${person('look')}<p id="activity-label"></p></div>
-        </fieldset>
+        ${quickPhoto?`<details class="travel-secondary activity-quick-other"><summary>体験を変更 <span data-quick-activity></span></summary>${experiences}</details>`:experiences}
         <fieldset class="activity-location"><legend>訪ねた場所 <small>任意</small></legend>
           <label class="visually-hidden" for="activity-place">訪ねた場所</label><input id="activity-place" name="place" maxlength="80" placeholder="場所の名前" value="${e(local?.subject??trip?.place?.slice(0,80)??'')}">
           <label class="activity-pref"><span id="activity-pref-label">都道府県</span><select name="pref" aria-labelledby="activity-pref-label">${selectPref(local?.pref??trip?.journey?.region??invite?.pref??journey?.pref??'',true)}</select></label>
         </fieldset>
-        ${trip||local||invite||journey?`<div class="field-grid"><label>訪問日<input type="date" name="visited" required max="${today}" value="${journey?dateInJapan(new Date(mark?.at??journey.startedAt)):invite?.date??today}"></label>
+        ${trip||local||invite||journey?`<div class="field-grid"><label>訪問日<input type="date" name="visited" required max="${today}" value="${mark?dateInJapan(new Date(mark.at)):journey?.endedAt?dateInJapan(new Date(journey.endedAt)):invite?.date??today}"></label>
           <label>思い出のひとこと <small>任意</small><input name="note" maxlength="350" placeholder="心に残ったこと" value="${e(mark?.note??'')}"></label></div>`:''}
         <div class="activity-suggestions">${btn('sense','現在地から候補を探す','world-text')} <span id="sense-status" role="status"></span>
           <details class="travel-secondary"><summary>位置情報とセンサーについて</summary><p>候補を出す間だけ測位します。座標は保存・送信せず、画面を離れると測位を止めます。</p>${btn('motion','動きセンサーを試す','world-text')} <small id="motion-status" role="status"></small></details></div>
@@ -232,19 +241,22 @@ export function createWorld(root,{go,notify,profile,records,onRecords}){
     if(!Object.hasOwn(activities,id))return;
     root.querySelector('#activity-form [name=activity]').value=id;
     for(const button of root.querySelectorAll('[data-kind]'))button.setAttribute('aria-pressed',String(button.dataset.kind===id));
+    const summary=root.querySelector('[data-quick-activity]');
+    if(summary)summary.textContent=activities[id][0];
     renderActivity(id);
   }
   function memories(params){
     const chosen=params.get('entry');
-    const visible=entries().filter(entry=>(!chosen||entry.id===chosen)&&(!byId(params.get('pref'))||entry.pref===params.get('pref')));
+    const journey=dayTrip(game,params.get('daytrip'));
+    const visible=entries().filter(entry=>(!chosen||entry.id===chosen)&&(!journey||entry.dayTripId===journey.id)&&(!byId(params.get('pref'))||entry.pref===params.get('pref')));
     const linkToTrip=entry=>{
       const trip=tripById(records(),entry.tripId);
       if(trip)return a(tripUrl(trip.id),'この旅のしおりへ','world-text');
       if(dayTrip(game,entry.dayTripId))return a(dayTripUrl(entry.dayTripId),'今日の旅へ','world-text');
       return sharedTrip(game,entry.sharedTripId)?a(ticketUrl(entry.sharedTripId),'おとも旅の予定へ','world-text'):'';
     };
-    return frame('自分だけの冒険記録','旅の絵日記',episode(params.get('event'))+`<div class="world-actions">${a('#activity','体験を記録　＋','world-btn')}${a('#journal/new','自由に日記を書く')}</div>
-      <h2>現実の旅 <small>${visible.length}件</small></h2>${visible.length?visible.map(entry=>`<article class="memory-card">${entry.photo?`<img data-memory-photo="${e(entry.id)}" alt="自分で選んだ旅の写真">`:''}<div class="memory-body">${person(activities[entry.activity][1],`data-entry="${e(entry.id)}" data-activity="${entry.activity}"`)}<div><small>${dateLabel(entry.date)} · 本人が記録</small><h3>${e(where(entry))}</h3><p>${e(entryText(entry))}</p>${entry.note?`<p class="prewrap">${e(entry.note)}</p>`:''}</div></div><div class="world-actions">${linkToTrip(entry)}${btn('export','絵はがきを画像にする','world-text').replace('data-world','data-id="'+e(entry.id)+'" data-world')}${btn('booklet','絵入りの栞にする','world-text').replace('data-world','data-id="'+e(entry.id)+'" data-world')}${btn('remove','この記録を削除','world-text').replace('data-world','data-id="'+e(entry.id)+'" data-world')}</div></article>`).join(''):'<p class="letter">旅先で見たもの、食べたもの。最初の体験を記録すると、ここに絵日記が届きます。</p>'}
+    return frame('自分だけの冒険記録',journey?'この旅の絵日記':'旅の絵日記',episode(params.get('event'))+`<div class="world-actions">${journey?a(dayTripUrl(journey.id),'旅を振り返る','world-btn')+a('#memories','すべての絵日記'):a('#activity','体験を記録　＋','world-btn')+a('#journal/new','自由に日記を書く')}</div>
+      <h2>現実の旅 <small>${visible.length}件</small></h2>${visible.length?visible.map(entry=>`<article class="memory-card">${entry.photo?`<img data-memory-photo="${e(entry.id)}" alt="自分で選んだ旅の写真">`:''}<div class="memory-body">${person(activities[entry.activity][1],`data-entry="${e(entry.id)}" data-activity="${entry.activity}"`)}<div><small>${dateLabel(entry.date)} · 本人が記録</small><h3>${e(where(entry))}</h3><p>${e(entryText(entry))}</p>${entry.note?`<p class="prewrap">${e(entry.note)}</p>`:''}</div></div><div class="world-actions">${linkToTrip(entry)}${a(postcardComposerUrl('memory',entry.id),'旅の絵はがきを作る','world-text')}${btn('export','絵はがきを画像にする','world-text').replace('data-world','data-id="'+e(entry.id)+'" data-world')}${btn('booklet','絵入りの栞にする','world-text').replace('data-world','data-id="'+e(entry.id)+'" data-world')}${btn('remove','この記録を削除','world-text').replace('data-world','data-id="'+e(entry.id)+'" data-world')}</div></article>`).join(''):'<p class="letter">旅先で見たもの、食べたもの。最初の体験を記録すると、ここに絵日記が届きます。</p>'}
       <h2>仮想の旅 <small>${(game.explored??[]).length} / 47</small></h2><div class="world-actions">${(game.explored??[]).map(id=>a('#trail/'+id,stamp(byId(id)?.name??''),'stamp-link')).join('')||a('#atlas','絵地図をひらく')}</div>`);
   }
   function screen(name,id,params){
@@ -325,6 +337,7 @@ export function createWorld(root,{go,notify,profile,records,onRecords}){
     const revokes=[];let closeMap=()=>{},activeMap=true;
     for(const c of root.querySelectorAll('[data-entry]'))c._avatar=entries().find(x=>x.id===c.dataset.entry)?.avatar;
     for(const c of root.querySelectorAll('[data-day-actor]'))c._avatar=dayTrip(game,c.dataset.dayActor)?.avatar;
+    if(root.querySelector('#activity-form[data-quick-photo]'))chooseActivity('photo');
     const actor=root.querySelector('.stage-player canvas');
     if(actor)actor._avatar=avatar();
     const closeDressing=mountDressing(root,avatar(),{reduced,looks:game.looks??[],saveLook:async draft=>{
@@ -343,15 +356,15 @@ export function createWorld(root,{go,notify,profile,records,onRecords}){
     const stopArt=animateWorld(root,avatar(),reduced);
     const stopJourneyFollow=mountJourneyFollow(root,{reduced,drawActor:canvas=>character(canvas,canvas._avatar??avatar(),canvas.dataset.pose,0)});
     mountLife(root,avatar());
-    if(name==='companions')mountExchange(root);
+    if(name==='companions')mountExchange(root,location.href,{game,save,go,notify});
     for(const img of root.querySelectorAll('[data-memory-photo]')){const blob=entries().find(x=>x.id===img.dataset.memoryPhoto)?.photo;if(blob){img.src=URL.createObjectURL(blob);revokes.push(img.src);}}
     const selector=root.querySelector('#pref-choice');
     if(selector){
-      const {pref:p,area,members,zoomed,filter,towns,city,discoveries,focus,url,spotUrl}=atlasContext(params);
+      const {pref:p,area,members,zoomed,filter,towns,city,discoveries,focus,url,spotUrl,ride}=atlasContext(params);
       const canvas=root.querySelector('#japan-map'),markers=filter==='discover'?[]:pins(filter);
-      const chooseCity=id=>go(url({city:id,region:'1',spot:null}));
+      const chooseCity=id=>go(url({city:id,region:'1',spot:null,ride:null}));
       const chooseDiscovery=id=>{const item=discoveryByKey(id);if(item)go(spotUrl(item));};
-      const chooseArea=id=>{const region=atlasRegionFor(id);if(region)go(url({area:id,pref:atlasPrefecturesFor(region)[0]?.id,region:null,city:null,spot:null}));};
+      const chooseArea=id=>{const region=atlasRegionFor(id);if(region)go(url({area:id,pref:atlasPrefecturesFor(region)[0]?.id,region:null,city:null,spot:null,ride:null}));};
       const searchHeading=root.querySelector('#atlas-discover-heading'),searchJump=root.querySelector('.atlas-search-jump');
       const scrollToSearch=()=>{searchHeading?.focus({preventScroll:true});searchHeading?.scrollIntoView({block:'start'});};
       if(searchJump)searchJump.onclick=scrollToSearch;
@@ -364,37 +377,23 @@ export function createWorld(root,{go,notify,profile,records,onRecords}){
         requestAnimationFrame(()=>{if(activeMap)guideHeading?.focus();});
       }
       if(canvas){
-        let scale=0,position=null;
+        let scale=0;
+        const logicalWidth=600,logicalHeight=490,density=Math.min(2,window.devicePixelRatio||1);
+        canvas.dataset.logicalWidth=logicalWidth;canvas.dataset.logicalHeight=logicalHeight;
+        canvas.width=Math.round(logicalWidth*density);canvas.height=Math.round(logicalHeight*density);
         const displayed=discoveries.length<=180?discoveries:Array.from({length:180},(_,index)=>discoveries[Math.floor(index*discoveries.length/180)]);
-        const paint=()=>atlas(canvas,p.id,id=>changePref(id,params),markers,{
+        const paint=({live,replayPoints})=>atlas(canvas,p.id,id=>changePref(id,params),markers,{
           area,areaPrefs:members.map(p=>p.id),zoomed,towns,city:city?.id,
           discoveries:focus?[focus,...displayed.filter(item=>item!==focus)]:displayed,focus:focus?.id,focusCoords:focus?.coords,
-          chooseCity,chooseDiscovery,chooseArea,location:position,scale
+          chooseCity,chooseDiscovery,chooseArea,live,replayPoints,scale
         });
-        paint();
+        const overlay=mountAtlasJourney(root,{journey:atlasJourney(game,{pref:p.id,ride}),avatar:avatar(),reduced,paint});
+        overlay.refresh();closeMap=overlay.close;
         const zoomControls=[...root.querySelectorAll('[data-atlas-scale]')];
         for(const control of zoomControls)control.onclick=()=>{
           scale=Math.max(0,Math.min(4,scale+Number(control.dataset.atlasScale)));
           zoomControls[0].disabled=scale===0;zoomControls[1].disabled=scale===4;
-          paint();
-        };
-        const locate=root.querySelector('[data-atlas-locate]'),status=root.querySelector('[data-atlas-position]');
-        locate.onclick=()=>{
-          if(!navigator.geolocation){status.textContent='この端末では現在地を利用できません。';return;}
-          locate.disabled=true;status.textContent='位置を確認しています。';
-          const fail=()=>{if(activeMap){locate.disabled=false;status.textContent='現在地を確認できませんでした。';}};
-          navigator.geolocation.getCurrentPosition(async ({coords})=>{
-            if(!activeMap)return;
-            if(!Number.isFinite(coords.accuracy)||coords.accuracy>15000){fail();return;}
-            const sprite=document.createElement('canvas');sprite.width=sprite.height=128;
-            await travelerAssets(avatar());
-            if(!activeMap)return;
-            character(sprite,avatar(),'look',0);
-            position={lat:coords.latitude,lon:coords.longitude,sprite};
-            const visible=paint();
-            status.textContent=visible?'この画面だけに現在地を表示しています。':'現在地はこの絵地図の表示範囲外です。';
-            locate.disabled=false;
-          },fail,{enableHighAccuracy:false,timeout:12000,maximumAge:0});
+          overlay.refresh();
         };
       }else{
         const townMarks=towns.map(town=>({id:town.id,coords:[town.lat,town.lon],label:town.name,kind:'saved'}));
@@ -413,7 +412,7 @@ export function createWorld(root,{go,notify,profile,records,onRecords}){
   function changePref(id,params=new URLSearchParams(location.hash.split('?')[1])){
     const {url}=atlasContext(params),pref=byId(id);
     const area=atlasRegions.find(region=>region.name===pref?.region);
-    if(pref)go(url({pref:id,area:area?.id,city:null,muni:null,region:'1',spot:null}));
+    if(pref)go(url({pref:id,area:area?.id,city:null,muni:null,region:'1',spot:null,ride:null}));
   }
   root.addEventListener('change',event=>{
     const el=event.target;
@@ -443,6 +442,12 @@ export function createWorld(root,{go,notify,profile,records,onRecords}){
       event.preventDefault();
       const id=form.dataset.journeyId;
       await save(g=>recordStep(g,id,event.submitter?.value,fields.get('mark-note'),Date.now(),crypto.randomUUID()),()=>afterSave(dayTripUrl(id)));
+      return;
+    }
+    if(form.id==='day-trip-mobility'){
+      event.preventDefault();
+      const id=form.dataset.journeyId;
+      await save(g=>setJourneyMobility(g,id,fields.get('mode'),Date.now()),()=>afterSave(dayTripUrl(id)));
       return;
     }
     if(form.id==='atlas-search'){

@@ -4,11 +4,11 @@ import {editionItemsFor,editionTownsFor,editionNames} from './regional-editions.
 import {regionalTopics} from './regional-data.js';
 import {collectionSheetMarkup} from './collection-art.js';
 
-export const regionalDiaryUrl=id=>'#activity?'+new URLSearchParams({regional:id});
-export const regionalCabinetUrl=id=>'#cabinet?'+new URLSearchParams({item:id});
+export const regionalDiaryUrl=(id,journeyId)=>'#activity?'+new URLSearchParams({regional:id,...(journeyId?{daytrip:journeyId}:{})});
+export const regionalCabinetUrl=(id,journeyId)=>'#cabinet?'+new URLSearchParams({item:id,...(journeyId?{daytrip:journeyId}:{})});
 export const coordinateCredit='https://maps.gsi.go.jp/development/ichiran.html';
 
-export function regionGuide(pref,city,url,page){
+export function regionGuide(pref,city,url,page,journeyId){
   const name=editionNames[pref];
   if(!name)return '';
   const towns=editionTownsFor(pref);
@@ -22,7 +22,7 @@ export function regionGuide(pref,city,url,page){
     <header><h3 id="region-guide-title" tabindex="-1">${e(name)}</h3><span>${towns.length}市町 · ${entries.length}の読みもの</span></header>
     ${towns.length>12?`<details class="region-city-menu"><summary>${e(towns.find(town=>town.id===city)?.name??'市町を選ぶ')}</summary>${choices}</details>`:choices}
     <ul class="region-entries">
-      ${entries.slice(start,start+pageSize).map(([id,item])=>`<li><a href="${e(regionalCabinetUrl(id))}" class="region-entry">
+      ${entries.slice(start,start+pageSize).map(([id,item])=>`<li><a href="${e(regionalCabinetUrl(id,journeyId))}" class="region-entry">
         ${collectionSheetMarkup(item.sheet,item.art)}
         <span><small>${e(item.place)} · ${e(regionalTopics[item.topic])}</small><strong>${e(item.subject)}</strong></span>
       </a></li>`).join('')}
@@ -34,6 +34,6 @@ export function regionGuide(pref,city,url,page){
   </section>`;
 }
 
-export function regionalRecordLink(id){
-  return link(regionalDiaryUrl(id),'訪れた体験を記録する','edit','button button-outline');
+export function regionalRecordLink(id,journeyId){
+  return link(regionalDiaryUrl(id,journeyId),'訪れた体験を記録する','edit','button button-outline');
 }

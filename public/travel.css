@@ -163,6 +163,16 @@ body .nav-link[aria-current=page]::after{display:none}
 .journey-sheet{padding:clamp(14px,4vw,26px);background:#fbf5e5;border:1px solid #ddd0b2;border-radius:0 0 16px 16px;display:grid;gap:12px}
 .journey-sheet h2,.journey-sheet p,.journey-steps{margin:0}
 .journey-context span,.journey-steps time{color:#53695b;font-size:.83rem}
+.journey-primary{margin:2px 0;gap:8px}
+.journey-primary .button{flex:1 1 130px;justify-content:center;gap:6px;padding-inline:9px;font-size:.84rem}
+.activity-quick-other summary span{margin-inline-start:6px;color:#586851;font-size:.86rem}
+.journey-mobility{padding:10px 12px;border:1px solid #e3d5bb;border-radius:10px;color:#344b3c}
+.journey-mobility summary{font-weight:650;cursor:pointer}
+.journey-mobility form{margin:8px 0}
+.journey-mobility p{font-size:.85rem}
+.journey-totals{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}
+.journey-totals li{background:#e9eedf;border-radius:6px;padding:5px 9px;font-size:.85rem}
+.journey-mode-history{color:#53695b;font-size:.85rem}
 .day-trip-follow{display:grid;gap:7px;justify-items:start;padding:10px;border-block:1px solid #e3d5bb;background:#f4eedc}
 .day-trip-follow p{font-size:.85rem;line-height:1.55}
 .day-trip-follow [role=status]:empty{height:0}

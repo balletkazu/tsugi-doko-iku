@@ -53,6 +53,7 @@ function itemScreen(type, entry, memories) {
   const reference=trip?resolvePlanReference(entry.placeRef,entry.prefecture):null;
   return page(entry.title,trip?'旅の栞':'旅の日記・自分だけ',`${back(type)}<article class="surface flow">
     ${entry.date||entry.place?`<p>${[entry.date,entry.place].filter(Boolean).map(e).join(' · ')}</p>`:''}
+    ${trip?`<div class="actions no-print">${link(dayTripStart({trip:entry.id}),'旅人と出かける','route','button')}</div>`:''}
     ${entry.mood && entry.mood !== '指定なし'?`<p class="eyebrow">${e(entry.mood)}</p>`:''}
     ${journey?savedJourneyMarkup(journey):''}
     ${reference?`<section class="trip-reference-note"><h2>旅のきっかけ</h2><p>${e(reference.name)} · ${e(reference.area)}</p><div class="actions no-print">${link(reference.href,'地図・場所へ戻る','pin','text-link')}${reference.story?link(reference.story,'地域の読みもの','book','text-link'):''}${reference.source?external(reference.source,reference.sourceName||'出典'):''}</div></section>`:''}
@@ -63,7 +64,6 @@ function itemScreen(type, entry, memories) {
     ${trip?tripMemories(entry,memories):''}
     ${entry.place&&!journey?`<div class="no-print">${external(mapsSearch(entry.place),'地図で見る')}</div>`:''}
     <div class="actions no-print">
-      ${trip?link(dayTripStart({trip:entry.id}),'旅人と出かける','route','text-link'):''}
       ${link((trip?tripUrl(entry.id):'#journal/'+encodeURIComponent(entry.id))+'/edit','編集する','edit','button button-outline')}
       ${journey?link(savedSearchUrl(entry.id),'この条件で検索し直す','route','text-link'):''}
       ${trip?'<button class="button button-outline" type="button" data-action="print">印刷・PDFにする</button><button class="button button-outline" type="button" data-action="share">テキストで共有</button>':''}
