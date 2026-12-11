@@ -125,15 +125,16 @@ async function verifyRegions(browser,origin,tile,errors){
   mobile.setDefaultTimeout(12000);
   mobile.on('pageerror',error=>errors.push(error.message));
   await mobile.route('https://cyberjapandata.gsi.go.jp/**',r=>r.fulfill({body:tile,contentType:'image/png'}));
-  await mobile.addInitScript(()=>{Object.defineProperty(navigator,'geolocation',{value:{getCurrentPosition(ok){
-    ok({coords:{latitude:34.9661,longitude:136.1663,accuracy:8}});
-  }}});});
+  await mobile.addInitScript(()=>{Object.defineProperty(navigator,'geolocation',{value:{watchPosition(ok){
+    queueMicrotask(()=>ok({coords:{latitude:34.9661,longitude:136.1663,accuracy:8},timestamp:Date.now()}));
+    return 1;
+  },clearWatch(){}}});});
   const shot=async n=>{if(process.env.ARTIFACT_DIR)await mobile.screenshot({path:process.env.ARTIFACT_DIR+'/regional-'+n+'.png',scale:'css',animations:'disabled'});};
   const chapter=origin+'#atlas?pref=JP-25&region=1';
   await mobile.goto(chapter);
   await mobile.getByRole('heading',{name:'琵琶湖と近江の暮らし'}).waitFor();
-  await mobile.getByRole('button',{name:'絵地図に現在地'}).tap();
-  await mobile.getByText('この画面だけに現在地を表示しています。').waitFor();
+  await mobile.getByRole('button',{name:'現在地を表示'}).tap();
+  await mobile.locator('[data-atlas-position]').getByText('測位の精度 約8 m。').waitFor();
   const {lakePixel,kokaPin}=await mobile.locator('#japan-map').evaluate(async canvas=>{
     const {regionBounds}=await import('/world-map.js');
     const {editionTownsFor,regionalTowns}=await import('/regional-editions.js');

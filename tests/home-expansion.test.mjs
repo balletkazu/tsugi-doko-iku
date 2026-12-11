@@ -4,28 +4,35 @@ import test from 'node:test';
 import {collectionItem} from '../public/item-catalog.js';
 import {canPlace,decorationUrl,footprint,furnitureForArea,homePath,homeStock,readHome,validateHome} from '../public/home-layout.js';
 import {homeWaveArt,homeWaveModels} from '../public/home-wave2.js';
+import {eveningHomeArt,eveningHomeModels} from '../public/home-wave4.js';
 import {keepEarnedMedals,medalById,medalEarned} from '../public/medals.js';
 
-test('new furniture has unique artwork, starter availability and consistent area filters',async()=>{
-  const models=Object.entries(homeWaveModels), stock=homeStock({});
-  assert.equal(models.length,16);
-  assert.equal(models.filter(([,item])=>item.outside).length,8);
-  assert.equal(models.filter(([,item])=>item.inside).length,8);
-  assert.equal(new Set(models.map(([,item])=>item.art)).size,16);
-  const bytes=await readFile(new URL('../public/assets/catalog/home-wave-02.webp',import.meta.url));
-  assert.ok(bytes.byteLength<100_000);
-  assert.equal(bytes.toString('ascii',8,12),'WEBP');
-  for(const [id,item] of models){
-    const [x,y,right,bottom]=homeWaveArt[item.sheet][item.art];
-    assert.ok(x>=4&&y>=4&&right<=124&&bottom<=124&&x<right&&y<bottom);
-    assert.ok(stock.includes(id));
-    assert.equal(collectionItem(id).category,item.outside?'garden':'objects');
-    assert.equal(!!furnitureForArea('room',id),item.inside??false);
-    assert.equal(!!furnitureForArea('studio',id),item.inside??false);
-    assert.equal(!!furnitureForArea('garden',id),item.outside??false);
-    assert.equal(!!furnitureForArea('orchard',id),item.outside??false);
-  }
-});
+for(const [art,models,inside,garden,byteBudget] of [
+  [homeWaveArt,homeWaveModels,8,8,100_000],
+  [eveningHomeArt,eveningHomeModels,8,7,115_000]
+]){
+  const sheet=Object.keys(art)[0];
+  test(`${sheet} has distinct artwork, starter availability and consistent area filters`,async()=>{
+    const entries=Object.entries(models),stock=homeStock({});
+    assert.equal(entries.length,inside+garden);
+    assert.equal(entries.filter(([,item])=>item.outside).length,garden);
+    assert.equal(entries.filter(([,item])=>item.inside).length,inside);
+    assert.equal(new Set(entries.map(([,item])=>item.art)).size,inside+garden);
+    const bytes=await readFile(new URL(`../public/assets/catalog/${sheet}.webp`,import.meta.url));
+    assert.ok(bytes.byteLength<byteBudget);
+    assert.equal(bytes.toString('ascii',8,12),'WEBP');
+    for(const [id,item] of entries){
+      const [x,y,right,bottom]=art[item.sheet][item.art];
+      assert.ok(x>=4&&y>=4&&right<=124&&bottom<=124&&x<right&&y<bottom);
+      assert.ok(stock.includes(id));
+      assert.equal(collectionItem(id).category,item.outside?'garden':'objects');
+      assert.equal(!!furnitureForArea('room',id),item.inside??false);
+      assert.equal(!!furnitureForArea('studio',id),item.inside??false);
+      assert.equal(!!furnitureForArea('garden',id),item.outside??false);
+      assert.equal(!!furnitureForArea('orchard',id),item.outside??false);
+    }
+  });
+}
 
 test('new fixtures honor rotated, wall and walkable floor placement with stable saved IDs',()=>{
   const desk={id:'desk-1',kind:'writing-secretary',x:3,y:3,r:0};

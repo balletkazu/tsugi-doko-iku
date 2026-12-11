@@ -94,7 +94,10 @@ export async function verifyDayTrip(browser,origin,tile,errors,artifacts){
     assert.equal(await page.locator('[data-kind=photo]').getAttribute('aria-pressed'),'true');
     await page.getByLabel('訪ねた場所').fill('梓川のほとり');
     await page.locator('input[name=photo]').setInputFiles({name:'journey.png',mimeType:'image/png',buffer:tile});
-    if(artifacts)await page.screenshot({path:artifacts+'/day-trip-photo-mobile.png',scale:'css'});
+    if(artifacts){
+      await page.locator('#notice').waitFor({state:'hidden'});
+      await page.screenshot({path:artifacts+'/day-trip-photo-mobile.png',scale:'css'});
+    }
     await page.getByRole('button',{name:'記録を確認'}).tap();
     assert.equal((await state()).entries.length,1);
     await page.getByRole('button',{name:'自分の体験として記録'}).tap();
@@ -110,8 +113,12 @@ export async function verifyDayTrip(browser,origin,tile,errors,artifacts){
     assert.equal((await state()).dayTrips.filter(trip=>trip.endedAt===null).length,0);
     assert.deepEqual(await page.locator('.journey-totals strong').allTextContents(),['2','1','1']);
     await page.evaluate(()=>scrollTo(0,0));
-    if(artifacts)await page.screenshot({path:artifacts+'/day-trip-recap-mobile.png',scale:'css'});
+    if(artifacts){
+      await page.locator('#notice').waitFor({state:'hidden'});
+      await page.screenshot({path:artifacts+'/day-trip-recap-mobile.png',scale:'css'});
+    }
     await page.getByRole('link',{name:'この旅の絵日記'}).tap();
+    await page.getByRole('heading',{name:'この旅の絵日記',exact:true}).waitFor();
     assert.equal(await page.locator('.memory-card').count(),2);
   }finally{await context.close();}
   console.log('PASS opt-in motion, navigation stops, denial fallback, chosen transport, photo confirmation, keepsake, and recap.');

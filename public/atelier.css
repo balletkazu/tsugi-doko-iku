@@ -96,7 +96,7 @@
 .cabinet-search label{min-width:0;flex:1}
 .cabinet-search input{width:100%}
 .cabinet-shelves{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,255px),1fr));gap:6px;padding:7px 10px}
-.cabinet-shelves article{display:grid;grid-template-columns:62px 1fr;gap:8px;align-items:center;padding:8px 7px;background:#fff2d8;border:1px solid #d3b991;border-radius:8px}
+.cabinet-shelves article{display:grid;grid-template-columns:62px 1fr;gap:8px;align-items:start;padding:8px 7px;background:#fff2d8;border:1px solid #d3b991;border-radius:8px}
 .cabinet-shelves article[data-owned]{border-color:#9aab7a;background:#e7e8cc}
 .cabinet-shelves details{font-size:.78rem}
 .cabinet-shelves a{overflow-wrap:anywhere}

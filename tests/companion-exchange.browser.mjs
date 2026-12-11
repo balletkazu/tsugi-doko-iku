@@ -125,7 +125,7 @@ export async function verifyCompanionExchange(browser,origin,errors){
     assert.equal(await recipient.getByLabel('絵はがきの共有リンク').isVisible(),false);
     await recipient.getByRole('button',{name:'この内容で共有リンクを作る'}).tap();
     const revisedCardUrl=await recipient.getByLabel('絵はがきの共有リンク').inputValue();
-    assert.notEqual(revisedCardUrl.split('.')[1],cardUrl.split('.')[1]);
+    assert.notEqual(new URL(revisedCardUrl).hash.split('.')[1],new URL(cardUrl).hash.split('.')[1]);
 
     await sender.goto(cardUrl);
     await sender.getByRole('heading',{name:'旅の絵はがきが届きました'}).waitFor();

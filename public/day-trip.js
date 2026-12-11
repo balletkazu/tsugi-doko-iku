@@ -121,7 +121,7 @@ export function dayTripScreen(game,params,origin={}){
     ${journey.steps.length?`<ol class="journey-steps">${journey.steps.map(mark=>`<li><time datetime="${new Date(mark.at).toISOString()}">${localTime.format(mark.at)}</time>
       <div><strong>${steps[mark.kind].label}</strong>${mark.note?`<p>${e(mark.note)}</p>`:''}${recorded.has(mark.id)?memoryLink(recorded.get(mark.id)):link(journalUrl(journey.id,mark.id),'この節目を絵日記へ',steps[mark.kind].icon,'text-link')}</div></li>`).join('')}</ol>`:''}
     <div class="actions journey-links">${link(journalUrl(journey.id),'旅の体験を絵日記にする','edit','text-link')}
-      ${journey.pref?link('#atlas?'+new URLSearchParams({pref:journey.pref}),'地域の地図','pin','text-link'):''}${originLink(journey.origin)}</div>
+      ${!running&&(journey.pref||memories.some(entry=>entry.pref))?link(mapUrl(journey),'この旅を地図でたどる','pin','text-link'):''}${originLink(journey.origin)}</div>
     ${memories.some(entry=>!entry.dayTripMarkId)?`<ul class="exchange-memories">${memories.filter(entry=>!entry.dayTripMarkId).map(entry=>`<li>${memoryLink(entry)}</li>`).join('')}</ul>`:''}
     ${running?`<button type="button" class="text-link" data-world="finish-day-trip" data-id="${e(journey.id)}">今日の旅を閉じる</button>`:link(active?dayTripUrl(active.id):dayTripStart(),active?'出かけている旅へ戻る':'新しい旅へ','route','text-link')}</section>
     ${previousTrips(game)}${link('#activity','旅を記録へ戻る','back','text-link')}`,{narrow:true});

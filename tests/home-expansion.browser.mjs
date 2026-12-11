@@ -13,9 +13,16 @@ export async function verifyHomeExpansion(browser,origin,errors,artifactDir){
     const canvas=page.locator('[data-home-view]');
     const status=page.locator('[data-house-status]');
     const capture=async name=>{
-      if(artifactDir)await page.screenshot({path:artifactDir+'/home-wave-'+name+'.png',scale:'css',animations:'disabled'});
+      if(artifactDir){
+        await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+        await page.screenshot({path:artifactDir+'/home-wave-'+name+'.png',scale:'css',animations:'disabled'});
+      }
     };
     async function place(id,name,x,y,wall=false){
+      if(!await page.locator('[data-furnish="'+id+'"]').count()){
+        await page.getByRole('searchbox',{name:'家具を探す'}).fill(name);
+        await page.locator('.furniture-search').getByRole('button',{name:'探す'}).tap();
+      }
       await page.locator('[data-furnish="'+id+'"]').tap();
       const position=await canvas.evaluate(async (element,{x,y,wall})=>{
         const {homeAreas,homeProjection}=await import('/home-layout.js');
@@ -76,6 +83,27 @@ export async function verifyHomeExpansion(browser,origin,errors,artifactDir){
     await medal.getByRole('button',{name:'称号を外す',exact:true}).waitFor();
     await medal.scrollIntoViewIfNeeded();
     await capture('medal');
+    await context.setOffline(false);
+    await page.locator('#notice').waitFor({state:'hidden'});
+    await page.goto(origin+'#decorate');
+    await place('earthenware-tea-shelf','茶碗を並べた茶棚',2,2);
+    await place('iron-cabin-stove','鋳物の小さな薪ストーブ',3,5);
+    await place('painted-valley-panel','渓谷の絵額',2,1,true);
+    await save();
+    await use('鋳物の小さな薪ストーブ','小さな火が、部屋をゆっくり暖めていた。');
+    await capture('04-room');
+    await page.getByRole('link',{name:'庭',exact:true}).tap();
+    await page.getByRole('link',{name:'模様替え',exact:true}).tap();
+    await place('wisteria-garden-arch','藤の花の庭アーチ',6,2);
+    await place('bamboo-stone-water-basin','竹の水口と石の手水鉢',6,4);
+    await place('stone-border-shade-bed','石組みの木陰花壇',4,7);
+    await save();
+    await use('竹の水口と石の手水鉢','竹の水口から落ちる、水の音を聴いた。');
+    await capture('04-garden');
+    assert.equal((await context.request.get(origin+'assets/catalog/home-wave-04.webp')).status(),200);
+    await context.setOffline(true);
+    await page.reload();
+    await use('竹の水口と石の手水鉢','竹の水口から落ちる、水の音を聴いた。');
   }finally{
     await context.close();
   }

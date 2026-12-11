@@ -59,7 +59,7 @@ export async function verifyAtlasJourney(browser,origin,errors,artifacts){
     assert.equal(await page.evaluate(()=>window.atlasGeo.starts),1);
     await page.evaluate(()=>window.atlasGeo.push({coords:{latitude:36.70,longitude:137.21,accuracy:14},timestamp:Date.now()}));
     await page.getByText('測位の精度 約14 m。',{exact:true}).waitFor();
-    await page.getByText('現在地（測位）',{exact:true}).waitFor();
+    await page.getByText('現在地（測位） · 約14 m',{exact:true}).waitFor();
     await live.locator('i').waitFor({state:'visible'});
     const earlier=await live.evaluate(node=>node.style.left);
     await page.evaluate(()=>window.atlasGeo.push({coords:{latitude:36.81,longitude:137.77,accuracy:12},timestamp:Date.now()}));
@@ -72,6 +72,7 @@ export async function verifyAtlasJourney(browser,origin,errors,artifacts){
       await page.screenshot({path:`${artifacts}/atlas-journey-gps.png`,scale:'css'});
     }
     await page.getByRole('link',{name:'実用地図',exact:true}).tap();
+    await page.locator('.tile-widget canvas').waitFor();
     assert.equal(await page.evaluate(()=>window.atlasGeo.stops),1);
     assert.deepEqual(await world(),fixture);
     const modes=await page.evaluate(async()=>{

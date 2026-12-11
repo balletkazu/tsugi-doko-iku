@@ -143,7 +143,7 @@ export function atlas(canvas,selected,choose,highlighted=[],detail={}) {
     const [x,y]=coords(pref.lon,pref.lat);
     if(!visible(x,y,4))continue;
     if(!zoomed||journeyAreas)point(x,y,selected===pref.id?6:3.5,'#825c49');
-    const area=journeyAreas?tag(pref.name,x,y,{size:21,ink:'#715231'}):district&&!zoomed?tag(pref.name,x,y,{size:19}):null;
+    const area=journeyAreas?tag(pref.name,x,y+39,{size:21,ink:'#715231'}):district&&!zoomed?tag(pref.name,x,y,{size:19}):null;
     if(area)labelHits.push({area,id:pref.id,kind:'pref'});
     markerHits.push({x,y,id:pref.id,kind:'pref',r:11});
   }

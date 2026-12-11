@@ -60,7 +60,10 @@ export function mountHomestead(root,{game,avatar,reduced,commit,notify,focusItem
   let cam={...initial},view={w:1,h:1,ratio:1},mode='objects',drag=null,selected=null,armed=null,gesture=null;
   let cursor=[...spec.arrival],actor=tileCenter(spec.arrival),cell=[...spec.arrival],pose='look',facing='south',animation=0,queue=[],pending=null,rest=0,raf=0,dirty=false,disposed=false,busy=false;
   let picture=null,photoUrl=null,frame=0,poseStart=0,greetingIndex=0,idleTimer=0,trayPage=0,trayQuery='';
-  const available=editing?homeStock(game).filter(kind=>furnitureForArea(area,kind)):[];
+  const stock=editing?homeStock(game).filter(kind=>furnitureForArea(area,kind)):[];
+  const keeping=new Set(stock);
+  const recentFinds=(game.entries??[]).slice(0,6).flatMap(entry=>[...(entry.reward?.finds??[]),entry.reward?.item]);
+  const available=[...new Set([...recentFinds.filter(id=>keeping.has(id)),...stock])];
   let time=homeTime();
   const timeLabel=scene.querySelector('.house-time'),recent=(game.entries??[]).find(entry=>entry.source==='self-confirmed'&&entry.place)?.place;
   const objects=()=>layout.items[area]??[];

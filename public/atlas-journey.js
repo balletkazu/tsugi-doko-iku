@@ -81,6 +81,7 @@ export function mountAtlasJourney(root,{journey,avatar,reduced,paint}){
   const replayButton=root.querySelector('[data-atlas-replay]');
   const replay=root.querySelector('[data-atlas-replay-marker]');
   const curtain=root.querySelector('[data-atlas-view-note]');
+  const view=root.querySelector('.atlas-map-view');
   const zoomControls=[...root.querySelectorAll('[data-atlas-scale]')];
   const listeners=new AbortController();
   const options={signal:listeners.signal};
@@ -94,14 +95,12 @@ export function mountAtlasJourney(root,{journey,avatar,reduced,paint}){
     projection=paint({live,replayPoints:replaying?points:null});
     move(liveMarker,live);
     move(replay,replayPoint);
-    if(live){
-      const accuracy=live.accuracy>=1000?`${(live.accuracy/1000).toFixed(1)} km`:`${Math.round(live.accuracy)} m`;
-      status.textContent=`測位の精度 約${accuracy}${liveMarker.hidden?'。現在地は表示範囲外です。':'。'}`;
-    }
+    const accuracy=live?(live.accuracy>=1000?`${(live.accuracy/1000).toFixed(1)} km`:`${Math.round(live.accuracy)} m`):'';
+    if(live)status.textContent=`測位の精度 約${accuracy}${liveMarker.hidden?'。現在地は表示範囲外です。':'。'}`;
     curtain.hidden=!(replaying||live&&!liveMarker.hidden);
     if(!curtain.hidden){
       curtain.dataset.atlasSource=replaying?'replay':'gps';
-      curtain.textContent=replaying?(journey.planned?'行き先の代表地点（演出）':'記録した都道府県の代表地点（演出）'):'現在地（測位）';
+      curtain.textContent=replaying?(journey.planned?'行き先の代表地点（演出）':'記録した都道府県の代表地点（演出）'):`現在地（測位） · 約${accuracy}`;
     }
   }
 
@@ -165,6 +164,7 @@ export function mountAtlasJourney(root,{journey,avatar,reduced,paint}){
     for(const control of zoomControls)control.disabled=true;
     replayButton.textContent='旅人の表示を閉じる';replayButton.setAttribute('aria-pressed','true');
     refresh();
+    view.scrollIntoView({block:'nearest',behavior:reduced?'instant':'smooth'});
     if(reduced||points.length<2){replayPoint=points.at(-1);move(replay,replayPoint);return;}
     let started;
     const render=now=>{
