@@ -18,7 +18,7 @@ export async function verifyCompanionExchange(browser,origin,errors){
       page.on('pageerror',error=>errors.push(error.message));
       await page.clock.setFixedTime(new Date('2026-12-10T15:03:00Z'));
     }
-    await sender.addInitScript(()=>{
+    for(const page of [sender,recipient])await page.addInitScript(()=>{
       Object.defineProperty(navigator,'clipboard',{value:{writeText:async value=>{window.copiedInvite=value;}}});
     });
     await sender.goto(origin+'?private=query#companions');
@@ -50,6 +50,41 @@ export async function verifyCompanionExchange(browser,origin,errors){
     await recipient.goto(shareUrl);
     await recipient.getByRole('heading',{name:'手帖に置いた旅の予定'}).waitFor();
     assert.equal((await loadWorld(recipient)).companions.sharedTrips.length,1);
+    assert.equal((await loadWorld(sender)).companions.sharedTrips[0].replies,undefined);
+    await recipient.getByRole('button',{name:'参加する予定'}).tap();
+    const firstReply=await recipient.getByLabel('相手に返すリンク').inputValue();
+    assert.match(firstReply,/\/#companions\?reply=1\.[a-f0-9-]+\.2026-12-11\.JP-26\.craft\.[a-f0-9-]+\.1\.join$/);
+    await recipient.getByRole('button',{name:'返信リンクをコピー'}).tap();
+    assert.equal(await recipient.evaluate(()=>window.copiedInvite),firstReply);
+    await checkWidth(recipient);
+    await capture(recipient,'companion-reply-compose');
+    await sender.goto(firstReply);
+    await sender.getByRole('heading',{name:'旅の返事が届きました'}).waitFor();
+    assert.equal((await loadWorld(sender)).companions.sharedTrips[0].replies,undefined);
+    await capture(sender,'companion-reply-preview');
+    await sender.getByRole('button',{name:'返事を手帖に保存'}).tap();
+    await sender.getByRole('list',{name:'受け取った返事'}).getByText('参加する予定').waitFor();
+    await recipient.getByRole('button',{name:'今回は見送る'}).tap();
+    await recipient.waitForFunction(()=>document.querySelector('[data-exchange-reply]')?.value.endsWith('.2.skip'));
+    const newerReply=await recipient.getByLabel('相手に返すリンク').inputValue();
+    await sender.goto(newerReply);
+    await sender.getByRole('button',{name:'返事を手帖に保存'}).tap();
+    await sender.getByRole('list',{name:'受け取った返事'}).getByText('今回は見送る').waitFor();
+    assert.equal((await loadWorld(sender)).companions.sharedTrips[0].replies.length,1);
+    await sender.goto(firstReply);
+    await sender.getByRole('heading',{name:'新しい返事を保存済みです'}).waitFor();
+    assert.equal(await sender.getByRole('button',{name:'返事を手帖に保存'}).count(),0);
+    await sender.getByRole('link',{name:'元の旅の予定へ'}).tap();
+    await sender.getByText('この端末の予定の整理',{exact:true}).tap();
+    await sender.getByRole('button',{name:'予定を非表示にする'}).tap();
+    await sender.getByRole('heading',{name:'非表示にした旅の予定'}).waitFor();
+    await sender.goto(newerReply);
+    await sender.getByRole('heading',{name:'この返事は保留しました'}).waitFor();
+    await sender.getByRole('link',{name:'おとも旅へ'}).tap();
+    await sender.getByText('非表示の予定（1件）',{exact:true}).tap();
+    await sender.locator('.exchange-manage li a').tap();
+    await sender.getByRole('button',{name:'予定を一覧に戻す'}).tap();
+    await sender.getByRole('list',{name:'受け取った返事'}).getByText('今回は見送る').waitFor();
     await recipient.getByRole('link',{name:'自分の体験を記録'}).tap();
     assert.equal(await recipient.getByLabel('訪問日').inputValue(),'2026-12-11');
     assert.equal(await recipient.getByLabel('都道府県',{exact:true}).inputValue(),'JP-26');
@@ -73,5 +108,5 @@ export async function verifyCompanionExchange(browser,origin,errors){
     await senderContext.close();
     await recipientContext.close();
   }
-  console.log('PASS a private, timezone-aware invitation across separate browsers, explicit consent, no visit at acceptance, personal diary and atlas links at 390px and 320px.');
+  console.log('PASS private invitation and reply links in separate 390px and 320px browsers, explicit consent, revisions, archive and restore, personal diary and atlas links.');
 }

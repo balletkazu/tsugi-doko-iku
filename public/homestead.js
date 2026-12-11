@@ -11,6 +11,8 @@ import {homeLine,homeTime} from './companion-life.js';
 
 const textures=['./assets/world/empty-room.webp','./assets/world/open-garden.webp'];
 const furnitureSheet='./assets/atelier/furnishings.webp';
+const trayPageSize=32;
+const furnitureQuery=value=>String(value??'').normalize('NFKC').toLocaleLowerCase('ja').trim();
 const option=(key,label,pressed=false)=>`<button type="button" data-house="${key}" aria-pressed="${pressed}">${label}</button>`;
 const areaLink=(area,edit)=>`<a href="#${edit?'decorate':'cottage'}${area==='room'?'':'/'+area}">${homeAreas[area].name}</a>`;
 export function homesteadScreen(game,avatar,id,edit,guide='',title=''){
@@ -57,7 +59,8 @@ export function mountHomestead(root,{game,avatar,reduced,commit,notify,focusItem
   const initial={x:dims.w/2,y:dims.h*.50,z:1};
   let cam={...initial},view={w:1,h:1,ratio:1},mode='objects',drag=null,selected=null,armed=null,gesture=null;
   let cursor=[...spec.arrival],actor=tileCenter(spec.arrival),cell=[...spec.arrival],pose='look',facing='south',animation=0,queue=[],pending=null,rest=0,raf=0,dirty=false,disposed=false,busy=false;
-  let picture=null,photoUrl=null,frame=0,poseStart=0,greetingIndex=0,idleTimer=0;
+  let picture=null,photoUrl=null,frame=0,poseStart=0,greetingIndex=0,idleTimer=0,trayPage=0,trayQuery='';
+  const available=editing?homeStock(game).filter(kind=>furnitureForArea(area,kind)):[];
   const time=homeTime(),recent=(game.entries??[]).find(entry=>entry.source==='self-confirmed'&&entry.place)?.place;
   const objects=()=>layout.items[area]??[];
   const zoom=()=>Math.max(view.h/dims.h,view.w/(dims.w*1.2))*cam.z;
@@ -67,15 +70,16 @@ export function mountHomestead(root,{game,avatar,reduced,commit,notify,focusItem
   const toTile=(point,wall=false)=>cellPoint(point,wall).map(Math.floor);
   function request(){if(!disposed&&!raf)raf=requestAnimationFrame(draw);}
   const background=image(textures[spec.outside?1:0],request);
-  const sheet=image(furnitureSheet,()=>{if(!disposed){request();refreshTools();}});
-  const relics=image('./assets/atelier/relics.webp',()=>{if(!disposed){request();refreshTools();}});
-  const regionArt=image('./assets/atelier/regional-objects.webp',()=>{if(!disposed){request();refreshTools();}});
+  const repaint=()=>{if(!disposed){request();paintTray();}};
+  const sheet=image(furnitureSheet,repaint);
+  const relics=image('./assets/atelier/relics.webp',repaint);
+  const regionArt=image('./assets/atelier/regional-objects.webp',repaint);
   const collectionArt=new Map();
   function artFor(model){
     if(model.sheet==='regional-objects')return {source:regionArt,boxes:regionalObjects};
     if(model.sheet){
       if(!collectionArt.has(model.sheet)){
-        collectionArt.set(model.sheet,image('./assets/catalog/'+model.sheet+'.webp',()=>{if(!disposed){request();refreshTools();}}));
+        collectionArt.set(model.sheet,image('./assets/catalog/'+model.sheet+'.webp',repaint));
       }
       return {source:collectionArt.get(model.sheet),boxes:collectionSheets[model.sheet]??materialGuides[model.sheet]};
     }
@@ -210,6 +214,10 @@ export function mountHomestead(root,{game,avatar,reduced,commit,notify,focusItem
     tell(furniture(item.kind).name+'を置きました。');refreshTools();request();return true;
   }
   function allUsed(){return new Set(Object.values(layout.items).flat().map(item=>item.kind));}
+  function renderableStock(){
+    const used=allUsed();
+    return available.filter(kind=>!used.has(kind)&&(!trayQuery||furnitureQuery(furniture(kind).name).includes(trayQuery)));
+  }
   function refreshTools(){
     if(!tools)return;
     for(const b of scene.querySelectorAll('.house-dock nav button'))b.setAttribute('aria-pressed',String(b.dataset.house===mode));
@@ -222,10 +230,18 @@ export function mountHomestead(root,{game,avatar,reduced,commit,notify,focusItem
       return;
     }
     const scroll=tools.querySelector('.furniture-strip')?.scrollLeft??0;
-    const used=allUsed(), chosen=objects().find(x=>x.id===selected);
-    const stock=homeStock(game).filter(kind=>!used.has(kind)&&furnitureForArea(area,kind));
-    tools.innerHTML=`<div class="furniture-strip">${stock.map(kind=>`<button type="button" data-furnish="${kind}" aria-pressed="${armed===kind}"><canvas width="64" height="64" aria-hidden="true"></canvas>${e(furniture(kind).name)}</button>`).join('')}</div>${chosen?`<div class="furniture-actions"><span>${e(furniture(chosen.kind).name)}</span>${option('rotate','↻ 回す')}${option('remove','片づける')}</div>`:''}`;
+    const chosen=objects().find(x=>x.id===selected),stock=renderableStock();
+    const last=Math.max(0,Math.ceil(stock.length/trayPageSize)-1);
+    trayPage=Math.min(last,Math.max(0,trayPage));
+    const start=trayPage*trayPageSize;
+    const search=available.length>trayPageSize?`<form class="furniture-search"><label>家具を探す<input type="search" name="furniture-query" maxlength="40" value="${e(trayQuery)}"></label><button type="submit">探す</button></form>`:'';
+    const more=last?`<div class="furniture-pages" aria-label="家具のページ">${option('tray-prev','前へ').replace('aria-pressed="false"',trayPage===0?'disabled':'')}<span>${start+1}–${Math.min(start+trayPageSize,stock.length)} / ${stock.length}</span>${option('tray-next','次へ').replace('aria-pressed="false"',trayPage===last?'disabled':'')}</div>`:'';
+    tools.innerHTML=`${search}<div class="furniture-strip">${stock.slice(start,start+trayPageSize).map(kind=>`<button type="button" data-furnish="${kind}" aria-pressed="${armed===kind}"><canvas width="64" height="64" aria-hidden="true"></canvas>${e(furniture(kind).name)}</button>`).join('')||'<p class="muted">置ける家具がありません。</p>'}</div>${more}${chosen?`<div class="furniture-actions"><span>${e(furniture(chosen.kind).name)}</span>${option('rotate','↻ 回す')}${option('remove','片づける')}</div>`:''}`;
     tools.querySelector('.furniture-strip').scrollLeft=scroll;
+    paintTray();
+  }
+  function paintTray(){
+    if(!tools||mode!=='objects')return;
     for(const button of tools.querySelectorAll('[data-furnish]')){
       const c=button.querySelector('canvas'),dest=c.getContext('2d'),f=furniture(button.dataset.furnish);
       const {source}=artFor(f);
@@ -347,6 +363,13 @@ export function mountHomestead(root,{game,avatar,reduced,commit,notify,focusItem
   // Pointer capture from the tray supports real dragging into the room, and a tap arms placement.
   if(tools){
     let trayStart=null;
+    tools.onsubmit=event=>{
+      if(!event.target.matches('.furniture-search'))return;
+      event.preventDefault();
+      trayQuery=furnitureQuery(new FormData(event.target).get('furniture-query'));
+      trayPage=0;armed=null;refreshTools();
+      tools.querySelector('[data-furnish], .furniture-search input')?.focus();
+    };
     tools.onpointerdown=event=>{
       const button=event.target.closest('[data-furnish]');if(!button)return;
       trayStart={kind:button.dataset.furnish,id:event.pointerId,x:event.clientX,y:event.clientY,dragging:false};
@@ -372,6 +395,10 @@ export function mountHomestead(root,{game,avatar,reduced,commit,notify,focusItem
     if(Object.hasOwn(b.dataset,'picture')){layout.wallPhoto=b.dataset.picture||null;refreshPhoto();dirty=true;refreshTools();request();return;}
     if(b.dataset.useItem){const item=objects().find(i=>i.id===b.dataset.useItem);quick.hidden=true;if(item)walk(null,item);return;}
     switch(b.dataset.house){
+      case 'tray-prev':case 'tray-next':
+        trayPage+=b.dataset.house==='tray-next'?1:-1;armed=null;refreshTools();
+        tools.querySelector('.furniture-strip').scrollLeft=0;
+        tools.querySelector('[data-furnish]')?.focus();break;
       case 'objects':case 'styles':case 'pictures':mode=b.dataset.house;armed=null;refreshTools();request();break;
       case 'zoom-in':setZoom(cam.z*1.21);break;
       case 'zoom-out':setZoom(cam.z/1.21);break;
@@ -429,6 +456,7 @@ export function mountHomestead(root,{game,avatar,reduced,commit,notify,focusItem
       tell(furniture(focusItem).name+'を選びました。');
     }else if(!allUsed().has(focusItem)&&furnitureForArea(area,focusItem)){
       armed=focusItem;
+      trayPage=Math.max(0,Math.floor(renderableStock().indexOf(focusItem)/trayPageSize));
       tell(furniture(focusItem).name+'を置く場所をタップ。');
     }
   }

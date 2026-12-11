@@ -1,6 +1,6 @@
 import {escapeHtml as e} from './core.js';
 import {entryKinds} from './stamp-book.js';
-import {icon} from './ui.js';
+import {icon,external} from './ui.js';
 import {places} from './data.js';
 import {update,importPhoto} from './storage.js';
 import {avatarDefaults,avatarFrom,saveAppearance,activities,prefectures,regions,inventory,items,estimateActivity,newEntry} from './world-data.js';
@@ -16,15 +16,18 @@ import {dressingRoom,mountDressing} from './dressing-room.js';
 import {gameStage,mountStage} from './game-stage.js';
 import {animateWorld,character} from './world-art.js';
 import {economy,reward,purchase,recordSteps,shopScreen,lifeTrips,companionScreen,parseInvitation,addDemoJoin,completeDemoHost,downloadCompanionPostcard,mountLife,dateInJapan} from './travel-life.js';
-import {copyInvite,decodeInvite,inviteThemes,keepInvite,makeInvite,mountExchange,sharedTrip,ticketUrl} from './companion-exchange.js';
+import {archiveInvite,chooseReply,copyInvite,decodeInvite,decodeReply,inviteThemes,keepInvite,keepReply,makeInvite,mountExchange,sharedTrip,ticketUrl} from './companion-exchange.js';
 import {activeDayTrip,dayTrip,dayTripScreen,dayTripStart,dayTripUrl,finishDayTrip,recordStep,startDayTrip,steps as daySteps} from './day-trip.js';
+import {mountJourneyFollow} from './journey-follow.js';
 import {nearbyTransport,toyamaMobility} from './mobility.js';
 import {playRoomSound} from './room.js';
 import {atlas,practicalMap,practicalMarkup} from './world-map.js';
-import {atlasPrefecturesFor,atlasRegionFor,atlasRegions,discoveryByKey,discoveryKinds,findDiscoveries} from './atlas-data.js';
+import {atlasPrefecturesFor,atlasRegionFor,atlasRegions,discoveryByKey,discoveryKinds,findDiscoveries,municipalitiesFor,wikidataSource} from './atlas-data.js';
+import {planReferenceUrl} from './plan-reference.js';
+import {transitArea,transitDestination,transitPilotUrl} from './transit-regions.js';
 import {editionItems,editionNames,editionTownsFor} from './regional-editions.js';
 import {regionGuide} from './region-guide.js';
-import {memoryUrl,toyamaDestination,toyamaDestinations,toyamaDestinationUrl,toyamaPrefecture,tripById,tripUrl,visitTimestamp} from './toyama-trip.js';
+import {memoryUrl,toyamaDestinations,toyamaDestinationUrl,toyamaPrefecture,tripById,tripUrl,visitTimestamp} from './toyama-trip.js';
 
 const guideText=['はじめまして！','この世界には、まだあなたの知らない場所がたくさんあります。','これから一緒に、いろんな場所へ旅に出て、いろんなものに出会いましょう。'];
 const person=(pose='look',extra='')=>`<canvas data-person data-pose="${pose}" width="96" height="96" aria-hidden="true" ${extra}></canvas>`;
@@ -91,12 +94,15 @@ export function createWorld(root,{go,notify,profile,records,onRecords}){
     const query=(params.get('q')??'').trim().slice(0,60);
     const towns=zoomed?editionTownsFor(pref.id):[];
     const city=towns.find(town=>town.id===params.get('city'));
-    const discoveries=filter==='discover'?findDiscoveries(zoomed||real?[pref.id]:members.map(p=>p.id),kind,query):[];
+    const scopePrefs=zoomed||real?[pref.id]:members.map(p=>p.id);
+    const localities=filter==='discover'&&(zoomed||real)?municipalitiesFor(scopePrefs):[];
+    const municipality=localities.find(item=>item.id===params.get('muni'))?.id??'';
+    const discoveries=filter==='discover'?findDiscoveries(scopePrefs,kind,query,municipality):[];
     const focus=discoveries.find(item=>item.id===params.get('spot'));
-    const scoped={pref:pref.id,show:filter,view:real?'map':null,guide:guided?'1':null,area:area?.id,region:zoomed?'1':null,city:city?.id,kind,q:query,spot:focus?.id};
+    const scoped={pref:pref.id,show:filter,view:real?'map':null,guide:guided?'1':null,area:area?.id,region:zoomed?'1':null,city:city?.id,muni:municipality,kind,q:query,spot:focus?.id};
     const url=overrides=>'#atlas?'+new URLSearchParams(Object.entries({...scoped,...overrides}).filter(([,value])=>value));
     const spotUrl=(item,page)=>url({pref:item.prefs.includes(pref.id)?pref.id:item.prefs[0]??pref.id,region:'1',city:null,spot:item.id,p:page||null});
-    return {pref,area,members,zoomed,real,guided,filter,kind,query,towns,city,discoveries,focus,url,spotUrl};
+    return {pref,area,members,zoomed,real,guided,filter,kind,query,towns,city,discoveries,focus,url,spotUrl,localities,municipality};
   }
   function journalsFor(pref){
     return (records().journals??[]).filter(journal=>{
@@ -111,7 +117,7 @@ export function createWorld(root,{go,notify,profile,records,onRecords}){
   }
   function mapPage(params){
     const map=atlasContext(params);
-    const {pref,area,members,real,guided,filter,kind,query,zoomed,city,discoveries,focus,url,spotUrl}=map;
+    const {pref,area,members,real,guided,filter,kind,query,zoomed,city,discoveries,focus,url,spotUrl,localities,municipality}=map;
     const markers=filter==='discover'?[]:pins(filter);
     const visited=filter==='visited'&&markers.some(p=>p.pref===pref.id);
     const saved=places.filter(p=>(profile().saved??[]).includes(p.id)&&p.region.split('・').includes(pref.name));
@@ -123,13 +129,17 @@ export function createWorld(root,{go,notify,profile,records,onRecords}){
       ].join(''):'';
     const scope=zoomed||real?pref.name:area?.name??'全国';
     const start=Math.max(0,Math.min(Math.ceil(discoveries.length/10)-1,Number.parseInt(params.get('p'),10)||0))*10;
-    const focusCard=focus?`<aside class="atlas-spot" aria-label="選んだ見どころ"><div><small>${e(focus.book)}</small><strong>${e(focus.name)}</strong><p>${e(focus.area)}</p></div>
-      ${a(focus.href,'場所の詳細','world-btn alt')} ${a(url({spot:null}),'選択解除','world-text')}</aside>`:'';
+    const shuttle=focus&&pref.id==='JP-30'?transitArea('kushimoto').destinations.find(item=>item.name===focus.name):null;
+    const focusCard=focus?`<aside class="atlas-spot" aria-label="選んだ見どころ"><div><small>${e(focus.book)}</small><strong>${e(focus.name)}</strong><p>${e(focus.area)}${focus.external?' · Wikidata の掲載地点':''}</p></div>
+      ${focus.external?external(focus.source,'出典を開く'):a(focus.href,'場所の詳細','world-btn alt')}
+      ${a(planReferenceUrl({kind:'spot',id:focus.id,pref:pref.id}),'この場所で栞を作る','world-text')}
+      ${shuttle?a(transitPilotUrl('kushimoto',shuttle.id),'バスでの行き方','world-text'):''}
+      ${a(url({spot:null}),'選択解除','world-text')}</aside>`:'';
     const discoveryPanel=filter==='discover'?`<section class="atlas-discover" aria-labelledby="atlas-discover-heading">
       <header><h2 id="atlas-discover-heading" tabindex="-1">見どころを探す</h2><span>${e(scope)} · ${discoveries.length}件</span></header>
       <nav class="atlas-kinds" aria-label="見どころの分野">${[['','すべて'],...Object.entries(discoveryKinds)].map(([id,label])=>`<a href="${e(url({kind:id,spot:null}))}" ${id===kind?'aria-current="page"':''}>${e(label)}</a>`).join('')}</nav>
-      <form id="atlas-search" class="atlas-search"><label>場所の名前<input type="search" name="q" maxlength="60" value="${e(query)}" placeholder="例：富士山、世界遺産"></label><button class="button button-outline" type="submit">探す</button></form>
-      ${discoveries.length?`<ul class="atlas-spotlist">${discoveries.slice(start,start+10).map(item=>`<li><div><small>${e(item.book)}</small><a href="${e(item.href)}">${e(item.name)}</a><span>${e(item.area)}</span></div>${a(spotUrl(item,start/10),'地図で見る','world-text')}</li>`).join('')}</ul>`:'<p class="muted">この条件で見つかる場所はありません。</p>'}
+      <form id="atlas-search" class="atlas-search">${localities.length?`<label class="atlas-municipality">市町村<select name="muni"><option value="">すべての市町村</option>${localities.map(item=>choice(item.id,item.name,item.id===municipality)).join('')}</select></label>`:''}<label>場所の名前<input type="search" name="q" maxlength="60" value="${e(query)}" placeholder="例：富士山、世界遺産"></label><button class="button button-outline" type="submit">探す</button></form>
+      ${discoveries.length?`<ul class="atlas-spotlist">${discoveries.slice(start,start+10).map(item=>`<li><div><small>${e(item.book)}</small>${item.external?`<strong>${e(item.name)}</strong>`:`<a href="${e(item.href)}">${e(item.name)}</a>`}<span>${e(item.area)}</span></div>${a(spotUrl(item,start/10),'地図で見る','world-text')}</li>`).join('')}</ul>`:'<p class="muted">この条件で見つかる場所はありません。</p>'}
       ${discoveries.length>10?`<nav class="catalog-pages" aria-label="見どころのページ">${start?a(url({p:start/10-1||null}),'前へ','world-text'):''}<span>${start+1}–${Math.min(start+10,discoveries.length)} / ${discoveries.length} 件</span>${start+10<discoveries.length?a(url({p:start/10+1}),'次へ','world-text'):''}</nav>`:''}
     </section>`:'';
     const national=url({area:null,region:null,city:null,spot:null,view:null});
@@ -145,7 +155,7 @@ export function createWorld(root,{go,notify,profile,records,onRecords}){
       ${real?practicalMarkup(pref.name+'の実用地図'):`<canvas id="japan-map" width="600" height="490" role="img" aria-label="${e(scope)}の絵地図。地図の下の一覧からも場所や都道府県を選べます。"></canvas>`}
       <div class="atlas-foot"><label>都道府県<select id="pref-choice">${selectPref(pref.id)}</select></label><span>${mapFilters[filter]} ${filter==='discover'?discoveries.length:markers.length}件</span></div>
       <div class="atlas-tools">${zoomed?a(national,'日本全体の絵地図へ','world-text'):a(prefectureMap,pref.name+'を拡大','world-text')}
-      ${real?'':`<button class="world-text" type="button" data-atlas-locate>絵地図に現在地</button><span data-atlas-position role="status"></span>`}</div></div>
+      ${real?'':`<div class="atlas-zoom" aria-label="絵地図の縮尺"><button class="world-text" type="button" data-atlas-scale="-1" aria-label="絵地図を縮小" disabled>−</button><button class="world-text" type="button" data-atlas-scale="1" aria-label="絵地図を拡大">＋</button></div><button class="world-text" type="button" data-atlas-locate>絵地図に現在地</button><span data-atlas-position role="status"></span>`}</div></div>
       ${focusCard}
       ${!zoomed&&!real&&members.length?`<nav class="atlas-pref-links" aria-label="${e(scope)}の都道府県">${members.map(p=>a(url({pref:p.id,region:'1',city:null,spot:null}),e(p.name),'world-text')).join('')}</nav>`:''}
       <details class="atlas-editions-menu"><summary>地域の手帖</summary><nav class="atlas-pref-links" aria-label="地域の手帖">
@@ -161,8 +171,10 @@ export function createWorld(root,{go,notify,profile,records,onRecords}){
           ${a(toyamaDestinationUrl(place.id),'行き方を探す','world-btn alt')}
         </li>`).join('')}</ul>
       </section>`:''}
+      ${pref.id==='JP-30'?`<section class="toyama-destinations" aria-label="串本町の収録旅先"><h3>串本の海へ</h3><div class="world-actions">${transitArea('kushimoto').destinations.map(place=>a(transitPilotUrl('kushimoto',place.id),e(place.name),'world-text')).join('')}</div></section>`:''}
       <details class="travel-secondary"><summary>この地域でできること</summary><div class="world-actions">${btn('explore','ここを散策する　→','world-btn alt')}${guided?guideFooter():a('#type','旅の好み診断','world-text')}</div></details></section>
       ${discoveryPanel}
+      <p class="map-credit">地点データの出典　<a href="${wikidataSource}" target="_blank" rel="noopener noreferrer">Wikidata（CC0）</a>・各スタンプ帳。施設の開館・通行状況は公式案内をご確認ください。</p>
       <small class="map-credit">絵地図の地形・簡略境界　<a href="https://www.naturalearthdata.com/" target="_blank" rel="noreferrer">Natural Earth</a> · ◆は見どころの代表地点。移動や境界の確認は実用地図をご利用ください。</small></section>`;
   }
   function trail(id){
@@ -171,7 +183,7 @@ export function createWorld(root,{go,notify,profile,records,onRecords}){
   }
   function dayOrigin(params){
     const trip=tripById(records(),params.get('trip'));
-    if(trip)return {kind:'trip',id:trip.id,pref:trip.journey?.region??''};
+    if(trip)return {kind:'trip',id:trip.id,pref:trip.journey?.region??trip.prefecture??''};
     const invite=sharedTrip(game,params.get('co'));
     if(invite&&invite.date<=dateInJapan())return {kind:'companion',id:invite.id,pref:invite.pref};
     return {pref:byId(params.get('pref'))?.id??''};
@@ -186,7 +198,7 @@ export function createWorld(root,{go,notify,profile,records,onRecords}){
     const journey=dayTrip(game,params.get('daytrip'));
     const mark=journey?.steps.find(item=>item.id===params.get('mark'));
     const active=activeDayTrip(game);
-    const suggested=daySteps[mark?.kind]?.activity??local?.themes[0]??toyamaDestination(trip?.journey?.destination)?.activity??inviteThemes[invite?.theme]?.[1];
+    const suggested=daySteps[mark?.kind]?.activity??local?.themes[0]??transitDestination(trip?.journey?.destination)?.activity??inviteThemes[invite?.theme]?.[1];
     const artId={walk:6,hike:4,tour:5,photo:7,cafe:7,meal:0,spa:6,beach:6};
     const primary=['walk','hike','meal','tour','photo','cafe'];
     if(suggested&&!primary.includes(suggested))primary.unshift(suggested);
@@ -329,6 +341,7 @@ export function createWorld(root,{go,notify,profile,records,onRecords}){
     }});
     const closeStage=mountStage(root,go,reduced);
     const stopArt=animateWorld(root,avatar(),reduced);
+    const stopJourneyFollow=mountJourneyFollow(root,{reduced,drawActor:canvas=>character(canvas,canvas._avatar??avatar(),canvas.dataset.pose,0)});
     mountLife(root,avatar());
     if(name==='companions')mountExchange(root);
     for(const img of root.querySelectorAll('[data-memory-photo]')){const blob=entries().find(x=>x.id===img.dataset.memoryPhoto)?.photo;if(blob){img.src=URL.createObjectURL(blob);revokes.push(img.src);}}
@@ -351,12 +364,20 @@ export function createWorld(root,{go,notify,profile,records,onRecords}){
         requestAnimationFrame(()=>{if(activeMap)guideHeading?.focus();});
       }
       if(canvas){
-        const paint=location=>atlas(canvas,p.id,id=>changePref(id,params),markers,{
+        let scale=0,position=null;
+        const displayed=discoveries.length<=180?discoveries:Array.from({length:180},(_,index)=>discoveries[Math.floor(index*discoveries.length/180)]);
+        const paint=()=>atlas(canvas,p.id,id=>changePref(id,params),markers,{
           area,areaPrefs:members.map(p=>p.id),zoomed,towns,city:city?.id,
-          discoveries:focus?[focus,...discoveries.filter(item=>item!==focus)]:discoveries,focus:focus?.id,focusCoords:focus?.coords,
-          chooseCity,chooseDiscovery,chooseArea,location
+          discoveries:focus?[focus,...displayed.filter(item=>item!==focus)]:displayed,focus:focus?.id,focusCoords:focus?.coords,
+          chooseCity,chooseDiscovery,chooseArea,location:position,scale
         });
         paint();
+        const zoomControls=[...root.querySelectorAll('[data-atlas-scale]')];
+        for(const control of zoomControls)control.onclick=()=>{
+          scale=Math.max(0,Math.min(4,scale+Number(control.dataset.atlasScale)));
+          zoomControls[0].disabled=scale===0;zoomControls[1].disabled=scale===4;
+          paint();
+        };
         const locate=root.querySelector('[data-atlas-locate]'),status=root.querySelector('[data-atlas-position]');
         locate.onclick=()=>{
           if(!navigator.geolocation){status.textContent='この端末では現在地を利用できません。';return;}
@@ -369,7 +390,8 @@ export function createWorld(root,{go,notify,profile,records,onRecords}){
             await travelerAssets(avatar());
             if(!activeMap)return;
             character(sprite,avatar(),'look',0);
-            const visible=paint({lat:coords.latitude,lon:coords.longitude,sprite});
+            position={lat:coords.latitude,lon:coords.longitude,sprite};
+            const visible=paint();
             status.textContent=visible?'この画面だけに現在地を表示しています。':'現在地はこの絵地図の表示範囲外です。';
             locate.disabled=false;
           },fail,{enableHighAccuracy:false,timeout:12000,maximumAge:0});
@@ -386,12 +408,12 @@ export function createWorld(root,{go,notify,profile,records,onRecords}){
         });
       }
     }
-    clean=()=>{activeMap=false;const photo=root.querySelector('#activity-photo-preview');if(photo?.src)URL.revokeObjectURL(photo.src);stopArt();closeDressing();closeHome();closeStage();stopLocation();stopMotion();closeMap();revokes.forEach(url=>URL.revokeObjectURL(url));};
+    clean=()=>{activeMap=false;const photo=root.querySelector('#activity-photo-preview');if(photo?.src)URL.revokeObjectURL(photo.src);stopJourneyFollow();stopArt();closeDressing();closeHome();closeStage();stopLocation();stopMotion();closeMap();revokes.forEach(url=>URL.revokeObjectURL(url));};
   }
   function changePref(id,params=new URLSearchParams(location.hash.split('?')[1])){
     const {url}=atlasContext(params),pref=byId(id);
     const area=atlasRegions.find(region=>region.name===pref?.region);
-    if(pref)go(url({pref:id,area:area?.id,city:null,region:'1',spot:null}));
+    if(pref)go(url({pref:id,area:area?.id,city:null,muni:null,region:'1',spot:null}));
   }
   root.addEventListener('change',event=>{
     const el=event.target;
@@ -426,7 +448,7 @@ export function createWorld(root,{go,notify,profile,records,onRecords}){
     if(form.id==='atlas-search'){
       event.preventDefault();
       const {url}=atlasContext(new URLSearchParams(sourceHash.split('?')[1]));
-      atlasResultsHash=url({q:String(fields.get('q')??'').trim().slice(0,60),spot:null});
+      atlasResultsHash=url({q:String(fields.get('q')??'').trim().slice(0,60),muni:fields.get('muni')||null,spot:null});
       go(atlasResultsHash);
       return;
     }
@@ -523,6 +545,24 @@ export function createWorld(root,{go,notify,profile,records,onRecords}){
         break;
       }
       case 'copy-invite':await copyInvite(b);break;
+      case 'choose-companion-reply':{
+        const {id,answer}=b.dataset,from=location.hash;
+        await save(g=>chooseReply(g,id,answer),()=>{if(location.hash===from)go(ticketUrl(id));});
+        break;
+      }
+      case 'receive-companion-reply':{
+        const reply=decodeReply(b.dataset.reply),from=location.hash;
+        if(reply)await save(g=>keepReply(g,reply),()=>{
+          if(location.hash===from)go(ticketUrl(reply.invite.id));
+          notify('返事をこの端末の手帖に保存しました。');
+        });
+        break;
+      }
+      case 'archive-companion-invite':{
+        const {id,archived}=b.dataset,from=location.hash;
+        await save(g=>archiveInvite(g,id,archived==='true'),()=>{if(location.hash===from)go(ticketUrl(id));});
+        break;
+      }
       case 'receive-invite':{
         const invite=decodeInvite(b.dataset.invite),from=location.hash;
         if(invite)await save(g=>keepInvite(g,invite,'received'),()=>{

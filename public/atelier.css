@@ -58,6 +58,11 @@
 .finish-strip span{min-width:36px;font-size:.74rem}
 .furniture-strip button{padding:4px;flex:0 0 auto;display:grid;justify-items:center;gap:2px;min-height:65px;min-width:58px;touch-action:pan-x}
 .furniture-strip canvas{width:43px;height:43px}
+.furniture-search,.furniture-pages{display:flex;align-items:end;gap:.5rem;padding:.15rem .1rem}
+.furniture-search label{flex:1;min-width:0;font-size:.84rem}
+.furniture-search input{display:block;width:100%;min-height:38px;padding:.3rem .45rem}
+.furniture-search button,.furniture-pages button{min-height:38px;padding-inline:.6rem}
+.furniture-pages{align-items:center;justify-content:center;font-size:.82rem}
 .furniture-actions{padding-top:4px;flex-wrap:wrap}
 .furniture-actions span{font-size:.77rem;flex:1 0 auto}
 .house-choices{position:absolute;left:9px;bottom:43px;right:9px;z-index:2;display:flex;flex-wrap:wrap;gap:5px;background:#f4e6cb;padding:8px;border:1px solid #a68959;border-radius:10px;box-shadow:0 4px 12px #654e3d46}

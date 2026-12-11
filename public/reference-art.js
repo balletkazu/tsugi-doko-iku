@@ -1,17 +1,19 @@
 import {referenceGuides} from './reference-guides.js';
 import {wardrobeGuides} from './wardrobe-guides.js';
 import {travelOutfitGuides} from './travel-outfit-guides.js';
-import {bodyFrame,equipmentSlots,referenceOutfit,sockets} from './avatar-frame.js';
+import {wardrobeLayerGuides} from './wardrobe-layer-guides.js';
+import {bodyFrame,equipmentSlots,fittedSeparates,referenceOutfit,sockets} from './avatar-frame.js';
 import {hairPalette,skinPalette,clothPalette} from './avatar-palette.js';
 import {channelsOf,lightness,toneValue,skinInk} from './material-color.js';
 
 const CELL=256;
 const fileNames=['heads','heads-material','heads-features','clothes','clothes-material','gear','hats'];
 const outfitGuides={'wardrobe-rig':wardrobeGuides,...travelOutfitGuides};
+const clothingGuides={...outfitGuides,...wardrobeLayerGuides};
 const atlas=new Map(),loads=new Map();
 function load(name){
   if(loads.has(name))return loads.get(name);
-  const art=new Image(),external=Object.hasOwn(outfitGuides,name.replace(/-material$/,''));
+  const art=new Image(),external=Object.hasOwn(clothingGuides,name.replace(/-material$/,''));
   art.src='./assets/'+(external?'catalog':'rig')+'/'+name+'.webp';
   atlas.set(name,art);
   const decoded=art.decode().catch(()=>{});
@@ -22,11 +24,17 @@ function optionalFiles(outfit){
   const sheet=referenceOutfit.get(outfit)?.sheet;
   return Object.hasOwn(outfitGuides,sheet)?[sheet,sheet+'-material']:[];
 }
-export function referenceAssets(outfit){
-  return Promise.all([...fileNames,...optionalFiles(outfit)].map(load));
+function separateFiles(avatar){
+  if(!avatar)return [];
+  const {bottom,outer}=fittedSeparates(avatar);
+  return [...(bottom?.row!==undefined?['wardrobe-bottoms']:[]),...(outer?.row!==undefined?['wardrobe-outers']:[])];
+}
+export function referenceAssets(avatar){
+  return Promise.all([...fileNames,...optionalFiles(avatar?.outfit),...separateFiles(avatar)].map(load));
 }
 export const referenceReady=()=>fileNames.every(name=>atlas.get(name)?.naturalWidth);
 export const referenceOptionReady=outfit=>optionalFiles(outfit).every(name=>atlas.get(name)?.naturalWidth);
+export const missingWardrobeLayers=avatar=>separateFiles(avatar).filter(name=>!atlas.get(name)?.naturalWidth);
 if(typeof window!=='undefined')window.addEventListener('online',()=>{
   for(const [name,art] of atlas)if(!art.naturalWidth){atlas.delete(name);loads.delete(name);}
 });
@@ -36,7 +44,7 @@ function surface(w,h){
   return canvas;
 }
 function sample(name,i){
-  const [w,h]=outfitGuides[name]?.[i]??referenceGuides[name][i][0];
+  const [w,h]=clothingGuides[name]?.[i]??referenceGuides[name][i][0];
   return {sx:i%5*CELL,sy:Math.floor(i/5)*CELL,w,h};
 }
 function draw(ctx,name,i,x,y,w,h){
@@ -153,8 +161,14 @@ export function referenceBody(ctx,a,turn,{steps,drawShoes,layer,walking}){
     ankles.forEach(x=>rounded(ctx,x,-13.5,2.1,3.8,warm,shade));
     sized(ctx,'gear',5+view,view===2?3:0,0,14,view===2?.82:.95);
   }
-  const pants={...a,pattern:0,material:0,clothColor:0};
-  cloth(ctx,10+view,view===2?.8:0,-15,19.5,pants);
+  const {bottom,outer}=fittedSeparates(a);
+  if(bottom?.row!==undefined&&atlas.get('wardrobe-bottoms')?.naturalWidth){
+    const width=bottom.widths[view],center=[0,.6,1,0,0][view];
+    draw(ctx,'wardrobe-bottoms',bottom.row*5+view,center-width/2,bottom.top,width,bottom.height);
+  }else{
+    const pants={...a,pattern:0,material:0,clothColor:0};
+    cloth(ctx,10+view,view===2?.8:0,-15,19.5,pants);
+  }
   rounded(ctx,nx,ny+.8,4.4,7,warm,shade);
   const outfit=referenceOutfit.get(a.outfit),cell=outfit.row*5+view;
   const box=sample(outfit.sheet,cell);
@@ -166,7 +180,12 @@ export function referenceBody(ctx,a,turn,{steps,drawShoes,layer,walking}){
   if(sleeve!==null)cuffs.forEach((at,i)=>rounded(ctx,(at-.5)*w,
     cuffTop+h*(view===1&&i===1?sleeve-.11:sleeve),2.5,3.75,warm,shade));
   cloth(ctx,cell,0,hem,h,a,outfit.sheet);
-  if(a.layer&&front)layer(w,ny);
+  if(outer?.row!==undefined){
+    if(atlas.get('wardrobe-outers')?.naturalWidth){
+      const width=Math.min(outer.widths[view],w*.9),center=[0,.7,.9,-.6,0][view];
+      draw(ctx,'wardrobe-outers',outer.row*5+view,center-width/2,ny+[1.6,2.5,3.5,2.6,1.7][view],width,outer.height);
+    }
+  }else if(a.layer&&front)layer(w,ny);
   return {neck:ny,w,pageTurn:0};
 }
 

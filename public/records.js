@@ -7,6 +7,7 @@ import {journeyLines,savedJourneyMarkup} from './saved-journey.js';
 import {dateInJapan} from './travel-life.js';
 import {dayTripStart} from './day-trip.js';
 import {activities} from './world-data.js';
+import {resolvePlanReference} from './plan-reference.js';
 
 export const recordGroup = type => type === 'trip' ? 'trips' : 'journals';
 const recordHome = type => type === 'trip' ? '#plan' : '#plan?view=journal';
@@ -21,12 +22,14 @@ function photoFields(entry) {
   return `<div class="flow"><label class="photo-input">写真を追加<input name="photos" type="file" accept="${allowedMime}" multiple><small>スマートフォン・デジタルカメラの写真を最大3枚。JPEG・PNG・WebP・AVIF、1枚20MBまで。</small></label>${entry?.photos?.length ? `<div class="photo-list" data-photos="${entry.id}"></div><label class="check-row"><input type="checkbox" name="clear-photos">保存済みの写真を取り除く</label>` : ''}</div>`;
 }
 
-function formScreen(type, entry) {
+function formScreen(type, entry, reference) {
   const trip = type === 'trip';
   const name = trip ? '旅の栞' : '旅の日記';
   const title = entry ? `${name}を編集` : trip ? '旅の栞を作る' : '旅の日記を書く';
   const mood = entry?.mood ?? '指定なし';
-  return page(title,trip ? '日付、立ち寄り先、移動のメモをまとめる。' : '思い出す風景や、そのときの気持ちを残す。',`${back(type)}<form id="record-form" data-type="${type}" data-id="${entry?.id ?? ''}" class="surface flow"><label>タイトル<input name="title" required maxlength="100" value="${e(entry?.title)}" placeholder="${trip ? '例：海辺をめぐる一日' : '例：森で出会った音'}"></label><div class="field-grid"><label>日付<input type="date" name="date" value="${e(entry?.date)}"></label><label>${trip ? '主な目的地' : '訪ねた場所'}<input name="place" maxlength="120" value="${e(entry?.place)}"></label></div>${trip ? `<label>旅程・立ち寄り先<textarea name="body" maxlength="4000" rows="5">${e(entry?.body)}</textarea></label><label>交通・持ち物のメモ<textarea name="transport" maxlength="2000" rows="3">${e(entry?.transport)}</textarea></label>` : `<label>そのときの気持ち<select name="mood">${moods.map(value=>`<option ${value===mood?'selected':''}>${value}</option>`).join('')}</select></label><label>日記の本文<textarea name="body" maxlength="4000" rows="7">${e(entry?.body)}</textarea></label>`}${photoFields(entry)}<p class="notice">公開範囲：自分だけ。このブラウザーに保存されます。</p><div class="actions"><button class="button" type="submit">${entry ? '変更を保存する' : '保存する'}${icon('arrow')}</button>${link(entry ? `#${type}/${entry.id}` : recordHome(type),'戻る',null,'text-link')}</div><p id="record-error" class="error" role="alert" hidden></p></form>`,{narrow:true,eyebrow:trip ? 'Trip booklet' : 'Travel journal'});
+  return page(title,trip ? '日付、立ち寄り先、移動のメモをまとめる。' : '思い出す風景や、そのときの気持ちを残す。',`${back(type)}<form id="record-form" data-type="${type}" data-id="${entry?.id ?? ''}" data-reference="${e(reference?.reference)}" data-prefecture="${e(reference?.pref)}" class="surface flow">
+    ${reference?`<p class="trip-reference-note">${link(reference.href,reference.name,'pin','text-link')} ${e(reference.area)}</p>`:''}
+    <label>タイトル<input name="title" required maxlength="100" value="${e(entry?.title??(reference?reference.name.slice(0,96)+'への旅':''))}" placeholder="${trip ? '例：海辺をめぐる一日' : '例：森で出会った音'}"></label><div class="field-grid"><label>日付<input type="date" name="date" value="${e(entry?.date)}"></label><label>${trip ? '主な目的地' : '訪ねた場所'}<input name="place" maxlength="120" value="${e(entry?.place??reference?.name.slice(0,120))}"></label></div>${trip ? `<label>旅程・立ち寄り先<textarea name="body" maxlength="4000" rows="5">${e(entry?.body)}</textarea></label><label>交通・持ち物のメモ<textarea name="transport" maxlength="2000" rows="3">${e(entry?.transport)}</textarea></label>` : `<label>そのときの気持ち<select name="mood">${moods.map(value=>`<option ${value===mood?'selected':''}>${value}</option>`).join('')}</select></label><label>日記の本文<textarea name="body" maxlength="4000" rows="7">${e(entry?.body)}</textarea></label>`}${photoFields(entry)}<p class="notice">公開範囲：自分だけ。このブラウザーに保存されます。</p><div class="actions"><button class="button" type="submit">${entry ? '変更を保存する' : '保存する'}${icon('arrow')}</button>${link(entry ? `#${type}/${entry.id}` : recordHome(type),'戻る',null,'text-link')}</div><p id="record-error" class="error" role="alert" hidden></p></form>`,{narrow:true,eyebrow:trip ? 'Trip booklet' : 'Travel journal'});
 }
 
 function tripMemories(entry,entries){
@@ -47,10 +50,12 @@ function itemScreen(type, entry, memories) {
   const keepsakes=(entry.keepsakeIds??[]).map(collectionItem).filter(Boolean);
   const souvenirs=keepsakes.length?`<p class="muted record-keepsakes">添えた記念品　${keepsakes.map(item=>e(item.name)).join('・')}</p>`:'';
   const journey=trip?entry.journey:null;
+  const reference=trip?resolvePlanReference(entry.placeRef,entry.prefecture):null;
   return page(entry.title,trip?'旅の栞':'旅の日記・自分だけ',`${back(type)}<article class="surface flow">
     ${entry.date||entry.place?`<p>${[entry.date,entry.place].filter(Boolean).map(e).join(' · ')}</p>`:''}
     ${entry.mood && entry.mood !== '指定なし'?`<p class="eyebrow">${e(entry.mood)}</p>`:''}
     ${journey?savedJourneyMarkup(journey):''}
+    ${reference?`<section class="trip-reference-note"><h2>旅のきっかけ</h2><p>${e(reference.name)} · ${e(reference.area)}</p><div class="actions no-print">${link(reference.href,'地図・場所へ戻る','pin','text-link')}${reference.story?link(reference.story,'地域の読みもの','book','text-link'):''}${reference.source?external(reference.source,reference.sourceName||'出典'):''}</div></section>`:''}
     ${entry.body?`<section class="flow"><h2>${trip?'旅程・立ち寄り先':'日記'}</h2><p class="prewrap">${e(entry.body)}</p></section>`:''}
     ${entry.transport?`<section class="flow"><h2>交通・持ち物のメモ</h2><p class="prewrap">${e(entry.transport)}</p></section>`:''}
     ${entry.photos?.length?`<div class="photo-list" data-photos="${e(entry.id)}"></div>`:''}
@@ -66,11 +71,11 @@ function itemScreen(type, entry, memories) {
     </div>${trip?'<small class="muted no-print">テキスト共有には写真や絵日記の体験は含みません。</small>':''}
   </article>`,{narrow:true,eyebrow:trip?'Trip booklet':'Travel journal'});
 }
-export function recordScreen(type, id, edit, data, memories=[]) {
-  if (!id || id === 'new') return formScreen(type);
+export function recordScreen(type, id, edit, data, memories=[],params=new URLSearchParams()) {
+  if (!id || id === 'new') return formScreen(type,null,type==='trip'?resolvePlanReference(params.get('reference'),params.get('pref')):null);
   const entry = data[recordGroup(type)].find(item=>item.id === id);
   if (!entry) return missing(type);
-  return edit === 'edit' ? formScreen(type,entry) : itemScreen(type,entry,memories);
+  return edit === 'edit' ? formScreen(type,entry,resolvePlanReference(entry.placeRef,entry.prefecture)) : itemScreen(type,entry,memories);
 }
 
 function photoUrl(blob){
@@ -110,10 +115,13 @@ export async function submitRecord(form, current) {
   if (fresh.length + kept.length > 3) throw new Error('写真は合計3枚までです。');
   const photos = [...kept];
   for (const file of fresh) photos.push(await importPhoto(file));
+  const place=value('place');
+  const reference=form.dataset.type==='trip'&&resolvePlanReference(form.dataset.reference,form.dataset.prefecture);
   return {
     ...(current?.keepsakeIds?{keepsakeIds:current.keepsakeIds}:{}),
     ...(current?.journey?{journey:current.journey}:{}),
-    id:current?.id ?? crypto.randomUUID(), title, date:value('date'), place:value('place'), body:value('body'),
+    ...(reference&&place===reference.name.slice(0,120)?{placeRef:reference.reference,prefecture:reference.pref}:{}),
+    id:current?.id ?? crypto.randomUUID(), title, date:value('date'), place, body:value('body'),
     transport:value('transport'), mood:value('mood'), photos, updatedAt:Date.now()
   };
 }

@@ -151,16 +151,32 @@ body .nav-link[aria-current=page]::after{display:none}
 .activity-session{margin:0 0 14px}
 .day-trip-scene{position:relative;overflow:hidden;isolation:isolate;aspect-ratio:2;border-radius:16px 16px 0 0;background:#bdcba5}
 .day-trip-scene img{display:block;width:100%;height:100%;object-fit:cover}
-.day-trip-scene canvas{position:absolute;width:clamp(68px,24vw,105px);height:auto;left:50%;bottom:0;transform:translateX(-50%)}
+.day-trip-scene::after{content:"";position:absolute;inset:0;pointer-events:none}
+.day-trip-scene[data-daylight=morning]::after{background:#e8c68022}
+.day-trip-scene[data-daylight=evening]::after{background:#8e392342}
+.day-trip-scene[data-daylight=night]::after{background:#24375964}
+.day-trip-scene canvas{position:absolute;z-index:1;width:clamp(68px,24vw,105px);height:auto;left:50%;bottom:0;transform:translateX(-50%)}
+.day-trip-scene[data-journey-motion=walking][data-journey-animate] canvas{animation:journey-step 2.8s ease-in-out infinite alternate}
+.day-trip-sky{position:absolute;z-index:1;top:10px;left:10px;padding:2px 8px;border-radius:8px;background:#fbf2da;color:#41443a;font-size:.78rem}
+@keyframes journey-step{from{transform:translateX(-65%)}to{transform:translateX(-35%)}}
+@media(prefers-reduced-motion:reduce){.day-trip-scene[data-journey-motion=walking] canvas{animation:none}}
 .journey-sheet{padding:clamp(14px,4vw,26px);background:#fbf5e5;border:1px solid #ddd0b2;border-radius:0 0 16px 16px;display:grid;gap:12px}
 .journey-sheet h2,.journey-sheet p,.journey-steps{margin:0}
 .journey-context span,.journey-steps time{color:#53695b;font-size:.83rem}
+.day-trip-follow{display:grid;gap:7px;justify-items:start;padding:10px;border-block:1px solid #e3d5bb;background:#f4eedc}
+.day-trip-follow p{font-size:.85rem;line-height:1.55}
+.day-trip-follow [role=status]:empty{height:0}
+.day-trip-follow [role=status]{font-weight:650}
 .journey-actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .journey-actions .button{font-size:.86rem;min-height:44px;white-space:normal}
 .journey-steps{padding:0;list-style:none;border-block:1px solid #e3d5bb}
 .journey-steps li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;padding:10px 0;align-items:baseline;overflow-wrap:anywhere}
 .journey-steps li+li{border-top:1px solid #e3d5bb}
 .day-trip-previous{margin-top:14px}
+.regional-followups,.trip-reference-note{padding:.8rem 1rem;margin:.7rem 0;border:1px solid #dcd2b7;border-radius:12px;background:#f5f0e0}
+.regional-followups h2,.trip-reference-note h2{margin:0 0 .4rem;font-size:1.05rem}
+.regional-followups ul{margin:0 0 .4rem;padding-left:1.2rem}
+.regional-followups small{color:#58705c}
 .collection-tile.local-crafts{background-image:url('./assets/catalog/local-crafts.webp');background-size:400% 300%}
 .collection-tile.home-crafts{background-image:url('./assets/catalog/home-crafts.webp');background-size:400% 100%}
 .collection-cell-1,.collection-cell-5{background-position-x:33.3333%}

@@ -27,6 +27,8 @@ export const parts = {
   hairColor:['髪色',...hairPalette.map(([name])=>name)],
   skin:['肌色',...skinPalette.map(([name])=>name)],
   outfit:['洋服',...styles.outfit.map(item=>item.name)],
+  bottom:['ボトムス',...styles.bottom.map(item=>item.name)],
+  outer:['アウター',...styles.outer.map(item=>item.name)],
   clothColor:['服の色',...clothPalette.map(([name])=>name)],
   pattern:['服の柄','元の柄','しま','水玉','格子'],
   material:['生地','そのまま','ざらりとした麻','起毛ウール','なめらかな綿'],

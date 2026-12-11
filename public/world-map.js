@@ -53,7 +53,9 @@ export function atlas(canvas,selected,choose,highlighted=[],detail={}) {
   const activeIds=new Set(zoomed?[selected]:district?detail.areaPrefs??[]:prefectures.map(pref=>pref.id));
   const bounds=zoomed&&towns.length&&!detail.focusCoords?.length?regionBounds(towns):
     zoomed||district?safeBounds([...activeIds],detail.focusCoords):nationalBounds;
-  const [west,east,south,north]=bounds;
+  const center=detail.focusCoords?.[0]??[(bounds[2]+bounds[3])/2,(bounds[0]+bounds[1])/2];
+  const scale=1.45**(detail.scale??0);
+  const [west,east,south,north]=bounds.map((value,i)=>center[i<2?1:0]+(value-center[i<2?1:0])/scale);
   const coords=(lon,lat)=>[(lon-west)/(east-west)*w,(north-lat)/(north-south)*h];
   const visible=(x,y,padding=0)=>x>=padding&&x<=w-padding&&y>=padding&&y<=h-padding;
   ctx.fillStyle=sea;ctx.fillRect(0,0,w,h);

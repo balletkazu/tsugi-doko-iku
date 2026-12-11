@@ -1,6 +1,7 @@
 import {escapeHtml as e} from './core.js';
 import {link,page} from './ui.js';
 import {prefectures,regions} from './world-data.js';
+import {homeTime} from './companion-life.js';
 
 export const steps={
   leave:{label:'出発した',pose:'walk',icon:'route',activity:'walk',line:'今日はどんな景色に会えるかな。'},
@@ -49,10 +50,19 @@ function previousTrips(game){
   if(!ended.length)return '';
   return `<details class="day-trip-previous"><summary>これまでの旅 ${ended.length}件</summary><ul>${ended.map(journey=>`<li>${link(dayTripUrl(journey.id),[localDate.format(journey.startedAt),byId.get(journey.pref)||'旅人とのお出かけ'].join(' · '),'arrow','text-link')}</li>`).join('')}</ul></details>`;
 }
-function scenery(pose,id=''){
-  return `<div class="day-trip-scene"><img src="./assets/world/trail.webp" alt="" width="900" height="450">
+function scenery(pose,id='',date=new Date()){
+  const time=homeTime(date);
+  const view={春:'spring',夏:'trail',秋:'maple',冬:'north'}[time.season];
+  return `<div class="day-trip-scene" data-daylight="${time.period}" data-journey-motion="manual">
+    <img src="./assets/world/${view}.webp" alt="" width="900" height="450">
+    <span class="day-trip-sky">${time.season}の${time.label}</span>
     <canvas width="112" height="112" data-person data-pose="${pose}" ${id?`data-day-actor="${e(id)}"`:''} aria-hidden="true"></canvas></div>`;
 }
+const followControls=`<section class="day-trip-follow" data-journey-follow aria-label="旅人と歩く">
+  <button type="button" class="button button-outline" aria-describedby="day-trip-privacy">位置情報で旅人と歩く</button>
+  <p role="status"></p>
+  <p id="day-trip-privacy" class="muted">この画面で最大3分。位置は保存や送信をせず、訪問は自動で記録しません。</p>
+</section>`;
 export function dayTripScreen(game,params,origin={}){
   const requested=dayTrip(game,params.get('daytrip')),active=activeDayTrip(game);
   const journey=requested??active;
@@ -63,7 +73,7 @@ export function dayTripScreen(game,params,origin={}){
       <label><span id="journey-pref-label">行き先の都道府県 <small>任意</small></span><select name="journey-pref" aria-labelledby="journey-pref-label"><option value="">選ばずに始める</option>
       ${regions.map(region=>`<optgroup label="${e(region)}">${prefectures.filter(pref=>pref.region===region).map(pref=>`<option value="${e(pref.id)}" ${origin.pref===pref.id?'selected':''}>${e(pref.name)}</option>`).join('')}</optgroup>`).join('')}</select></label>
       <button class="button" type="submit">旅を始める</button>
-    </form><p class="muted">位置情報を使わず、自分で残した節目をこの端末に保存します。</p></section>
+    </form><p class="muted">自分で残した節目をこの端末に保存できます。</p></section>
     ${previousTrips(game)}${link('#activity','旅を記録へ戻る','back','text-link')}`,{narrow:true});
 
   const running=journey.endedAt===null;
@@ -72,10 +82,11 @@ export function dayTripScreen(game,params,origin={}){
   const recorded=new Map();
   for(const entry of memories)if(entry.dayTripMarkId&&!recorded.has(entry.dayTripMarkId))recorded.set(entry.dayTripMarkId,entry);
   const memoryLink=entry=>link('#memories?'+new URLSearchParams({entry:entry.id}),entry.place||'絵日記をひらく','arrow','text-link');
-  return page(running?'今日の旅':'旅を振り返る','',`${scenery(running?(last?.pose??'walk'):'sit',journey.id)}
+  return page(running?'今日の旅':'旅を振り返る','',`${scenery(running?(last?.pose??'look'):'sit',journey.id,running?new Date():new Date(journey.endedAt))}
     <section class="journey-sheet"><header class="journey-context"><h2>${byId.get(journey.pref)??'旅人とのお出かけ'}</h2>
     <span>${e(localDate.format(journey.startedAt))} · ${localTime.format(journey.startedAt)}に開始</span></header>
-    <p>${running?(last?.line??'旅人は支度をして出発を待っています。'):'覚えておきたい節目から、絵日記に残せます。'}</p>
+    <p data-journey-line>${running?(last?.line??'支度ができたら、出かけよう。'):'覚えておきたい節目から、絵日記に残せます。'}</p>
+    ${running?followControls:''}
     ${running?`<form id="day-trip-mark" class="flow" data-journey-id="${e(journey.id)}">
       <label>短いメモ <small>任意</small><input name="mark-note" placeholder="あとで思い出したいこと" maxlength="120"></label>
       <div class="journey-actions" aria-label="旅の節目">

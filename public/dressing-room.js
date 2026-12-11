@@ -3,13 +3,13 @@ import {parts,items,avatarFrom} from './world-data.js';
 import {facings,character,travelerAssets} from './traveler-art.js';
 import {hairPalette,skinPalette,clothPalette,tuningParts,tuningFields} from './avatar-palette.js';
 import {searchStyles,styleGroupNames} from './style-catalog.js';
-import {approvedTurns,resolvedTurn} from './avatar-frame.js';
+import {approvedTurns,resolvedTurn,supportsSeparates} from './avatar-frame.js';
 import {fitPortrait} from './portrait-resolution.js';
 
 const groups=[
   ['hair','髪・肌',['hair','hairColor','skin']],
   ['face','顔',['face','eyes','brows','nose','mouth','ears','beard']],
-  ['clothes','服',['outfit','clothColor','pattern','material','layer','shoes']],
+  ['clothes','服',['outfit','bottom','outer','clothColor','pattern','material','layer','shoes']],
   ['gear','小物',['hat','glasses','bag','accessory','pin']],
   ['body','体型',['body','height']]
 ];
@@ -54,7 +54,7 @@ export function mountDressing(root,initial,{looks=[],saveLook}={}){
       const canvas=button.querySelector('canvas');if(!canvas)continue;
       const value=button.dataset.fittingValue;
       const look={...draft,[part]:part==='pin'?value:Number(value)};
-      const face=faceParts.has(part), clothes=['outfit','layer','pattern','material'].includes(part);
+      const face=faceParts.has(part), clothes=['outfit','bottom','outer','layer','pattern','material'].includes(part);
       if(face){look.hat=0;if(part!=='eyes')look.glasses=0;}
       if(clothes){look.accessory=0;look.bag=0;}
       const facing=group[0]==='gear'?resolvedTurn(look,direction):'south';
@@ -76,6 +76,12 @@ export function mountDressing(root,initial,{looks=[],saveLook}={}){
     }
   }
   function renderChoices(){
+    if(['bottom','outer'].includes(part)&&!supportsSeparates(part,draft.outfit)){
+      more.hidden=true;
+      tray.classList.remove('swatches');
+      tray.innerHTML='<p class="muted">組み合わせ対応の洋服を先に選べます。</p><button type="button" data-fitting-part="outfit">洋服を選ぶ</button>';
+      return;
+    }
     const options=searchable.has(part)?searchStyles(part,filters[part].query,filters[part].group).map(x=>[x.value,x.name]):
       part==='pin'?[['','なし'],...owned.map(key=>[key,items[key]])]:parts[part].slice(1).map((label,i)=>[i,label]);
     const selected=draft[part]??'',palette=swatches[part];

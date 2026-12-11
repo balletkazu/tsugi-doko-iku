@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
 import {extname} from 'node:path';
-import {atlasDiscoveries,findDiscoveries} from '../public/atlas-data.js';
+import {atlasDiscoveries,findDiscoveries,municipalitiesFor} from '../public/atlas-data.js';
 import {prefectures} from '../public/world-data.js';
 
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE??'playwright');
@@ -22,6 +22,8 @@ const origin=`http://127.0.0.2:${server.address().port}/`;
 let browser;
 try{
   assert.equal(prefectures.length,47);
+  assert.equal(atlasDiscoveries.length,3000);
+  assert.equal(municipalitiesFor(prefectures.map(item=>item.id)).length,1495);
   assert.ok(prefectures.every(pref=>findDiscoveries([pref.id]).length>0));
   assert.equal(new Set(atlasDiscoveries.map(({id})=>id)).size,atlasDiscoveries.length);
   assert.ok(atlasDiscoveries.every(place=>place.source?.startsWith('https://')&&place.coords.every(pair=>pair.every(Number.isFinite))));
@@ -51,8 +53,8 @@ try{
   const question=page.getByRole('searchbox',{name:'場所の名前'});
   await question.fill('法隆寺');
   await page.locator('#atlas-search').getByRole('button',{name:'探す'}).tap();
-  const result=page.locator('.atlas-spotlist li');
-  await result.getByText('法隆寺地域の仏教建造物').waitFor();
+  const result=page.locator('.atlas-spotlist li').filter({hasText:'法隆寺地域の仏教建造物'});
+  await result.getByText('法隆寺地域の仏教建造物',{exact:true}).waitFor();
   assert.equal(await result.count(),1);
   await result.getByRole('link',{name:'地図で見る'}).tap();
   const selected=page.getByRole('complementary',{name:'選んだ見どころ'});
@@ -72,6 +74,30 @@ try{
     await page.setViewportSize({width,height:844});
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'overflow at '+width);
   }
+  const timings=await page.evaluate(async()=>{
+    const {indexDiscoveries,atlasDiscoveries}=await import('/atlas-data.js');
+    const {atlas}=await import('/world-map.js');
+    const sourced=atlasDiscoveries.filter(point=>point.external);
+    const canvas=document.createElement('canvas');canvas.width=600;canvas.height=490;
+    const clock=(times,operation)=>{
+      const values=Array.from({length:times},()=>{
+        const start=performance.now();operation();return performance.now()-start;
+      }).sort((a,b)=>a-b);
+      return Number(values[Math.floor(values.length/2)].toFixed(2));
+    };
+    return [1000,10000,30000].map(count=>{
+      const records=Array.from({length:count},(_,id)=>({...sourced[id%sourced.length],id:'test-'+id}));
+      let index;
+      const build=clock(9,()=>{index=indexDiscoveries(records);});
+      const nationwide=clock(31,()=>index.find([],'water','滝'));
+      const prefecture=clock(31,()=>index.find(['JP-01'],'',''));
+      const keys=new Set(index.find([],'','').map(item=>item.id));
+      if(keys.size!==count)throw Error('Incorrect fixture index');
+      const render=clock(19,()=>atlas(canvas,'JP-01',()=>{},[],{discoveries:records.slice(0,180)}));
+      return {count,build,nationwide,prefecture,render};
+    });
+  });
+  console.log('Median milliseconds in Chromium',JSON.stringify(timings));
   assert.deepEqual(errors,[]);
   console.log(`PASS 47 prefectures, 8 districts, ${atlasDiscoveries.length} sourced places, keyboard district selection, discovery search, representative point, practical map and original stamp source.`);
 }finally{

@@ -90,6 +90,10 @@
 .atlas-search { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: end; gap: .55rem; }
 .atlas-search input { width: 100%; min-width: 0; }
 .atlas-search label { min-width: 0; }
+.atlas-search .atlas-municipality { grid-column: 1/-1; }
+.atlas-municipality select { width: 100%; }
+.atlas-zoom { display: inline-flex; gap: .35rem; }
+.atlas-zoom button { min-width: 38px; }
 .atlas-search button { min-height: 42px; }
 .atlas-spot {
   margin-top: .8rem;

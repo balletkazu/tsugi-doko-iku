@@ -100,7 +100,7 @@ export function companionFeed(game,query=''){
 export function companionScreen(game,params=new URLSearchParams()){
   const trips=lifeTrips(game),today=dateInJapan();
   const exchange=exchangeScreen(game,params,today);
-  if(params.has('invite')||params.has('ticket'))return page('おとも旅','',exchange,{narrow:true});
+  if(params.has('invite')||params.has('ticket')||params.has('reply'))return page('おとも旅','',exchange,{narrow:true});
   const active=trips.drafts.filter(x=>!x.closed);
   const draftList=active.map(draft=>`<article class="life-invitation"><div><small>この端末の下書き · ${{self:'自分だけ',friends:'友達向け',public:'一般公開向け'}[draft.audience]}</small><h3>${e(draft.date)}　${e(draft.place)}</h3>${draft.note?`<p class="prewrap">${e(draft.note)}</p>`:''}
     ${draft.date<=today?`<details><summary>街の住人を連れていく練習</summary><form class="flow" data-host-draft="${e(draft.id)}"><fieldset><legend>一緒に行く住人</legend><div class="life-guest-list">${residents.map(r=>`<label class="check-row"><input type="checkbox" name="guest" value="${r.id}">${r.name}</label>`).join('')}</div></fieldset><button class="button button-outline">試遊の旅を終えて絵はがきを受け取る</button></form></details>`:''}</div>

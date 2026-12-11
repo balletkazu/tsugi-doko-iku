@@ -3,12 +3,18 @@ import { escapeHtml as e, walkingLimits } from './core.js';
 import { link, page } from './ui.js';
 import { isScheduleDate, searchRegion } from './transit-router.js';
 import {isoDate as iso, journeyVersion, minutes, routeTitles, timeAt as clock, transitNames as modeLabel} from './saved-journey.js';
+import {transitArea,transitAreas,transitPilotUrl} from './transit-regions.js';
 
-export async function loadToyamaPilot() {
-  const [schedule,walking,geometry,footpaths] = await Promise.all([import('./data/toyama-schedule.js'),import('./data/toyama-walking.js'),import('./data/toyama-geometry.js'),import('./data/toyama-footpaths.js')]);
+export async function loadTransitPilot(id) {
+  const area=transitArea(id);
+  const sources=area.id==='kushimoto'
+    ?[import('./data/kushimoto-schedule.js'),import('./data/kushimoto-walking.js'),import('./data/kushimoto-geometry.js')]
+    :[import('./data/toyama-schedule.js'),import('./data/toyama-walking.js'),import('./data/toyama-geometry.js'),import('./data/toyama-footpaths.js')];
+  const [schedule,walking,geometry,footpaths] = await Promise.all(sources);
   if ([walking,geometry].some(module=>module.default.pointHash!==schedule.default.pointHash)) throw new Error('Unmatched transport snapshots');
-  return {geometry:geometry.default,footpaths:footpaths.default.pointHash===schedule.default.pointHash?footpaths.default.paths:{},schedule:schedule.default,walking:walking.default.durationSeconds,walkDate:walking.default.builtOn};
+  return {area,geometry:geometry.default,footpaths:footpaths?.default.pointHash===schedule.default.pointHash?footpaths.default.paths:{},schedule:schedule.default,walking:walking.default.durationSeconds,walkDate:walking.default.builtOn};
 }
+export const loadToyamaPilot=()=>loadTransitPilot('toyama');
 
 function step(schedule,leg,numbers) {
   const stopLabel=id=>e(schedule.points[id][1])+(numbers.has(id)?` <span class="stop-number">${numbers.get(id)}</span>`:'');
@@ -22,6 +28,7 @@ export function pilotRoutes(pilot,request) {
   const routes=searchRegion(pilot,request);
   const firstArrival=routes[0]?.end;
   if(request.order==='fare')routes.sort((a,b)=>(a.fare??Infinity)-(b.fare??Infinity)||a.end-b.end);
+  if(request.order==='walk')routes.sort((a,b)=>a.walk-b.walk||a.end-b.end);
   return {routes,firstArrival};
 }
 
@@ -35,7 +42,7 @@ function results(pilot,request,updating) {
   return `<div class="route-results" data-journeys="${e(JSON.stringify(routes.map(route=>route.legs)))}">
     <nav class="travel-tabs route-tabs" aria-label="経路の候補">${routes.map((route,i)=>`<button type="button" data-route-index="${i}" aria-controls="route-option-${i}" aria-pressed="${i===0}">${title(route)} <small>${clock(route.end)}着</small></button>`).join('')}</nav>
     <div class="route-map">${practicalMarkup('選んだ経路の乗降・徒歩・乗換地図')}</div>
-    <p class="route-key"><span class="line-walk">徒歩（点線）</span><span class="line-tram">電車</span><span class="line-bus">バス</span></p>
+    <p class="route-key"><span class="line-walk">徒歩（点線）</span>${pilot.area?.mixed===false||pilot.area?.id==='kushimoto'?'':'<span class="line-tram">電車</span>'}<span class="line-bus">バス</span></p>
     <p data-route-coverage class="muted"></p>
     ${routes.map((route,i)=>{
       const numbers=new Map(journeyMarkers(pilot,route.legs).map(marker=>[marker.id,marker.number]));
@@ -65,9 +72,11 @@ function detour({schedule,walking},route,limit) {
   return `<details><summary>降車地点からの寄り道</summary><ul>${[...best].map(([i,d])=>`<li>${e(schedule.points[d.stop][1])}から${e(schedule.points[i][1])}まで往復徒歩 約${minutes(d.time)}</li>`).join('')}</ul><p class="muted">歩ける時間内の候補です。滞在時間と乗り継ぐ便は再検索してください。</p></details>`;
 }
 
-export function pilotPage(pilot,request,{destination,previous,origin}={}) {
+export function pilotPage(pilot,request,{destination,previous,origin,area=pilot?.area??transitArea()}={}) {
   const back = link('#plan','旅の計画へ','back','text-link');
-  if (!pilot) return page('富山市で行き方を探す','',`<p role="status">${pilot===false?'データを読み込めませんでした。ページを再読み込みしてください。':'時刻表を読み込んでいます。'}</p>${back}`,{narrow:true});
+  const title=area.name+'で行き方を探す';
+  const areas=`<nav class="travel-tabs" aria-label="乗換案内の地域">${Object.values(transitAreas).map(region=>`<a href="${e(transitPilotUrl(region.id))}" ${region===area?'aria-current="page"':''}>${e(region.name)}</a>`).join('')}</nav>`;
+  if (!pilot) return page(title,'',`${areas}<p role="status">${pilot===false?'データを読み込めませんでした。ページを再読み込みしてください。':'時刻表を読み込んでいます。'}</p>${back}`,{narrow:true});
   const {schedule} = pilot;
   const defaults=request??previous;
   const target=destination&&schedule.points.find(([id])=>id===destination.stop);
@@ -83,23 +92,27 @@ export function pilotPage(pilot,request,{destination,previous,origin}={}) {
     });
     return `<label><span id="pilot-${name}-label">${label}</span><select name="${name}" aria-labelledby="pilot-${name}-label">${list.map(([id,text,mode])=>`<option value="${e(id)}" ${current===id?'selected':''}>${e(text)}${mode==='place'?'':`（${modeLabel[mode]}）`}</option>`).join('')}</select></label>`;
   };
-  return page('富山市で行き方を探す','富山地方鉄道の市内電車、まいどはやバス、徒歩を組み合わせます。',`<div class="flow">
+  const highlights=area.guide?`<details class="travel-secondary"><summary>海辺の立ち寄り先を選ぶ</summary><ul class="item-list">${area.destinations.map(place=>`<li class="list-item"><div><strong>${e(place.name)}</strong><p class="muted">${e(place.description)}</p></div>${link(transitPilotUrl(area.id,place.id),'この停留所へ','route','text-link')}</li>`).join('')}</ul><p class="muted">風景や見学先の紹介です。滞在後の便は新しく検索してください。<a href="${e(area.guide)}" target="_blank" rel="noopener noreferrer">公式の時刻表と現地案内</a></p></details>`:'';
+  return page(title,area.intro,`<div class="flow">${areas}
     ${target&&(!request||target[0]===request.to)?`<section class="trip-destination"><h2>${e(destination.name)}</h2><p>この旅先への検索は${e(targetLabel)}までです。施設や海岸までの最後の区間は収録対象外です。${destination.arrivalNote?' '+e(destination.arrivalNote):''}</p>${destination.source?`<a href="${e(destination.source)}" target="_blank" rel="noopener noreferrer">施設の公式案内</a>`:''}</section>`:''}
     ${!isScheduleDate(schedule,today) ? '<p class="notice">今日の日付は収録対象外です。収録期間の日付を選んで当時の時刻表を確認できます。</p>' : ''}
     <form id="pilot-form" class="surface flow">
-      <div class="field-grid">${select('from','出発地',defaults?.from ?? (target?'chitetsu-tram/3001-C15_01':'maidohaya/31_01'))}${select('to','目的地',defaults?.to ?? target?.[0] ?? 'chitetsu-tram/3003-C39_01')}</div>
+      <div class="field-grid">${select('from','出発地',defaults?.from ?? (target?area.destinationStart:area.start))}${select('to','目的地',defaults?.to ?? target?.[0] ?? area.end)}</div>
       <div class="field-grid"><label>日付<input type="date" name="date" required min="${iso(schedule.start)}" max="${iso(schedule.end)}" value="${e(defaults?.date ?? (isScheduleDate(schedule,today)?today:iso(schedule.start)))}"></label>
         <label>出発時刻（日本時間）<input type="time" name="time" required value="${e(defaults?.time ?? '10:00')}"></label></div>
       <fieldset><legend>歩く時間の合計上限</legend><div class="world-actions">${walkingLimits.map(n=>`<button type="button" class="chip" data-walk-minutes="${n}">${n===30?'30分':n/60+'時間'}</button>`).join('')}</div><label>分単位で設定（0〜180分）<input type="number" min="0" max="180" step="1" required name="limit" value="${defaults?.limit??30}"></label></fieldset>
-      <details class="travel-secondary"><summary>経路の表示条件</summary><label>表示する候補の順番<select name="order"><option value="arrival">到着が早い順</option><option value="fare" ${defaults?.order==='fare'?'selected':''}>収録された運賃が低い順</option></select></label>
-      <small>全区間の運賃が分かる候補を比較します。運賃が未収録の候補は運賃順の末尾に表示します。</small>
-      <label class="check-row"><input type="checkbox" name="mixed" ${defaults?.mixed?'checked':''}>路面電車とバスの両方を使う</label></details>
+      <details class="travel-secondary"><summary>経路の表示条件</summary><label>表示する候補の順番<select name="order"><option value="arrival">到着が早い順</option><option value="fare" ${defaults?.order==='fare'?'selected':''}>収録された運賃が低い順</option><option value="walk" ${defaults?.order==='walk'?'selected':''}>徒歩が短い順</option></select></label>
+      <small>表示候補を比較します。運賃が未収録の候補は運賃順の末尾に表示します。</small>
+      ${area.mixed?`<label class="check-row"><input type="checkbox" name="mixed" ${defaults?.mixed?'checked':''}>路面電車とバスの両方を使う</label>`:''}</details>
       <button class="button">経路を検索</button>
     </form>
     ${request ? `<section id="pilot-results" tabindex="-1" class="flow"><h2>検索結果</h2>${results(pilot,request,Boolean(origin))}</section>` : ''}
+    ${highlights}
     <p class="notice">出発から6時間以内、乗り換え2回までの時刻表検索です。徒歩の時間は推定です。運休、遅延、通行止め、他社の路線は反映されません。</p>
-    <details><summary>時刻表と徒歩データの出典</summary><p class="muted">両方の時刻表に対応する期間 ${iso(schedule.start)}〜${iso(schedule.end)} · 検証日 ${schedule.verified}</p>
-      <ul class="muted">${schedule.feeds.map(feed=>`<li><a href="${e(feed.source)}" target="_blank" rel="noopener noreferrer">${e(feed.name)}（${e(feed.license)}）</a></li>`).join('')}</ul>
+    ${area.guide?`<p class="muted">運賃は1乗車券の合計です。海金剛で降りて同じ便に戻る場合の追加運賃と、2日券・子ども運賃は計算に含みません。<a href="${e(area.guide)}" target="_blank" rel="noopener noreferrer">運賃と乗車の案内</a></p>`:''}
+    <details><summary>時刻表と徒歩データの出典</summary><p class="muted">収録期間 ${iso(schedule.start)}〜${iso(schedule.end)} · 検証日 ${schedule.verified}</p>
+      <ul class="muted">${schedule.feeds.map(feed=>`<li><a href="${e(feed.source)}" target="_blank" rel="noopener noreferrer">${e(feed.name)} · ${e(feed.publisher)}</a>（${feed.license==='CC-BY-4.0'?'<a href="https://creativecommons.org/licenses/by/4.0/deed.ja" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>':e(feed.license)}）</li>`).join('')}</ul>
+      ${area.guide?'<p class="muted">停留所・時刻・運賃・路線形状を検索用に加工しました。</p>':''}
       <p class="muted">徒歩 ${pilot.walkDate}算出 · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors（ODbL）</a>・<a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noopener noreferrer">FOSSGIS OSRM</a>。<a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener noreferrer">地図の修正</a></p>
     </details>${back}
   </div>`,{narrow:true});
@@ -144,7 +157,7 @@ export function mountRouteMaps(root,pilot) {
         panel.querySelector('#route-option-'+i).hidden=i!==index;
       });
       close();
-      close=practicalMap(panel.querySelector('.tile-widget'),[36.7,137.21],{legs,markers:journeyMarkers(pilot,chosen),fit:true});
+      close=practicalMap(panel.querySelector('.tile-widget'),(pilot.area??transitArea()).center,{legs,markers:journeyMarkers(pilot,chosen),fit:true});
       panel.querySelector('[data-route-coverage]').textContent=legs.some(l=>l.mode==='point')?
         '形状が未収録の区間は両端の地点のみ。徒歩時間は概算です。':'路線と収録済みの徒歩経路を表示しています。徒歩時間は概算です。';
     };
@@ -167,7 +180,7 @@ export function mountSavedRouteMap(root,journey,load) {
     if(!details.open)return;
     panel.textContent='地図を開いています。';
     try{
-      const pilot=await load();
+      const pilot=await load(journey.area??'toyama');
       if(turn!==generation)return;
       if(journey.version!==journeyVersion(pilot)){
         panel.textContent='経路データが更新されました。保存時の時刻は上に残っています。現在のデータで検索し直せます。';
@@ -175,7 +188,7 @@ export function mountSavedRouteMap(root,journey,load) {
       }
       const legs=journey.legs.flatMap(leg=>geometryForLeg(pilot,leg));
       panel.innerHTML=practicalMarkup('保存した乗降・徒歩・乗換の地図');
-      close=practicalMap(panel.querySelector('.tile-widget'),[36.7,137.21],{legs,markers:journeyMarkers(pilot,journey.legs),fit:true});
+      close=practicalMap(panel.querySelector('.tile-widget'),(pilot.area??transitArea()).center,{legs,markers:journeyMarkers(pilot,journey.legs),fit:true});
       const note=document.createElement('p');note.className='muted';
       note.textContent=legs.some(leg=>leg.mode==='point')?'形状が未収録の区間は両端の地点のみ表示します。徒歩は概算です。':'収録時の路線と徒歩経路です。徒歩は概算です。';
       panel.append(note);

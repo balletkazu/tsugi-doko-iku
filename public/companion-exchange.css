@@ -55,6 +55,15 @@
 .exchange-tickets .exchange-details { margin-top: .25rem; padding-bottom: 0; border-bottom: 0; }
 .exchange-tickets .exchange-details strong { font-size: 1.12rem; }
 .exchange-card .actions { align-items: center; }
+.exchange-replies { margin: 1rem 0; padding: .85rem; background: #f2f0dd; border-radius: 10px; }
+.exchange-replies h3 { margin: 0 0 .4rem; font-size: 1rem; }
+.exchange-replies p { margin: .45rem 0 0; }
+.exchange-replies ul { list-style: none; padding: 0; margin: 0; }
+.exchange-replies li { padding: .35rem 0; }
+.exchange-replies li + li { border-top: 1px solid #d9d2ae; }
+.exchange-replies [aria-pressed="true"] { background: #325646; color: #fffbed; border-color: #325646; }
+.exchange-manage { margin: .7rem 0; border-top: 1px dashed #b8bb94; }
+.exchange-manage summary { display: list-item; padding-block: .65rem; cursor: pointer; }
 @media (max-width: 410px) {
   .exchange-card .field-grid { grid-template-columns: minmax(0, 1fr); }
 }

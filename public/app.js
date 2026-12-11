@@ -3,6 +3,7 @@ import { escapeHtml as e, mapsSearch, mapsTransit, nearbyPlaces, rankPlaces, rou
 import { read, update, clear } from './storage.js';
 import { icon, link, external, page, empty, placeCard, chips, options, saveButton } from './ui.js';
 import { recordScreen, recordGroup, renderPhotos, submitRecord, shareTrip, revokePhotos } from './records.js';
+import {planReferenceUrl} from './plan-reference.js';
 import { communityDetail, communityHome, communitySaved, findSamplePost, homeUrl } from './community.js';
 import { editorial, reactionTypes } from './community-data.js';
 import { photoFigure, photoFor } from './photos.js';
@@ -12,9 +13,10 @@ import { mailbox, medalPage, playRoomSound, roomMotion, roomSettings } from './r
 import {medalById,medalEarned} from './medals.js';
 import { travelerRanking } from './traveler-quiz.js';
 import { allQuestions, fortunePage, mountFortune } from './fortune.js';
-import {loadToyamaPilot, pilotPage, pilotRoutes, mountRouteMaps, mountSavedRouteMap} from './transit-pilot.js';
+import {loadTransitPilot, pilotPage, pilotRoutes, mountRouteMaps, mountSavedRouteMap} from './transit-pilot.js';
+import {transitArea,transitDestination,transitPilotUrl} from './transit-regions.js';
 import {makeJourney,sameJourney} from './saved-journey.js';
-import {toyamaDestination,tripById,tripUrl} from './toyama-trip.js';
+import {tripById,tripUrl} from './toyama-trip.js';
 
 import {stampScreen,mountStampArt,findStamp,personalBook,recordVisit,gpsMatches} from './stamp-book.js';
 import {dateInJapan} from './travel-life.js';
@@ -24,7 +26,8 @@ const view = document.querySelector('#view');
 const nav = document.querySelector('#nav');
 const notice = document.querySelector('#notice');
 let lastScreen;
-let pilot, pilotLoading, pilotSearch;
+const pilots=new Map(), pilotLoads=new Map();
+let pilotSearch;
 const gallery = createGallery(view,{go,notify:toast});
 const world = createWorld(view,{go,notify:toast,profile:()=>state.profile,records:()=>state.data,onRecords:records=>{state.data=records;}});
 let closeRouteMaps=()=>{};
@@ -53,16 +56,21 @@ function currentLocation() {
   const [screen, id, edit] = path.split('/');
   return { screen, id, edit, params:new URLSearchParams(search) };
 }
-function getPilot(){
-  pilotLoading??=loadToyamaPilot().then(data=>{pilot=data;return data;}).catch(error=>{
-    pilot=false;pilotLoading=undefined;throw error;
-  });
-  return pilotLoading;
+function getPilot(id='toyama'){
+  if(pilots.get(id))return Promise.resolve(pilots.get(id));
+  if(!pilotLoads.has(id)){
+    pilotLoads.set(id,loadTransitPilot(id).then(data=>{pilots.set(id,data);return data;})
+      .catch(error=>{pilots.set(id,false);throw error;}).finally(()=>pilotLoads.delete(id)));
+  }
+  return pilotLoads.get(id);
 }
 function pilotContext(params){
   const origin=tripById(state.data,params.get('trip'));
   const previous=origin?.journey;
-  return {origin:previous?origin:null,previous:previous?.request,destination:toyamaDestination(previous?.destination??params.get('destination'))};
+  const area=transitArea(previous?.area??params.get('area'));
+  const destination=transitDestination(previous?.destination??params.get('destination'));
+  return {area,origin:previous?origin:null,previous:previous?.request,
+    destination:area.destinations.includes(destination)?destination:null};
 }
 function currentPilotRequest(){
   return pilotSearch?.hash===location.hash?pilotSearch.request:undefined;
@@ -94,7 +102,7 @@ function placeDetail(id) {
   const place = findPlace(id);
   if (!place) return missing();
   const photo = photoFor(place.photoId);
-  return `<div class="page page-narrow">${back('#discover','旅の発見へ')}${photo ? photoFigure(photo) : ''}<div class="detail-body flow"><p class="eyebrow">${place.region} · ${place.theme}</p><h1>${place.name}</h1><p>${place.intro}</p><div class="actions">${saveButton(id,isSaved(id))}${link(`#route?${new URLSearchParams({to:place.name})}`,'行き方を調べる','route')}${link(`#nearby?anchor=${id}`,'この周辺で寄り道','pin','button button-outline')}</div><div class="actions">${external(mapsSearch(placeLabel(place)),'Google マップ')}${external(place.source,'地域・施設の案内')}</div><p class="muted">営業状況、通行規制、運航情報は出発前に公式案内を確認してください。</p></div></div>`;
+  return `<div class="page page-narrow">${back('#discover','旅の発見へ')}${photo ? photoFigure(photo) : ''}<div class="detail-body flow"><p class="eyebrow">${place.region} · ${place.theme}</p><h1>${place.name}</h1><p>${place.intro}</p><div class="actions">${saveButton(id,isSaved(id))}${link(`#route?${new URLSearchParams({to:place.name})}`,'行き方を調べる','route')}${link(`#nearby?anchor=${id}`,'この周辺で寄り道','pin','button button-outline')}</div><div class="actions">${link(planReferenceUrl({kind:'place',id}),'この場所で栞を作る','book','text-link')}${external(mapsSearch(placeLabel(place)),'Google マップ')}${external(place.source,'地域・施設の案内')}</div><p class="muted">営業状況、通行規制、運航情報は出発前に公式案内を確認してください。</p></div></div>`;
 }
 
 function storyDetail(id, params) {
@@ -130,9 +138,10 @@ function travelPlan(params) {
   const diary = params.get('view') === 'journal';
   return page('旅の計画','',`<div class="travel-shortcuts">
     ${link('#pilot','富山市の乗換案内','route')}
+    ${link(transitPilotUrl('kushimoto'),'串本町の周遊バス','route','button button-outline')}
     ${link('#atlas?pref=JP-16','富山の旅先を選ぶ','pin','button button-outline')}
     ${link('#activity','旅を記録','edit','button button-outline')}
-    ${link('#route','富山以外の行き方','pin','text-link')}
+    ${link('#route','ほかの地域の行き方','pin','text-link')}
   </div>
   <nav class="travel-tabs" aria-label="自分の旅の記録">
     <a href="#plan" ${!diary?'aria-current="page"':''}>旅のしおり</a>
@@ -164,6 +173,8 @@ function missing() {
 
 function render({ navigate = false } = {}) {
   const {screen,id,edit,params} = currentLocation();
+  const pilotSpec=screen==='pilot'?pilotContext(params):null;
+  const pilot=pilotSpec?pilots.get(pilotSpec.area.id):undefined;
   world.release();
   closeRouteMaps();
   revokePhotos();
@@ -172,15 +183,15 @@ function render({ navigate = false } = {}) {
   const turningStamps = screen === 'stamps' && lastScreen === 'stamps';
   const screens = {
     home:()=>communityHome(params,state.profile,world.snapshot()), discover:()=>discover(params), place:()=>placeDetail(id), story:()=>storyDetail(id,params), route:()=>route(params), nearby:()=>nearby(params),
-    plan:()=>travelPlan(params), my:()=>travelPlan(params), menu:()=>travelPlan(params), trip:()=>recordScreen('trip',id,edit,state.data,world.snapshot().entries??[]), journal:()=>recordScreen('journal',id,edit,state.data), stamps:()=>stampScreen(id,params,state.profile,world.snapshot()), about,
+    plan:()=>travelPlan(params), my:()=>travelPlan(params), menu:()=>travelPlan(params), trip:()=>recordScreen('trip',id,edit,state.data,world.snapshot().entries??[],params), journal:()=>recordScreen('journal',id,edit,state.data), stamps:()=>stampScreen(id,params,state.profile,world.snapshot()), about,
     saved:()=>savedPage(params), 'opening-photo':openingPhotoPage,
     photos:()=>gallery.screen(id,edit), type:fortunePage,
     medals:()=>medalPage(state.profile,state.data,world.snapshot()), mail:()=>mailbox(state.profile,state.data,world.snapshot()),
-    'room-settings':()=>roomSettings(state.profile), pilot:()=>pilotPage(pilot,currentPilotRequest(),pilotContext(params))
+    'room-settings':()=>roomSettings(state.profile), pilot:()=>pilotPage(pilot,currentPilotRequest(),pilotSpec)
   };
-  if(screen==='pilot'&&pilot===undefined&&!pilotLoading){
-    const refresh=()=>{if(currentLocation().screen==='pilot')render();};
-    getPilot().then(refresh,refresh);
+  if(pilotSpec&&pilot===undefined&&!pilotLoads.has(pilotSpec.area.id)){
+    const refresh=()=>{const current=currentLocation();if(current.screen==='pilot'&&pilotContext(current.params).area.id===pilotSpec.area.id)render();};
+    getPilot(pilotSpec.area.id).then(refresh,refresh);
   }
   document.body.classList.toggle('game-view',['village','cottage','avatar','decorate','type','cabinet'].includes(screen));
   setNav(screen);
@@ -353,12 +364,13 @@ view.addEventListener('click', event => {
   } else if (action === 'swap') {
     const {from,to} = button.form.elements;
     [from.value,to.value] = [to.value,from.value];
-  } else if(action==='save-journey'&&pilot){
+  } else if(action==='save-journey'){
+    const {origin,destination,area}=pilotContext(currentLocation().params);
+    const pilot=pilots.get(area.id);
     const request=currentPilotRequest();
-    if(!request)return;
+    if(!request||!pilot)return;
     const route=pilotRoutes(pilot,request).routes[Number(value)];
     if(!route)return;
-    const {origin,destination}=pilotContext(currentLocation().params);
     const journey=makeJourney(pilot,request,route,destination?.id);
     const fresh={id:crypto.randomUUID(),title:journey.place+'への旅',place:journey.place,date:request.date,
       body:'',transport:'',photos:[],journey,updatedAt:Date.now()};
@@ -473,7 +485,7 @@ view.addEventListener('submit', event => {
     if(key)saveStamp(key,fields.get('date'),'self',event.submitter);
   }else if (form.id === 'community-search') {
     go(homeUrl(form.dataset.feed,fields.get('q').trim()));
-  } else if (form.id === 'pilot-form' && pilot) {
+  } else if (form.id === 'pilot-form' && pilots.get(pilotContext(currentLocation().params).area.id)) {
     pilotSearch={hash:location.hash,request:{from:fields.get('from'),to:fields.get('to'),date:fields.get('date'),
       time:fields.get('time'),limit:Number(fields.get('limit')),order:fields.get('order'),mixed:fields.has('mixed')}};
     render();

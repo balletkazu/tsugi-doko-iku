@@ -6,7 +6,7 @@ import {channelsOf as rgb,lightness,toneValue,skinInk,pigmentWeights} from './ma
 import {styles} from './style-catalog.js';
 import {collectionItem} from './item-catalog.js';
 import {authoredTurn,referenceHair,referenceOutfit,resolvedTurn} from './avatar-frame.js';
-import {referenceAssets,referenceReady,referenceOptionReady,referenceBody,referencePack,referenceTorsoGear,
+import {referenceAssets,referenceReady,referenceOptionReady,missingWardrobeLayers,referenceBody,referencePack,referenceTorsoGear,
   referenceHeadGeometry,referenceHat,referenceHairAndSkin,referenceFeatures,referenceGlasses,drawReferenceHat} from './reference-art.js';
 import {spriteSize as cell,groundY,eyeLine,facings,rigView,fitHat,stride,visibleMotion} from './avatar-rig.js';
 
@@ -45,7 +45,7 @@ export function travelerAssets(input){
   assets??=Promise.all([readAll(core),referenceAssets()]);
   if(!input)return assets;
   const a=appearance(input);
-  return Promise.all([assets,readAll(additions(a)),referenceAssets(a.outfit)]);
+  return Promise.all([assets,readAll(additions(a)),referenceAssets(a)]);
 }
 if(typeof window!=='undefined')window.addEventListener('online',()=>{
   for(const [name,{image}] of images)if(!image.naturalWidth)images.delete(name);
@@ -460,7 +460,7 @@ function drawCharacter(canvas,a,inputPose,frame){
   ctx.clearRect(0,0,cell,cell);
   if(!core.every(available)||usesReference&&!referenceReady())return;
   if(!referenceHair.has(a.hair)&&!materialReady(faces(a)))a={...a,hair:0};
-  if(referenceOutfit.has(a.outfit)?!referenceOptionReady(a.outfit):!materialReady(styles.outfit[a.outfit].sheet))a={...a,outfit:0};
+  if(referenceOutfit.has(a.outfit)?!referenceOptionReady(a.outfit):!materialReady(styles.outfit[a.outfit].sheet))a={...a,outfit:0,bottom:0,outer:0};
   if((referenceHair.has(a.hair)||referenceOutfit.has(a.outfit))&&!referenceReady())return;
   const direction=resolvedTurn(a,requested);
   const view=rigView(direction),turn=authoredTurn(direction);
@@ -525,11 +525,12 @@ export function character(canvas,input,pose='look',frame=0){
   const missing=[...core,...additions(a)].filter(name=>!available(name));
   if((referenceHair.has(a.hair)||referenceOutfit.has(a.outfit))&&!referenceReady())missing.push('reference-rig');
   if(!referenceOptionReady(a.outfit))missing.push(referenceOutfit.get(a.outfit).sheet);
+  missing.push(...missingWardrobeLayers(a));
   const pending=missing.length?artEpoch+':'+missing.join('|'):'';
   if(pending&&canvas._waitingForArt!==pending){
     canvas._waitingForArt=pending;
     travelerAssets(a).then(()=>{
-      const ready=[...core,...additions(a)].every(available)&&referenceOptionReady(a.outfit)&&
+      const ready=[...core,...additions(a)].every(available)&&referenceOptionReady(a.outfit)&&!missingWardrobeLayers(a).length&&
         (!(referenceHair.has(a.hair)||referenceOutfit.has(a.outfit))||referenceReady());
       if(ready&&canvas._waitingForArt===pending)canvas._waitingForArt='';
       if(canvas._spriteInput)drawCharacter(canvas,...canvas._spriteInput);

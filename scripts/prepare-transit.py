@@ -294,7 +294,9 @@ def generate(args):
             temporary.write_text(f'// {notice}\nexport default {{\n'+',\n'.join(items)+'\n};\n',encoding='utf-8')
             temporary.replace(path)
         args.output_dir.mkdir(parents=True, exist_ok=True)
-        write_js(args.output_dir/f'{slug}-schedule.js',schedule,'Approved GTFS snapshot. See docs/toyama-pilot.md for sources and licenses.')
+        documentation = catalog.get('documentation','docs/toyama-pilot.md')
+        require(re.fullmatch(r'docs/[a-z][a-z0-9-]*\.md', documentation), 'Invalid documentation path')
+        write_js(args.output_dir/f'{slug}-schedule.js',schedule,f'Approved GTFS snapshot. See {documentation} for sources and licenses.')
         write_js(args.output_dir/f'{slug}-geometry.js',geometry,'Actual GTFS route shapes and stop positions. Same sources as the regional schedule.')
         write_js(args.output_dir/f'{slug}-walking.js',foot,'© OpenStreetMap contributors (ODbL). FOSSGIS OSRM pedestrian routing snapshot.')
     return report

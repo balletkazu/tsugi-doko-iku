@@ -1,4 +1,4 @@
-import {styles} from './style-catalog.js';
+import {styles,supportsOuter} from './style-catalog.js';
 
 // Coordinates for one fully turned drawing, relative to the feet (0, 0).
 // Positive x always points toward the visible face before reflecting a symmetric rig.
@@ -9,6 +9,13 @@ export const referenceOutfit=new Map([
   [16,{sheet:'wardrobe-rig',row:0}], [17,{sheet:'wardrobe-rig',row:1}],
   ...styles.outfit.flatMap((style,index)=>style.reference?[[index,style.reference]]:[])
 ]);
+export const supportsSeparates=(slot,outfit)=>slot==='bottom'?referenceOutfit.has(outfit):supportsOuter(styles.outfit[outfit]);
+export function fittedSeparates(avatar){
+  return {
+    bottom:supportsSeparates('bottom',avatar.outfit)?styles.bottom[avatar.bottom]:null,
+    outer:supportsSeparates('outer',avatar.outfit)?styles.outer[avatar.outer]:null
+  };
+}
 
 const poses=[
   {head:[0,-78],neck:[0,-57],shoulders:[[-14,-53],[14,-53]],hands:[[-20,-27],[20,-27]],hips:[[-8,-21],[8,-21]],ankles:[[-8,-8],[8,-8]],chest:[0,-38],back:[-1,-42]},

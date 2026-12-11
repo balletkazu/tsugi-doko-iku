@@ -1,4 +1,7 @@
-export const styleGroups = {outdoor:'野山', town:'街歩き', japanese:'和装', coast:'海辺', home:'部屋着', winter:'冬', formal:'フォーマル', work:'仕事着', rain:'雨支度', short:'短髪', medium:'ミディアム', long:'ロング・結び髪', curls:'くせ毛'};
+export const styleGroups = {outdoor:'野山', town:'街歩き', japanese:'和装', coast:'海辺', home:'部屋着', winter:'冬', formal:'フォーマル', work:'仕事着', rain:'雨支度', layered:'重ね着対応', short:'短髪', medium:'ミディアム', long:'ロング・結び髪', curls:'くせ毛'};
+const topsForOuters=new Set(['field-jacket','ochre-overcoat','cotton-sailor','folk-knit','apricot-wrap','tool-pocket-coat',
+  'plaid-dungarees','cable-cardigan','canvas-pocket-jacket']);
+export const supportsOuter=style=>topsForOuters.has(style?.id);
 const outfit = (id,name,groups,cell,sheet='garments') => ({id,name,groups,cell,sheet});
 const travelTop=(id,name,groups,sheet,row,height,hem,sleeve)=>{
   const coat=outfit(id,name,groups,row*5,sheet);
@@ -48,6 +51,18 @@ const rows = {
     travelTop('quilted-hanten','格子の綿入れ半纏',['japanese','winter'],'wardrobe-weather',0,36,-23,.93),
     travelTop('canvas-pocket-jacket','生成りのポケット上着',['town','work'],'wardrobe-weather',1,36,-24,.92),
     travelTop('ridge-rain-shell','山道の雨支度',['outdoor','rain'],'wardrobe-weather',2,36,-23,.93)
+  ].map(style=>supportsOuter(style)?{...style,groups:[...style.groups,'layered']}:style),
+  bottom:[
+    {id:'outfit-bottom',name:'洋服に合わせる'},
+    {id:'carpenter-cropped-trousers',name:'くるぶし丈の仕事ズボン',row:0,top:-32,height:18,widths:[24,21,16,21,24]},
+    {id:'slate-stitch-trousers',name:'青灰色の縫い目ズボン',row:1,top:-32,height:23,widths:[22,20,15,20,22]},
+    {id:'brushed-wool-skirt',name:'起毛ウールのフレアスカート',row:2,top:-32,height:16,widths:[29,26,21,26,29]}
+  ],
+  outer:[
+    {id:'none',name:'なし'},
+    {id:'cinnamon-tool-gilet',name:'赤茶の道具ベスト',row:0,height:28,widths:[28,25,18,26,28]},
+    {id:'blue-field-gilet',name:'青灰色の綿入れベスト',row:1,height:29,widths:[30,26,19,27,30]},
+    {id:'plum-wool-gilet',name:'赤紫の縁取りベスト',row:2,height:33,widths:[33,28,21,29,33]}
   ],
   hat:[
     {id:'none',name:'なし'}, {id:'straw-trail',name:'山歩き帽'},

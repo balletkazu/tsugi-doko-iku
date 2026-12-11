@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {decodeInvite,encodeInvite,exchangeScreen,invitationUrl,keepInvite,makeInvite,sharedTrip,sharedTrips} from '../public/companion-exchange.js';
+import {archiveInvite,chooseReply,decodeInvite,decodeReply,encodeInvite,encodeReply,exchangeScreen,invitationUrl,keepInvite,keepReply,makeInvite,replyUrl,sharedTrip,sharedTrips} from '../public/companion-exchange.js';
 
 const id='4c1cbc8c-3192-4b9c-abb0-5909666236b9';
 const date='2026-12-11';
+const replyId='6ecc64dd-abc2-4a66-882e-bd01ae016122';
 const invite={id,date,pref:'JP-26',theme:'craft'};
 const fields=new URLSearchParams({'meet-date':date,'meet-pref':'JP-26','meet-theme':'craft',name:'私の名前',note:'私的なメモ',lat:'35.2'});
 
@@ -45,4 +46,48 @@ test('sender and recipient can save the same plan independently without creating
   const params=new URLSearchParams({ticket:id});
   assert.match(exchangeScreen(guest,params,date),/この地域の地図.+自分の体験を記録/s);
   assert.doesNotMatch(exchangeScreen(guest,params,'2026-12-10'),/自分の体験を記録/);
+});
+
+test('a person can consciously return an anonymous reply link to the original invitation',()=>{
+  const guest=keepInvite({entries:[{place:'秘密の場所'}]},invite,'received');
+  const decided=chooseReply(guest,id,'join',replyId);
+  const reply={invite,...sharedTrip(decided,id).decision};
+  assert.equal(reply.revision,1);
+  const url=new URL(replyUrl({...reply,privateNote:'私のメモ'},'https://example.com/preview/?private=1'));
+  assert.equal(url.search,'');
+  assert.equal(url.pathname,'/preview/');
+  const params=new URLSearchParams(url.hash.split('?')[1]);
+  assert.deepEqual([...params.keys()],['reply']);
+  assert.deepEqual(decodeReply(params.get('reply')),reply);
+  assert.deepEqual(decided.entries,guest.entries);
+  assert.equal(decided.economy,undefined);
+  assert.match(exchangeScreen({},params,date),/元の招待を作った端末/);
+  for(const payload of [null,'',encodeReply(reply)+'.Tokyo',encodeReply({...reply,revision:0}),encodeReply({...reply,revision:Number.MAX_SAFE_INTEGER+1}),encodeReply({...reply,answer:'住所'})])
+    assert.equal(decodeReply(payload),null);
+  assert.throws(()=>chooseReply(keepInvite({},invite,'sent'),id,'join',replyId),/返信する旅/);
+});
+
+test('only the matching outgoing invitation can take a reply and late duplicates preserve the newer decision',()=>{
+  const thought=chooseReply(keepInvite({},invite,'received'),id,'join',replyId);
+  const first={invite,...sharedTrip(thought,id).decision};
+  const revised=chooseReply(thought,id,'skip');
+  const second={invite,...sharedTrip(revised,id).decision};
+  assert.equal(second.id,replyId);
+  assert.equal(second.revision,2);
+  assert.strictEqual(chooseReply(revised,id,'skip'),revised);
+  const host=keepInvite({entries:[{place:'手帖の絵'}]},invite,'sent');
+  const imported=keepReply(keepReply(host,first),second);
+  assert.strictEqual(keepReply(imported,first),imported);
+  assert.strictEqual(keepReply(imported,second),imported);
+  assert.equal(sharedTrip(imported,id).replies.length,1);
+  assert.equal(sharedTrip(imported,id).replies[0].answer,'skip');
+  assert.deepEqual(imported.entries,host.entries);
+  assert.throws(()=>keepReply(imported,{...first,invite:{...invite,pref:'JP-15'}}),/受け取れる/);
+  assert.throws(()=>keepReply(imported,{...second,answer:'join'}),/受け取れる/);
+  assert.match(exchangeScreen(imported,new URLSearchParams({reply:encodeReply(first)}),date),/新しい返事を保存済み/);
+  const archived=archiveInvite(imported,id,true);
+  assert.match(exchangeScreen(archived,new URLSearchParams(),date),/非表示の予定（1件）/);
+  assert.match(exchangeScreen(archived,new URLSearchParams({ticket:id}),date),/予定を一覧に戻す/);
+  assert.throws(()=>keepReply(archived,first),/受け取れる/);
+  assert.equal(archiveInvite(archived,id,false).companions.sharedTrips[0].archived,false);
 });

@@ -1,5 +1,5 @@
 import {escapeHtml as e} from './core.js';
-import {toyamaDestination,toyamaPrefecture} from './toyama-trip.js';
+import {transitArea,transitDestination} from './transit-regions.js';
 
 export const transitNames={bus:'バス',tram:'路面電車',rail:'鉄道',place:'周辺地点'};
 export const routeTitles=['徒歩のみ','路面電車','バス','路面電車とバス'];
@@ -17,7 +17,8 @@ export function journeyVersion(pilot){
 
 export function makeJourney(pilot,request,route,destinationId){
   const {schedule}=pilot;
-  const place=toyamaDestination(destinationId);
+  const area=pilot.area??transitArea('toyama');
+  const place=area.destinations.find(item=>item.id===destinationId);
   const destination=place?.stop===request.to?place:null;
   const point=id=>schedule.points.find(([key])=>key===id)?.[1];
   const description=route.legs.map(leg=>{
@@ -27,7 +28,7 @@ export function makeJourney(pilot,request,route,destinationId){
     const [,line,mode]=schedule.routes[leg.route];
     return {from,to,line,mode,start:leg.start,end:leg.end};
   });
-  return {region:toyamaPrefecture,destination:destination?.id??'',place:destination?.name??point(request.to),
+  return {area:area.id,region:area.pref,destination:destination?.id??'',place:destination?.name??point(request.to),
     fromLabel:point(request.from),toLabel:point(request.to),request:{...request},
     start:route.start,end:route.end,walk:route.walk,rides:route.rides,mask:route.mask,fare:route.fare,
     description,legs:route.legs,version:journeyVersion(pilot),verified:schedule.verified,
@@ -54,7 +55,7 @@ export function journeyLines(value){
   ];
 }
 export function savedJourneyMarkup(value){
-  const place=toyamaDestination(value.destination);
+  const place=transitDestination(value.destination);
   const [route,summary,...steps]=journeyLines(value);
   return `<section class="saved-journey flow" aria-label="保存した経路">
     <h2>保存した経路</h2><p>${e(route)}</p><strong>${e(summary)}</strong>
