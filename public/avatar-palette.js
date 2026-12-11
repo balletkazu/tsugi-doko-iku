@@ -13,6 +13,7 @@ export const skinPalette=[
   ['絹','#f6ddc1'],['桜','#efc4a4'],['小桃','#edb88b'],['山吹','#e6ac75'],['麦芽','#dea479'],['浅い琥珀','#d49d71'],
   ['黄土','#cb9366'],['胡桃','#b78057'],['赤土','#a96b55'],['栗皮','#9c674e'],['木の実','#865e49'],['桑','#754937'],['黒糖','#6e4938'],['赤褐','#664031']
 ];
-export const clothPalette=[['生地の色',null],['朱','#ad5d44'],['藍','#537d91'],['山吹','#bc8841'],['生成り','#cbbc96'],['すみれ','#a08199']];
+export const clothPalette=[['生地の色',null],['朱','#ad5d44'],['藍','#537d91'],['山吹','#bc8841'],['生成り','#cbbc96'],['すみれ','#a08199'],
+  ['苔','#697653'],['夜藍','#414c67'],['桜ねず','#b18688']];
 export const tuningParts=['face','eyes','brows','nose','mouth','ears','body','height'];
 export const tuningFields={x:'左右',y:'上下',size:'大きさ',angle:'角度',gap:'間隔'};

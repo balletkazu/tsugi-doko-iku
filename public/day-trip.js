@@ -1,0 +1,91 @@
+import {escapeHtml as e} from './core.js';
+import {link,page} from './ui.js';
+import {prefectures,regions} from './world-data.js';
+
+export const steps={
+  leave:{label:'出発した',pose:'walk',icon:'route',activity:'walk',line:'今日はどんな景色に会えるかな。'},
+  rest:{label:'ひと息ついた',pose:'sit',icon:'heart',activity:'resort',line:'旅の途中で、少しひと休み。'},
+  notice:{label:'心に残るものを見た',pose:'look',icon:'compass',activity:'tour',line:'心に残った景色を、もう少し眺めよう。'},
+  reach:{label:'目的地に着いた',pose:'joy',icon:'pin',activity:'tour',line:'着いたね。ここからの風景も楽しみ。'}
+};
+const byId=new Map(prefectures.map(({id,name})=>[id,name]));
+const localTime=new Intl.DateTimeFormat('ja-JP',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Tokyo'});
+const localDate=new Intl.DateTimeFormat('ja-JP',{dateStyle:'medium',timeZone:'Asia/Tokyo'});
+export const dayTrips=game=>game.dayTrips??[];
+export const dayTrip=(game,id)=>dayTrips(game).find(journey=>journey.id===id);
+export const activeDayTrip=game=>dayTrips(game).find(journey=>journey.endedAt===null);
+const query=params=>'#activity?'+new URLSearchParams(params);
+export const dayTripStart=(origin={})=>query({today:'1',...origin});
+export const dayTripUrl=id=>query({today:'1',daytrip:id});
+const journalUrl=(id,mark)=>query({daytrip:id,...(mark?{mark}:{})});
+
+export function startDayTrip(game,{id,pref,origin,avatar,at}){
+  if(activeDayTrip(game))return game;
+  if(pref&&!byId.has(pref))throw new Error('都道府県を選び直してください。');
+  return {...game,dayTrips:[{id,pref,origin,avatar,startedAt:at,endedAt:null,steps:[]},...dayTrips(game)]};
+}
+const updateTrip=(game,id,action)=>({...game,dayTrips:dayTrips(game).map(journey=>journey.id===id?action(journey):journey)});
+export function recordStep(game,id,kind,note,at,markId){
+  if(!Object.hasOwn(steps,kind))throw new Error('旅の節目を選んでください。');
+  const journey=dayTrip(game,id);
+  if(journey?.endedAt!==null)throw new Error('出かけている旅を開いてください。');
+  const previous=journey.steps.at(-1)?.at??journey.startedAt;
+  const mark={id:markId,kind,note:String(note??'').trim().slice(0,120),at:Math.max(previous,at)};
+  return updateTrip(game,id,item=>({...item,steps:[...item.steps,mark]}));
+}
+export function finishDayTrip(game,id,at){
+  const journey=dayTrip(game,id);
+  if(journey?.endedAt!==null)return game;
+  return updateTrip(game,id,item=>({...item,endedAt:Math.max(item.steps.at(-1)?.at??item.startedAt,at)}));
+}
+
+function originLink(origin){
+  if(origin?.kind==='trip')return link('#trip/'+encodeURIComponent(origin.id),'もとのしおり','book','text-link');
+  if(origin?.kind==='companion')return link('#companions?'+new URLSearchParams({ticket:origin.id}),'おとも旅の予定','arrow','text-link');
+  return '';
+}
+function previousTrips(game){
+  const ended=dayTrips(game).filter(journey=>journey.endedAt!==null);
+  if(!ended.length)return '';
+  return `<details class="day-trip-previous"><summary>これまでの旅 ${ended.length}件</summary><ul>${ended.map(journey=>`<li>${link(dayTripUrl(journey.id),[localDate.format(journey.startedAt),byId.get(journey.pref)||'旅人とのお出かけ'].join(' · '),'arrow','text-link')}</li>`).join('')}</ul></details>`;
+}
+function scenery(pose,id=''){
+  return `<div class="day-trip-scene"><img src="./assets/world/trail.webp" alt="" width="900" height="450">
+    <canvas width="112" height="112" data-person data-pose="${pose}" ${id?`data-day-actor="${e(id)}"`:''} aria-hidden="true"></canvas></div>`;
+}
+export function dayTripScreen(game,params,origin={}){
+  const requested=dayTrip(game,params.get('daytrip')),active=activeDayTrip(game);
+  const journey=requested??active;
+  if(!journey)return page('旅人と出かける','',`${scenery('look')}
+    <section class="journey-sheet"><h2>今日の旅</h2><p>出発やひと息、心に残った景色を、旅人と一緒に手帖へ。</p>
+    <form id="start-day-trip" class="flow">
+      ${origin.kind?`<p class="trip-context">${originLink(origin)}とつなぐ</p>`:''}
+      <label><span id="journey-pref-label">行き先の都道府県 <small>任意</small></span><select name="journey-pref" aria-labelledby="journey-pref-label"><option value="">選ばずに始める</option>
+      ${regions.map(region=>`<optgroup label="${e(region)}">${prefectures.filter(pref=>pref.region===region).map(pref=>`<option value="${e(pref.id)}" ${origin.pref===pref.id?'selected':''}>${e(pref.name)}</option>`).join('')}</optgroup>`).join('')}</select></label>
+      <button class="button" type="submit">旅を始める</button>
+    </form><p class="muted">位置情報を使わず、自分で残した節目をこの端末に保存します。</p></section>
+    ${previousTrips(game)}${link('#activity','旅を記録へ戻る','back','text-link')}`,{narrow:true});
+
+  const running=journey.endedAt===null;
+  const last=steps[journey.steps.at(-1)?.kind];
+  const memories=(game.entries??[]).filter(entry=>entry.dayTripId===journey.id);
+  const recorded=new Map();
+  for(const entry of memories)if(entry.dayTripMarkId&&!recorded.has(entry.dayTripMarkId))recorded.set(entry.dayTripMarkId,entry);
+  const memoryLink=entry=>link('#memories?'+new URLSearchParams({entry:entry.id}),entry.place||'絵日記をひらく','arrow','text-link');
+  return page(running?'今日の旅':'旅を振り返る','',`${scenery(running?(last?.pose??'walk'):'sit',journey.id)}
+    <section class="journey-sheet"><header class="journey-context"><h2>${byId.get(journey.pref)??'旅人とのお出かけ'}</h2>
+    <span>${e(localDate.format(journey.startedAt))} · ${localTime.format(journey.startedAt)}に開始</span></header>
+    <p>${running?(last?.line??'旅人は支度をして出発を待っています。'):'覚えておきたい節目から、絵日記に残せます。'}</p>
+    ${running?`<form id="day-trip-mark" class="flow" data-journey-id="${e(journey.id)}">
+      <label>短いメモ <small>任意</small><input name="mark-note" placeholder="あとで思い出したいこと" maxlength="120"></label>
+      <div class="journey-actions" aria-label="旅の節目">
+      ${Object.entries(steps).map(([key,step])=>`<button type="submit" name="step" value="${key}" class="button button-outline">${step.label}</button>`).join('')}</div>
+    </form>`:''}
+    ${journey.steps.length?`<ol class="journey-steps">${journey.steps.map(mark=>`<li><time datetime="${new Date(mark.at).toISOString()}">${localTime.format(mark.at)}</time>
+      <div><strong>${steps[mark.kind].label}</strong>${mark.note?`<p>${e(mark.note)}</p>`:''}${recorded.has(mark.id)?memoryLink(recorded.get(mark.id)):link(journalUrl(journey.id,mark.id),'この節目を絵日記へ',steps[mark.kind].icon,'text-link')}</div></li>`).join('')}</ol>`:''}
+    <div class="actions journey-links">${link(journalUrl(journey.id),'旅の体験を絵日記にする','edit','text-link')}
+      ${journey.pref?link('#atlas?'+new URLSearchParams({pref:journey.pref}),'地域の地図','pin','text-link'):''}${originLink(journey.origin)}</div>
+    ${memories.some(entry=>!entry.dayTripMarkId)?`<ul class="exchange-memories">${memories.filter(entry=>!entry.dayTripMarkId).map(entry=>`<li>${memoryLink(entry)}</li>`).join('')}</ul>`:''}
+    ${running?`<button type="button" class="text-link" data-world="finish-day-trip" data-id="${e(journey.id)}">今日の旅を閉じる</button>`:link(active?dayTripUrl(active.id):dayTripStart(),active?'出かけている旅へ戻る':'新しい旅へ','route','text-link')}</section>
+    ${previousTrips(game)}${link('#activity','旅を記録へ戻る','back','text-link')}`,{narrow:true});
+}

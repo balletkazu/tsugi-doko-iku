@@ -1,0 +1,80 @@
+import assert from 'node:assert/strict';
+import {createServer} from 'node:http';
+import {readFile} from 'node:fs/promises';
+import {extname} from 'node:path';
+import {atlasDiscoveries,findDiscoveries} from '../public/atlas-data.js';
+import {prefectures} from '../public/world-data.js';
+
+const {chromium}=await import(process.env.PLAYWRIGHT_MODULE??'playwright');
+const dist=new URL('../dist/',import.meta.url);
+const contentTypes={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.webp':'image/webp','.png':'image/png'};
+const server=createServer(async (request,response)=>{
+  const name=new URL(request.url,'http://localhost').pathname.slice(1)||'index.html';
+  try{
+    const file=new URL(name,dist);
+    const body=await readFile(file);
+    response.writeHead(200,{'Content-Type':contentTypes[extname(name)]??'application/octet-stream'});
+    response.end(body);
+  }catch{response.writeHead(404);response.end();}
+});
+await new Promise(resolve=>server.listen(0,'127.0.0.2',resolve));
+const origin=`http://127.0.0.2:${server.address().port}/`;
+let browser;
+try{
+  assert.equal(prefectures.length,47);
+  assert.ok(prefectures.every(pref=>findDiscoveries([pref.id]).length>0));
+  assert.equal(new Set(atlasDiscoveries.map(({id})=>id)).size,atlasDiscoveries.length);
+  assert.ok(atlasDiscoveries.every(place=>place.source?.startsWith('https://')&&place.coords.every(pair=>pair.every(Number.isFinite))));
+  browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH??undefined});
+  const mobile=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:3});
+  const page=await mobile.newPage(),errors=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  const tile=await readFile(new URL('../public/assets/icon-192.png',import.meta.url));
+  await page.route('https://cyberjapandata.gsi.go.jp/**',route=>route.fulfill({body:tile,contentType:'image/png'}));
+  const capture=async name=>{
+    if(process.env.ARTIFACT_DIR)await page.screenshot({path:`${process.env.ARTIFACT_DIR}/${name}.png`,scale:'css',animations:'disabled'});
+  };
+  await page.goto(origin+'#atlas');
+  await page.getByRole('heading',{name:'日本地図',exact:true}).waitFor();
+  assert.equal(await page.locator('#pref-choice option').count(),47);
+  assert.equal(await page.getByRole('navigation',{name:'地方を選ぶ'}).getByRole('link').count(),9);
+  await capture('atlas-national');
+  await page.getByRole('navigation',{name:'地方を選ぶ'}).getByText('近畿',{exact:true}).tap();
+  await page.getByRole('navigation',{name:'近畿の都道府県'}).waitFor();
+  await capture('atlas-kinki');
+  await page.getByRole('navigation',{name:'近畿の都道府県'}).getByText('奈良県',{exact:true}).focus();
+  await page.keyboard.press('Enter');
+  await page.getByRole('heading',{name:'奈良県',exact:true}).waitFor();
+  await page.getByRole('button',{name:'見どころ検索'}).tap();
+  assert.equal(await page.evaluate(()=>document.activeElement.id),'atlas-discover-heading');
+  await page.getByRole('navigation',{name:'見どころの分野'}).getByRole('link',{name:'文化・遺産'}).tap();
+  const question=page.getByRole('searchbox',{name:'場所の名前'});
+  await question.fill('法隆寺');
+  await page.locator('#atlas-search').getByRole('button',{name:'探す'}).tap();
+  const result=page.locator('.atlas-spotlist li');
+  await result.getByText('法隆寺地域の仏教建造物').waitFor();
+  assert.equal(await result.count(),1);
+  await result.getByRole('link',{name:'地図で見る'}).tap();
+  const selected=page.getByRole('complementary',{name:'選んだ見どころ'});
+  await selected.getByText('法隆寺地域の仏教建造物').waitFor();
+  await selected.scrollIntoViewIfNeeded();
+  await capture('atlas-horyuji');
+  await page.getByRole('link',{name:'実用地図',exact:true}).tap();
+  await page.locator('.tile-widget canvas').waitFor();
+  assert.match(page.url(),/spot=world-heritage%3Awh-660/u);
+  await selected.getByRole('link',{name:'場所の詳細'}).tap();
+  await page.getByRole('heading',{name:'法隆寺地域の仏教建造物',exact:true}).waitFor();
+  await page.getByRole('link',{name:'一覧・指定範囲の出典（別のタブ）'}).waitFor();
+  await page.goto(origin+'#atlas?pref=JP-25&region=1');
+  await page.getByRole('heading',{name:'琵琶湖と近江の暮らし'}).waitFor();
+  await capture('atlas-biwa');
+  for(const width of [320,390,768,1280]){
+    await page.setViewportSize({width,height:844});
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'overflow at '+width);
+  }
+  assert.deepEqual(errors,[]);
+  console.log(`PASS 47 prefectures, 8 districts, ${atlasDiscoveries.length} sourced places, keyboard district selection, discovery search, representative point, practical map and original stamp source.`);
+}finally{
+  await browser?.close();
+  await new Promise(resolve=>server.close(resolve));
+}

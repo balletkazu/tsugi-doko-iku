@@ -332,7 +332,7 @@ test('avatar palettes and customization keep truthful stable counts',async()=>{
   const {avatarFrom,parts}=await import('../public/world-data.js');
   const {hairPalette,skinPalette}=await import('../public/avatar-palette.js');
   const {facings}=await import('../public/traveler-art.js');
-  assert.equal(parts.hair.length-1,24);assert.equal(parts.outfit.length-1,18);
+  assert.equal(parts.hair.length-1,24);assert.equal(parts.outfit.length-1,30);
   assert.equal(new Set(hairPalette.map(([,color])=>color)).size,50);
   assert.equal(skinPalette.length,20);assert.equal(facings.length,8);
   const a=avatarFrom({design:2,hairTint:'#63848e',tune:{eyes:{size:99,gap:-77},mouth:{x:5}}});
@@ -341,7 +341,8 @@ test('avatar palettes and customization keep truthful stable counts',async()=>{
 });
 test('regional keepsakes match precise user-entered activities rather than an adjacent prefecture',async()=>{
   const {activityEvents,regionalItems,keepsakesFor}=await import('../public/regional-data.js');
-  assert.equal(Object.keys(regionalItems).length,37);
+  const {editionItems}=await import('../public/regional-editions.js');
+  assert.equal(Object.keys(regionalItems).length,21+Object.keys(editionItems).length);
   assert.ok(Object.values(regionalItems).every(item=>item.source.startsWith('https://')));
   assert.equal(Object.keys(activityEvents).length,10);
   assert.deepEqual(keepsakesFor({pref:'JP-16',place:'氷見 市',activity:'meal'}),['himi-buri']);
@@ -396,6 +397,29 @@ test('wardrobe keys round-trip without changing the old numeric choices',async()
   assert.equal(searchStyles('outfit','木綿','home')[0].id,'cotton-roomwear');
   assert.equal(searchStyles('outfit','木綿','coast').length,0);
   for(const items of Object.values(styles))assert.equal(items.length,new Set(items.map(x=>x.id)).size);
+});
+
+test('the travel outfits round-trip with five painted views and unchanged saved identifiers',async()=>{
+  const {travelOutfitGuides}=await import('../public/travel-outfit-guides.js');
+  const {styles,searchStyles}=await import('../public/style-catalog.js');
+  const {avatarFrom,saveAppearance}=await import('../public/world-data.js');
+  const {approvedTurns,turnSequence}=await import('../public/avatar-frame.js');
+  const {clothPalette}=await import('../public/avatar-palette.js');
+  assert.deepEqual(styles.outfit.slice(16,18).map(x=>x.id),['workshop-vest','rust-haori']);
+  assert.equal(searchStyles('outfit','山道','rain').at(0).id,'ridge-rain-shell');
+  assert.ok(searchStyles('outfit','','rain').some(coat=>coat.id==='rain-poncho'));
+  assert.equal(clothPalette.length,9);
+  const coats=styles.outfit.filter(coat=>coat.reference);
+  assert.equal(coats.length,12);
+  for(const coat of coats){
+    const index=styles.outfit.indexOf(coat);
+    const look=saveAppearance({design:2,hair:8,outfit:index,clothColor:8});
+    assert.equal(look.styleIds.outfit,coat.id);
+    assert.deepEqual(approvedTurns(avatarFrom({...look,outfit:0})),turnSequence);
+    const sizes=travelOutfitGuides[coat.sheet].slice(coat.cell,coat.cell+5);
+    assert.equal(sizes.length,5);
+    assert.ok(sizes.every(([w,h])=>w>120&&h>190&&w<=252&&h<=252));
+  }
 });
 
 test('the brim clears the eyes in every view and the walking cycle keeps one foot down',async()=>{
@@ -455,7 +479,7 @@ test('larger content catalogs keep old numbers and distinguish actual records fr
   assert.deepEqual(keepsakesFor({...entry,source:'virtual'}),[]);
   assert.equal(searchCollection('regional','越前','craft')[0].id,'echizen-paper');
   assert.equal(searchCollection('regional','越前','food').length,0);
-  assert.equal(milestones.length,21);
+  assert.equal(milestones.length,27);
   assert.ok(medalEarned(medalById('first-material'),{},{},{entries:[{...entry,finds:['toyama-glass']}]}));
   assert.equal(medalEarned(medalById('first-material'),{},{},{entries:[{...entry,source:'companion',finds:['toyama-glass']}]}),false);
 });
@@ -518,16 +542,16 @@ test('the date of a confirmed memory and its booklet link remain distinct from p
 
 test('regional release attaches bounded art, sources, municipality and eligible real records',async()=>{
   const {readFile}=await import('node:fs/promises');
-  const {editionItems,regionalTowns,editionTownsFor}=await import('../public/regional-editions.js');
+  const {editionItems,regionalTowns,editionTownsFor,regionalBatches}=await import('../public/regional-editions.js');
   const {editionArt,wardrobeGuides}=await import('../public/wardrobe-guides.js');
   const {collectionItem}=await import('../public/item-catalog.js');
   const {keepsakesFor,regionalTopics}=await import('../public/regional-data.js');
   const {activities,avatarFrom,saveAppearance}=await import('../public/world-data.js');
   const {regionBounds}=await import('../public/world-map.js');
   const {approvedTurns}=await import('../public/avatar-frame.js');
-  assert.equal(Object.keys(editionItems).length,16);
-  assert.equal(Object.keys(regionalTowns).length,12);
-  assert.deepEqual(Object.values(editionItems).map(item=>item.art),Array.from({length:16},(_,i)=>i));
+  assert.equal(Object.keys(regionalBatches[0].items).length,16);
+  assert.equal(Object.keys(regionalBatches[0].towns).length,12);
+  assert.deepEqual(Object.values(regionalBatches[0].items).map(item=>item.art),Array.from({length:16},(_,i)=>i));
   for(const [id,item] of Object.entries(editionItems)){
     assert.equal(item.pref,regionalTowns[item.cityId].pref);
     assert.ok(regionalTopics[item.topic]&&item.source.startsWith('https://')&&item.sourceName&&item.verified);

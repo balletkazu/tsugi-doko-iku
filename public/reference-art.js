@@ -1,28 +1,32 @@
 import {referenceGuides} from './reference-guides.js';
 import {wardrobeGuides} from './wardrobe-guides.js';
+import {travelOutfitGuides} from './travel-outfit-guides.js';
 import {bodyFrame,equipmentSlots,referenceOutfit,sockets} from './avatar-frame.js';
 import {hairPalette,skinPalette,clothPalette} from './avatar-palette.js';
 import {channelsOf,lightness,toneValue,skinInk} from './material-color.js';
 
 const CELL=256;
 const fileNames=['heads','heads-material','heads-features','clothes','clothes-material','gear','hats'];
+const outfitGuides={'wardrobe-rig':wardrobeGuides,...travelOutfitGuides};
 const atlas=new Map(),loads=new Map();
 function load(name){
   if(loads.has(name))return loads.get(name);
-  const art=new Image(),external=name.startsWith('wardrobe-rig');
+  const art=new Image(),external=Object.hasOwn(outfitGuides,name.replace(/-material$/,''));
   art.src='./assets/'+(external?'catalog':'rig')+'/'+name+'.webp';
   atlas.set(name,art);
   const decoded=art.decode().catch(()=>{});
   loads.set(name,decoded);
   return decoded;
 }
-const optionFiles=['wardrobe-rig','wardrobe-rig-material'];
+function optionalFiles(outfit){
+  const sheet=referenceOutfit.get(outfit)?.sheet;
+  return Object.hasOwn(outfitGuides,sheet)?[sheet,sheet+'-material']:[];
+}
 export function referenceAssets(outfit){
-  const optional=referenceOutfit.get(outfit)?.sheet==='wardrobe-rig'?optionFiles:[];
-  return Promise.all([...fileNames,...optional].map(load));
+  return Promise.all([...fileNames,...optionalFiles(outfit)].map(load));
 }
 export const referenceReady=()=>fileNames.every(name=>atlas.get(name)?.naturalWidth);
-export const referenceOptionReady=outfit=>referenceOutfit.get(outfit)?.sheet!=='wardrobe-rig'||optionFiles.every(name=>atlas.get(name)?.naturalWidth);
+export const referenceOptionReady=outfit=>optionalFiles(outfit).every(name=>atlas.get(name)?.naturalWidth);
 if(typeof window!=='undefined')window.addEventListener('online',()=>{
   for(const [name,art] of atlas)if(!art.naturalWidth){atlas.delete(name);loads.delete(name);}
 });
@@ -32,7 +36,7 @@ function surface(w,h){
   return canvas;
 }
 function sample(name,i){
-  const [w,h]=name==='wardrobe-rig'?wardrobeGuides[i]:referenceGuides[name][i][0];
+  const [w,h]=outfitGuides[name]?.[i]??referenceGuides[name][i][0];
   return {sx:i%5*CELL,sy:Math.floor(i/5)*CELL,w,h};
 }
 function draw(ctx,name,i,x,y,w,h){
@@ -154,12 +158,14 @@ export function referenceBody(ctx,a,turn,{steps,drawShoes,layer,walking}){
   rounded(ctx,nx,ny+.8,4.4,7,warm,shade);
   const outfit=referenceOutfit.get(a.outfit),cell=outfit.row*5+view;
   const box=sample(outfit.sheet,cell);
-  const h=35,w=h*box.w/box.h;
+  const h=outfit.height??35,hem=outfit.hem??-24,w=h*box.w/box.h;
   // Cuffs cover the independent hands and share the outer garment's fit.
   const cuffs=[[.11,.89],[.14,.89],[.47],[.13,.86],[.13,.88]][view];
-  const sleeve=outfit.sheet==='wardrobe-rig'?.79:.83;
-  cuffs.forEach((at,i)=>rounded(ctx,(at-.5)*w,ny+h*(view===1&&i===1?sleeve-.11:sleeve),2.5,3.75,warm,shade));
-  cloth(ctx,cell,0,-24,h,a,outfit.sheet);
+  const sleeve=outfit.sleeve===undefined?(outfit.sheet==='wardrobe-rig'?.79:.83):outfit.sleeve;
+  const cuffTop=outfit.height===undefined?ny:hem-h;
+  if(sleeve!==null)cuffs.forEach((at,i)=>rounded(ctx,(at-.5)*w,
+    cuffTop+h*(view===1&&i===1?sleeve-.11:sleeve),2.5,3.75,warm,shade));
+  cloth(ctx,cell,0,hem,h,a,outfit.sheet);
   if(a.layer&&front)layer(w,ny);
   return {neck:ny,w,pageTurn:0};
 }

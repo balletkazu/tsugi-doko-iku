@@ -1,11 +1,11 @@
 import {furniture as artBounds,souvenir as relicBounds,regionalObjects} from './sprite-guides.js';
 import {materialGuides} from './material-guides.js';
-import {editionArt} from './wardrobe-guides.js';
+import {collectionSheets} from './collection-art.js';
 import {escapeHtml as e} from './core.js';
 import {travelerAssets} from './traveler-art.js';
 import {relicIcons} from './item-catalog.js';
 import {character,ornament} from './world-art.js';
-import {homeAreas,coverings,coveringsFor,homeProjection,furniture,homeStock,readHome,canPlace,footprint,homePath,around} from './home-layout.js';
+import {homeAreas,coverings,coveringsFor,homeProjection,furniture,furnitureForArea,homeStock,readHome,canPlace,footprint,homePath,around} from './home-layout.js';
 
 import {homeLine,homeTime} from './companion-life.js';
 
@@ -77,7 +77,7 @@ export function mountHomestead(root,{game,avatar,reduced,commit,notify,focusItem
       if(!collectionArt.has(model.sheet)){
         collectionArt.set(model.sheet,image('./assets/catalog/'+model.sheet+'.webp',()=>{if(!disposed){request();refreshTools();}}));
       }
-      return {source:collectionArt.get(model.sheet),boxes:editionArt[model.sheet]??materialGuides[model.sheet]};
+      return {source:collectionArt.get(model.sheet),boxes:collectionSheets[model.sheet]??materialGuides[model.sheet]};
     }
     return {source:sheet,boxes:artBounds};
   }
@@ -223,7 +223,7 @@ export function mountHomestead(root,{game,avatar,reduced,commit,notify,focusItem
     }
     const scroll=tools.querySelector('.furniture-strip')?.scrollLeft??0;
     const used=allUsed(), chosen=objects().find(x=>x.id===selected);
-    const stock=homeStock(game).filter(kind=>!used.has(kind)&&(!furniture(kind).outside||spec.outside));
+    const stock=homeStock(game).filter(kind=>!used.has(kind)&&furnitureForArea(area,kind));
     tools.innerHTML=`<div class="furniture-strip">${stock.map(kind=>`<button type="button" data-furnish="${kind}" aria-pressed="${armed===kind}"><canvas width="64" height="64" aria-hidden="true"></canvas>${e(furniture(kind).name)}</button>`).join('')}</div>${chosen?`<div class="furniture-actions"><span>${e(furniture(chosen.kind).name)}</span>${option('rotate','↻ 回す')}${option('remove','片づける')}</div>`:''}`;
     tools.querySelector('.furniture-strip').scrollLeft=scroll;
     for(const button of tools.querySelectorAll('[data-furnish]')){
@@ -427,7 +427,7 @@ export function mountHomestead(root,{game,avatar,reduced,commit,notify,focusItem
     if(existing){
       selected=existing.id;
       tell(furniture(focusItem).name+'を選びました。');
-    }else if(!allUsed().has(focusItem)&&(!furniture(focusItem).outside||spec.outside)){
+    }else if(!allUsed().has(focusItem)&&furnitureForArea(area,focusItem)){
       armed=focusItem;
       tell(furniture(focusItem).name+'を置く場所をタップ。');
     }

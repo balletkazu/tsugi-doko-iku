@@ -1,0 +1,60 @@
+.exchange-card {
+  color: #324b3e;
+  background: #fffbed;
+  border: 1px solid #d9d2ae;
+  border-radius: 12px;
+  padding: clamp(16px, 5vw, 28px);
+  margin: 0 0 16px;
+}
+.exchange-card h2 { margin: 0 0 .55rem; }
+.exchange-card p { max-width: 38rem; margin: .6rem 0 1rem; }
+.exchange-card .flow { margin: 0; }
+.exchange-card .flow > button { justify-self: start; }
+.exchange-card :is(input, select) { width: 100%; min-width: 0; }
+.exchange-details {
+  display: grid;
+  gap: 1px;
+  padding: .65rem 0 .75rem;
+  border-top: 1px dashed #b8bb94;
+  border-bottom: 1px dashed #b8bb94;
+}
+.exchange-details strong { font-size: 1.5rem; line-height: 1.25; }
+.exchange-details small { color: #536351; }
+.exchange-share {
+  display: grid;
+  justify-items: start;
+  gap: .5rem;
+  margin: .85rem 0;
+}
+.exchange-share label { width: 100%; }
+.exchange-share input { background: #fffef5; font-size: .8rem; }
+.exchange-share .exchange-status { margin: 0; font-weight: 600; }
+.exchange-status:empty { display: none; }
+.exchange-travel {
+  display: grid;
+  grid-template-columns: 61px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0;
+}
+.exchange-travel canvas { width: 61px; height: 61px; }
+.exchange-travel p { margin: 0; font-size: .89rem; }
+.exchange-card .text-link { min-height: 44px; }
+.exchange-tickets,
+.exchange-memories { list-style: none; margin: 0 0 .5rem; padding: 0; }
+.exchange-tickets a {
+  display: block;
+  color: inherit;
+  padding: .65rem;
+  border-radius: 8px;
+  border: 1px solid #e0d9bf;
+  text-decoration: none;
+}
+.exchange-tickets a:is(:hover, :focus-visible) { background: #f2f0dd; }
+.exchange-tickets li + li { margin-top: .5rem; }
+.exchange-tickets .exchange-details { margin-top: .25rem; padding-bottom: 0; border-bottom: 0; }
+.exchange-tickets .exchange-details strong { font-size: 1.12rem; }
+.exchange-card .actions { align-items: center; }
+@media (max-width: 410px) {
+  .exchange-card .field-grid { grid-template-columns: minmax(0, 1fr); }
+}

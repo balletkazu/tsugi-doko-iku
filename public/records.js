@@ -5,6 +5,7 @@ import { external, icon, link, page } from './ui.js';
 import {memoriesForTrip,memoryUrl,savedSearchUrl,tripActivityUrl,tripUrl} from './toyama-trip.js';
 import {journeyLines,savedJourneyMarkup} from './saved-journey.js';
 import {dateInJapan} from './travel-life.js';
+import {dayTripStart} from './day-trip.js';
 import {activities} from './world-data.js';
 
 export const recordGroup = type => type === 'trip' ? 'trips' : 'journals';
@@ -57,6 +58,7 @@ function itemScreen(type, entry, memories) {
     ${trip?tripMemories(entry,memories):''}
     ${entry.place&&!journey?`<div class="no-print">${external(mapsSearch(entry.place),'地図で見る')}</div>`:''}
     <div class="actions no-print">
+      ${trip?link(dayTripStart({trip:entry.id}),'旅人と出かける','route','text-link'):''}
       ${link((trip?tripUrl(entry.id):'#journal/'+encodeURIComponent(entry.id))+'/edit','編集する','edit','button button-outline')}
       ${journey?link(savedSearchUrl(entry.id),'この条件で検索し直す','route','text-link'):''}
       ${trip?'<button class="button button-outline" type="button" data-action="print">印刷・PDFにする</button><button class="button button-outline" type="button" data-action="share">テキストで共有</button>':''}

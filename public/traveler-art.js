@@ -18,7 +18,7 @@ const images=new Map();
 const painted=new Map();
 const normalized=new WeakMap();
 const maskCells=new Map();
-let assets;
+let assets,artEpoch=0;
 const last=(a,b,t)=>a+(b-a)*t;
 
 
@@ -50,6 +50,7 @@ export function travelerAssets(input){
 if(typeof window!=='undefined')window.addEventListener('online',()=>{
   for(const [name,{image}] of images)if(!image.naturalWidth)images.delete(name);
   assets=null;
+  artEpoch++;
 });
 function surface(w=cell,h=cell){
   const target=document.createElement('canvas');
@@ -523,11 +524,16 @@ export function character(canvas,input,pose='look',frame=0){
   canvas._spriteInput=[a,pose,frame];
   const missing=[...core,...additions(a)].filter(name=>!available(name));
   if((referenceHair.has(a.hair)||referenceOutfit.has(a.outfit))&&!referenceReady())missing.push('reference-rig');
-  if(!referenceOptionReady(a.outfit))missing.push('wardrobe-rig');
-  const pending=missing.join('|');
+  if(!referenceOptionReady(a.outfit))missing.push(referenceOutfit.get(a.outfit).sheet);
+  const pending=missing.length?artEpoch+':'+missing.join('|'):'';
   if(pending&&canvas._waitingForArt!==pending){
     canvas._waitingForArt=pending;
-    travelerAssets(a).then(()=>{if(canvas._spriteInput)drawCharacter(canvas,...canvas._spriteInput);});
+    travelerAssets(a).then(()=>{
+      const ready=[...core,...additions(a)].every(available)&&referenceOptionReady(a.outfit)&&
+        (!(referenceHair.has(a.hair)||referenceOutfit.has(a.outfit))||referenceReady());
+      if(ready&&canvas._waitingForArt===pending)canvas._waitingForArt='';
+      if(canvas._spriteInput)drawCharacter(canvas,...canvas._spriteInput);
+    });
   }else if(!pending)canvas._waitingForArt='';
   drawCharacter(canvas,a,pose,frame);
 }

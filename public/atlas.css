@@ -1,0 +1,120 @@
+.atlas-page {
+  --atlas-ink: #244942;
+  --atlas-rule: #d7d8c8;
+  --atlas-paper: #fffcf1;
+}
+.atlas-page .atlas-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: .25rem .8rem;
+  margin-bottom: .55rem;
+}
+.atlas-title h1 { color: var(--atlas-ink); }
+.atlas-title p { margin: 0; color: #4d645a; font-size: .77rem; }
+.atlas-areas, .atlas-kinds, .atlas-pref-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .25rem;
+  margin-bottom: .7rem;
+}
+.atlas-areas a, .atlas-kinds a {
+  min-height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: .28rem .6rem;
+  border: 1px solid transparent;
+  border-radius: .5rem;
+  font-size: .8rem;
+  font-weight: 700;
+  text-decoration: none;
+  color: var(--atlas-ink);
+  background: #f0efe0;
+}
+.atlas-areas [aria-current=page], .atlas-kinds [aria-current=page] {
+  border-color: #8ba698;
+  background: #dfebdc;
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+.atlas-page .travel-tabs>a {
+  flex: 1 1 0;
+  min-width: 0;
+  padding-inline: 0;
+  text-align: center;
+  white-space: nowrap;
+}
+.atlas-page .atlas-card {
+  border-color: var(--atlas-rule);
+  box-shadow: 0 6px 17px #2f5e4411;
+}
+.atlas-search-jump {
+  margin-inline-start: auto;
+  padding-inline: .55rem;
+  border: 0;
+  background: transparent;
+  color: var(--atlas-ink);
+  font-size: .82rem;
+}
+.atlas-page .atlas-card #japan-map {
+  max-height: none;
+  height: auto;
+  width: 100%;
+  cursor: crosshair;
+}
+.atlas-page .atlas-card .atlas-foot { border-top: 1px solid var(--atlas-rule); }
+.atlas-pref-links { margin-top: .7rem; }
+.atlas-pref-links a { min-height: 42px; padding-inline: .65rem; background: #f0efe0; }
+.atlas-editions-menu {
+  padding: .45rem .6rem;
+  margin: .65rem 0;
+  border: 1px solid var(--atlas-rule);
+  border-radius: .55rem;
+  background: var(--atlas-paper);
+}
+.atlas-editions-menu summary { cursor: pointer; padding-block: .3rem; font-weight: 700; }
+.atlas-editions-menu nav { margin: .35rem 0 0; }
+.atlas-discover {
+  margin-top: 1.2rem;
+  border: 1px solid var(--atlas-rule);
+  background: var(--atlas-paper);
+  border-radius: 14px;
+  padding: clamp(.8rem,3vw,1.2rem);
+}
+.atlas-discover header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: .25rem .7rem; }
+.atlas-discover h2 { margin: 0 0 .55rem; }
+.atlas-discover header span, .atlas-spot small, .atlas-spotlist small { color: #4e665d; font-size: .77rem; }
+.atlas-search { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: end; gap: .55rem; }
+.atlas-search input { width: 100%; min-width: 0; }
+.atlas-search label { min-width: 0; }
+.atlas-search button { min-height: 42px; }
+.atlas-spot {
+  margin-top: .8rem;
+  padding: .75rem .8rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .2rem .65rem;
+  background: #e5eedf;
+  border: 1px solid #cad9c8;
+  border-radius: .55rem;
+  align-items: center;
+}
+.atlas-spot div { flex-grow: 1; }
+.atlas-spot small, .atlas-spot strong { display: block; }
+.atlas-spot p { margin: .2rem 0 0; }
+.atlas-spotlist { margin: .55rem 0 0; padding: 0; list-style: none; }
+.atlas-spotlist li { display: flex; align-items: center; justify-content: space-between; gap: .6rem; padding-block: .35rem; border-bottom: 1px solid #e7e4d4; }
+.atlas-spotlist li div { display: grid; gap: .08rem; }
+.atlas-spotlist li div a { color: #214c42; font-weight: 700; }
+.atlas-spotlist li span { color: #52675c; font-size: .77rem; }
+.atlas-spotlist .world-text { flex-shrink: 0; min-height: 42px; font-size: .84rem; }
+.atlas-page a:focus-visible { outline: 2px solid #7e5141; outline-offset: 2px; }
+.atlas-page .map-credit { margin-bottom: .6rem; line-height: 1.55; }
+@media (max-width: 380px) {
+  .atlas-areas a, .atlas-kinds a { padding-inline: .44rem; font-size: .75rem; }
+  .atlas-page .travel-tabs>a { font-size: .71rem; }
+  .atlas-page .map-tabs a, .atlas-search-jump { padding-inline: .47rem; }
+}

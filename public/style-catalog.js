@@ -1,5 +1,9 @@
-export const styleGroups = {outdoor:'野山', town:'街歩き', japanese:'和装', coast:'海辺', home:'部屋着', winter:'冬', formal:'フォーマル', short:'短髪', medium:'ミディアム', long:'ロング・結び髪', curls:'くせ毛'};
+export const styleGroups = {outdoor:'野山', town:'街歩き', japanese:'和装', coast:'海辺', home:'部屋着', winter:'冬', formal:'フォーマル', work:'仕事着', rain:'雨支度', short:'短髪', medium:'ミディアム', long:'ロング・結び髪', curls:'くせ毛'};
 const outfit = (id,name,groups,cell,sheet='garments') => ({id,name,groups,cell,sheet});
+const travelTop=(id,name,groups,sheet,row,height,hem,sleeve)=>{
+  const coat=outfit(id,name,groups,row*5,sheet);
+  return {...coat,reference:{sheet,row,height,hem,sleeve}};
+};
 const rows = {
   hair:[
     ...[
@@ -15,10 +19,10 @@ const rows = {
   ],
   outfit:[
     outfit('field-jacket','旅の上着',['outdoor'],0),
-    outfit('ochre-overcoat','山吹の作業着',['outdoor','town'],1),
-    outfit('rain-poncho','雨のポンチョ',['outdoor'],4),
+    outfit('ochre-overcoat','山吹の作業着',['outdoor','town','work'],1),
+    outfit('rain-poncho','雨のポンチョ',['outdoor','rain'],4),
     outfit('summer-dress','夏のワンピース',['town','coast'],7),
-    outfit('overalls','オーバーオール',['outdoor'],5),
+    outfit('overalls','オーバーオール',['outdoor','work'],5),
     outfit('indigo-travel-robe','藍の旅着',['japanese'],2),
     outfit('knit-sweater','ニットのセーター',['home','winter'],3),
     outfit('winter-duffle','冬のダッフル',['winter'],6),
@@ -28,10 +32,22 @@ const rows = {
     outfit('cotton-roomwear','木綿の部屋着',['home'],12,'wardrobe'),
     outfit('town-overshirt','街歩きのオーバーシャツ',['town'],0,'atelier-towns'),
     outfit('charcoal-tailoring','チャコールのジャケットスーツ',['formal','town'],4,'atelier-towns'),
-    outfit('quilted-workwear','キルトの仕事着',['winter','outdoor'],8,'atelier-towns'),
+    outfit('quilted-workwear','キルトの仕事着',['winter','outdoor','work'],8,'atelier-towns'),
     outfit('haori-hakama','藍の羽織と袴',['japanese','formal'],12,'atelier-towns'),
     outfit('workshop-vest','藍の工房ベスト',['town'],0,'wardrobe-rig'),
-    outfit('rust-haori','赤茶の短い羽織',['japanese','town'],5,'wardrobe-rig')
+    outfit('rust-haori','赤茶の短い羽織',['japanese','town'],5,'wardrobe-rig'),
+    travelTop('cotton-sailor','波止場のセーラー襟',['coast','town'],'wardrobe-harbor',0,36,-24,.89),
+    travelTop('folk-knit','幾何模様の編みセーター',['winter','home'],'wardrobe-harbor',1,34,-24,.91),
+    travelTop('apricot-wrap','木綿の合わせ着',['japanese','home'],'wardrobe-harbor',2,36,-23,.88),
+    travelTop('tool-pocket-coat','道具ポケットの作業着',['town','work'],'wardrobe-workshop',0,37,-22,.93),
+    travelTop('plum-cloak','フードつきの外套',['winter','town'],'wardrobe-workshop',1,39,-20,null),
+    travelTop('plaid-dungarees','格子の袖と胸当て',['outdoor','work'],'wardrobe-workshop',2,35,-24,.93),
+    travelTop('cable-cardigan','縄編みのカーディガン',['winter','home'],'wardrobe-mountain',0,35,-23,.92),
+    travelTop('layered-field-vest','襟つきシャツと野歩きベスト',['outdoor','work'],'wardrobe-mountain',1,34,-24,.91),
+    travelTop('wood-toggle-cape','木の留め具のケープ',['winter','outdoor'],'wardrobe-mountain',2,39,-20,null),
+    travelTop('quilted-hanten','格子の綿入れ半纏',['japanese','winter'],'wardrobe-weather',0,36,-23,.93),
+    travelTop('canvas-pocket-jacket','生成りのポケット上着',['town','work'],'wardrobe-weather',1,36,-24,.92),
+    travelTop('ridge-rain-shell','山道の雨支度',['outdoor','rain'],'wardrobe-weather',2,36,-23,.93)
   ],
   hat:[
     {id:'none',name:'なし'}, {id:'straw-trail',name:'山歩き帽'},

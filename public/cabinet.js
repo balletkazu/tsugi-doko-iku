@@ -1,12 +1,14 @@
 import {escapeHtml as e} from './core.js';
-import {relicIcons,collectionCategories,collectionItem,searchCollection} from './item-catalog.js';
+import {relicIcons,collectionCategories,collectionItem,searchCollection,countOwnedRegional} from './item-catalog.js';
 import {decorationUrl,homeStock} from './home-layout.js';
 import {regionalTopics} from './regional-data.js';
-import {activities} from './world-data.js';
+import {activities,prefectures} from './world-data.js';
 import {regionalRecordLink} from './region-guide.js';
-import {editionArt} from './wardrobe-guides.js';
+import {collectionSheetMarkup} from './collection-art.js';
 export function relicArt(item){
-  if(item.sheet==='local-crafts'||item.sheet==='home-crafts'||Object.hasOwn(editionArt,item.sheet))return `<span class="collection-tile ${item.sheet} collection-cell-${item.art}" aria-hidden="true"></span>`;
+  const packed=collectionSheetMarkup(item.sheet,item.art);
+  if(packed)return packed;
+  if(item.sheet==='local-crafts'||item.sheet==='home-crafts')return `<span class="collection-tile ${item.sheet} collection-cell-${item.art}" aria-hidden="true"></span>`;
   if(item.sheet==='regional-objects')return `<span class="regional-tile regional-${item.art}" aria-hidden="true"></span>`;
   return Number.isInteger(item.art)?`<span class="furniture-tile furniture-${item.art}" aria-hidden="true"></span>`:
     `<span class="relic-tile relic-${relicIcons[item.icon]}" aria-hidden="true"></span>`;
@@ -16,16 +18,17 @@ export function cabinetScreen(game,params){
   const filter=(params.get('q')??'').slice(0,50).trim();
   const category=Object.hasOwn(collectionCategories,params.get('kind'))?params.get('kind'):'regional';
   const topic=category==='regional'&&Object.hasOwn(regionalTopics,params.get('topic'))?params.get('topic'):'';
+  const pref=category==='regional'&&prefectures.some(area=>area.id===params.get('pref'))?params.get('pref'):'';
   const highlighted=collectionItem(params.get('item'));
-  const matching=highlighted?.category===category?[highlighted]:searchCollection(category,filter,topic);
-  const regional=searchCollection('regional');
+  const matching=highlighted?.category===category?[highlighted]:searchCollection(category,filter,topic,pref);
+  const regionalCount=searchCollection('regional').length;
   const pageSize=12,offset=Math.min(Math.max(0,Number.parseInt(params.get('p'),10)||0)*pageSize,Math.max(0,Math.ceil(matching.length/pageSize)-1)*pageSize);
-  const pages=(p,label)=>`<a class="world-text" href="#cabinet?${e(new URLSearchParams({kind:category,topic,q:filter,p}))}">${label}</a>`;
+  const pages=(p,label)=>`<a class="world-text" href="#cabinet?${e(new URLSearchParams({kind:category,topic,pref,q:filter,p}))}">${label}</a>`;
   const shelves=matching.slice(offset,offset+pageSize);
   const drafts=game.localProposals??[];
   return `<section class="world cabinet"><header class="dressing-header"><a href="#cottage" aria-label="自分の世界へ">‹</a><h1>旅の冒険図鑑</h1><a class="fortune-leave" href="#activity">旅を記録</a></header>
-    <div class="cabinet-banner"><img src="./assets/world/open-garden.webp" alt=""><div><small>土地の記憶を持ち帰る</small><h2>小さなおみやげ</h2><p>${regional.filter(item=>found.has(item.id)).length} / ${regional.length} 種</p></div></div>
-    <form id="cabinet-search" class="cabinet-search"><label>分類<select name="kind">${Object.entries(collectionCategories).map(([code,label])=>`<option value="${code}" ${category===code?'selected':''}>${label}</option>`).join('')}</select></label>${category==='regional'?`<label>分野<select name="topic"><option value="">すべて</option>${Object.entries(regionalTopics).map(([key,label])=>`<option value="${key}" ${topic===key?'selected':''}>${label}</option>`).join('')}</select></label>`:''}<label>図鑑で探す<input type="search" name="q" value="${e(filter)}" placeholder="土地の名前・おみやげ" maxlength="50"></label><button class="button button-outline">探す</button></form>
+    <div class="cabinet-banner"><img src="./assets/world/open-garden.webp" alt=""><div><small>土地の記憶を持ち帰る</small><h2>小さなおみやげ</h2><p>${countOwnedRegional(found)} / ${regionalCount} 種</p></div></div>
+    <form id="cabinet-search" class="cabinet-search"><label>分類<select name="kind">${Object.entries(collectionCategories).map(([code,label])=>`<option value="${code}" ${category===code?'selected':''}>${label}</option>`).join('')}</select></label>${category==='regional'?`<label>分野<select name="topic"><option value="">すべて</option>${Object.entries(regionalTopics).map(([key,label])=>`<option value="${key}" ${topic===key?'selected':''}>${label}</option>`).join('')}</select></label><label>都道府県<select name="pref"><option value="">全国</option>${prefectures.map(area=>`<option value="${area.id}" ${pref===area.id?'selected':''}>${e(area.name)}</option>`).join('')}</select></label>`:''}<label>図鑑で探す<input type="search" name="q" value="${e(filter)}" placeholder="土地の名前・おみやげ" maxlength="50"></label><button class="button button-outline">探す</button></form>
     <div class="cabinet-shelves">${shelves.map(item=>`<article ${found.has(item.id)?'data-owned':''}>
       ${item.category==='regional'?relicArt(item):Number.isInteger(item.placement.art)?relicArt(item.placement):''}
       <div><small>${e(item.place??collectionCategories[item.category])}${found.has(item.id)?' · 所蔵':''}</small><h3>${e(item.name)}</h3>

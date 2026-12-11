@@ -2,6 +2,9 @@ import assert from 'node:assert/strict';
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname } from 'node:path';
+import { verifyCompanionExchange } from './companion-exchange.browser.mjs';
+import { verifyDayTrip } from './day-trip.browser.mjs';
+import { verifyHomeExpansion } from './home-expansion.browser.mjs';
 // Optional mobile browser regression. Build dist/ before running this file.
 const { chromium } = await import(process.env.PLAYWRIGHT_MODULE || 'playwright');
 const project = new URL('../',import.meta.url);
@@ -248,7 +251,7 @@ try {
   assert.equal(await page.getByRole('button',{name:'しぐさ',exact:true}).count(),0);
   await page.getByRole('button',{name:'服',exact:true}).tap();
   await page.getByLabel('衣装の分類').selectOption('home');
-  await page.getByLabel('洋服を探す').fill('木綿');
+  await page.getByLabel('洋服を探す').fill('木綿の部屋着');
   await page.getByLabel('洋服を探す').press('Enter');
   assert.equal(await page.locator('[data-fitting-value]').count(),1);
   await page.getByRole('button',{name:'木綿の部屋着',exact:true}).tap();
@@ -578,7 +581,8 @@ try {
   await page.getByRole('button',{name:'自分の体験として記録'}).tap();
   await page.getByText('大島椿のピンが図鑑に届きました。').waitFor();
   await page.getByRole('link',{name:'図鑑をひらく'}).tap();
-  await page.getByText('2 / 37 種').waitFor();await shot('cabinet');
+  const keepsakeCount=Object.keys((await import('../public/regional-data.js')).regionalItems).length;
+  await page.getByText(`2 / ${keepsakeCount} 種`,{exact:true}).waitFor();await shot('cabinet');
   await page.getByLabel('図鑑で探す').fill('大島');
   await page.getByRole('button',{name:'探す',exact:true}).tap();
   await page.waitForFunction(()=>document.querySelectorAll('.cabinet-shelves article').length===1);
@@ -631,7 +635,10 @@ try {
   const proposalDownload=page.waitForEvent('download');await page.getByRole('button',{name:'書き出す'}).tap();
   assert.match((await proposalDownload).suggestedFilename(),/txt$/);
   await verifyToyamaLoop(browser,origin,tile,errors);
+  await verifyCompanionExchange(browser,origin,errors);
   await verifyRegions(browser,origin,tile,errors);
+  await verifyDayTrip(browser,origin,errors,process.env.ARTIFACT_DIR);
+  await verifyHomeExpansion(browser,origin,errors,process.env.ARTIFACT_DIR);
   const ctx2=await browser.newContext({viewport:{width:320,height:680},reducedMotion:'reduce'});const denied=await ctx2.newPage();await denied.addInitScript(()=>{Object.defineProperty(navigator,'geolocation',{value:{watchPosition(_ok,fail){setTimeout(fail,10);return 3;},clearWatch(){}}});});await denied.goto(origin+'#activity');await denied.getByText('現在地から候補を探す').click();await denied.getByText('位置情報を取得できません。手入力で記録できます。').waitFor();await ctx2.close();
   await visit('#avatar');
   const version=page.locator('meta[name="app-version"]'), name=page.getByLabel('旅人の名前');

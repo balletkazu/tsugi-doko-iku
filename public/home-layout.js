@@ -1,7 +1,8 @@
 import {inventory} from './world-data.js';
 import {collectionItem} from './item-catalog.js';
+import {homeWaveModels} from './home-wave2.js';
 
-const starters=['bed','shelf','tea','chair','plant','rug','bench','pond','greenhouse','stream','lamp','oak-desk','rocking-chair','potted-hydrangea','cedar-birdbath','indigo-stool','souvenir-cabinet','stitched-frame','reed-bench','lily-basin','cedar-lantern'];
+const starters=['bed','shelf','tea','chair','plant','rug','bench','pond','greenhouse','stream','lamp','oak-desk','rocking-chair','potted-hydrangea','cedar-birdbath','indigo-stool','souvenir-cabinet','stitched-frame','reed-bench','lily-basin','cedar-lantern',...Object.keys(homeWaveModels)];
 export const homeAreas={
   room:{name:'居間',width:9,height:7,arrival:[4,6],outside:false},
   garden:{name:'庭',width:12,height:9,arrival:[5,0],outside:true},
@@ -40,6 +41,11 @@ const available={
 };
 export const coveringsFor=area=>available[area];
 export const furniture=id=>collectionItem(id)?.placement??null;
+export function furnitureForArea(area,id){
+  const spec=homeAreas[area],model=furniture(id);
+  if(!spec||!model||model.inside&&spec.outside||model.outside&&!spec.outside)return null;
+  return model;
+}
 export const homeStock=game=>[...new Set([...starters,...inventory(game)])].filter(id=>furniture(id));
 export function readHome(game){
   if(game.homestead)return game.homestead;
@@ -64,8 +70,8 @@ export function footprint(item){
   return item.r%2?[h,w]:[w,h];
 }
 export function canPlace(area,placed,item){
-  const spec=homeAreas[area],model=furniture(item.kind);
-  if(!spec||!model||model.outside&&!spec.outside||![item.x,item.y,item.r].every(Number.isInteger)||item.r<0||item.r>3)return false;
+  const spec=homeAreas[area],model=furnitureForArea(area,item.kind);
+  if(!model||![item.x,item.y,item.r].every(Number.isInteger)||item.r<0||item.r>3)return false;
   const [w,h]=footprint(item);
   if(item.x<0||item.y<0||item.x+w>spec.width||item.y+h>spec.height)return false;
   if(!model.flat&&!model.wall&&covers(item,spec.arrival[0],spec.arrival[1]))return false;

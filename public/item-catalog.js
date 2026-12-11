@@ -1,4 +1,5 @@
 import {regionalItems,regionalTopic} from './regional-data.js';
+import {homeWaveModels} from './home-wave2.js';
 
 const commonItems = {plant:'窓辺の鉢植え',books:'積み重ねた本',leaf:'押し葉の標本',shell:'貝殻の標本',wheel:'車輪の置物',ticket:'乗車券の額',wing:'翼の模型',stone:'山石の標本',bowl:'旅の小鉢',lamp:'山小屋のランプ',cup:'陶器のカップ',frame:'小さな写真額',drop:'雨粒の風鈴',snow:'雪の結晶飾り',fern:'シダの鉢',teaset:'藍染めの茶器',lantern:'星あかりの灯籠',brooch:'朝露のブローチ',rug:'夕焼けの織物'};
 // Each footprint is measured in tiles. Furniture artwork is drawn above the occupied floor tiles.
@@ -21,8 +22,8 @@ const furnishings={
   'stitched-frame':{name:'藍の刺し子の壁飾り',sheet:'house-edition-01',art:2,w:1,h:1,scale:1.11,wall:true},
   'reed-bench':{name:'竹の庭いす',sheet:'house-edition-01',art:3,w:2,h:1,scale:1.24,outside:true,pose:'look',line:'庭の風を感じて、ひと休み。'},
   'lily-basin':{name:'小さな睡蓮の水鉢',sheet:'house-edition-01',art:4,w:1,h:1,scale:.92,outside:true},
-  'cedar-lantern':{name:'杉の庭灯り',sheet:'house-edition-01',art:5,w:1,h:1,scale:.9,outside:true}
-
+  'cedar-lantern':{name:'杉の庭灯り',sheet:'house-edition-01',art:5,w:1,h:1,scale:.9,outside:true},
+  ...homeWaveModels
 };
 
 export const relicIcons = {fish:0,tuna:1,snake:2,rabbit:3};
@@ -31,7 +32,7 @@ const garden = new Set(['plant','fern','bench','pond','greenhouse','stream','lan
 const objects = new Set([...Object.keys(furnishings), 'books','teaset','cup','frame']);
 const olderWearables = new Set(Object.keys(commonItems).filter(id=>id!=='plant'&&id!=='books'));
 const entries = Object.entries({...commonItems,...Object.fromEntries(Object.entries(furnishings).map(([id,model])=>[id,model.name]))})
-  .map(([id,name])=>[id,{id,name,category:garden.has(id)?'garden':objects.has(id)?'objects':'memory',
+  .map(([id,name])=>[id,{id,name,category:garden.has(id)||furnishings[id]?.outside?'garden':objects.has(id)?'objects':'memory',
     wear:olderWearables.has(id),placement:{name,w:1,h:1,wall:id==='frame'||id==='ticket',...furnishings[id]}}]);
 for(const [id,item] of Object.entries(regionalItems)){
   entries.push([id,{id,...item,topic:regionalTopic(id),category:'regional',wear:!!item.wear,
@@ -44,7 +45,28 @@ export const itemNames = Object.fromEntries(entries.map(([id,item])=>[id,item.na
 const normalize = text=>text.normalize('NFKC').toLocaleLowerCase('ja-JP').trim();
 const terms = new Map(entries.map(([id,item])=>[id,normalize([item.name,item.place,item.subject,...(item.aliases??[])].filter(Boolean).join(' '))]));
 const shelves = new Map(Object.keys(collectionCategories).map(category=>[category,entries.flatMap(([,item])=>item.category===category?[item]:[])]));
-export function searchCollection(category,query='',topic=''){
-  const keyword=normalize(query);
-  return (category?shelves.get(category)??[]:[...collection.values()]).filter(item=>(!topic||item.topic===topic)&&terms.get(item.id).includes(keyword));
+const allItems=[...collection.values()];
+const prefShelves=new Map(),topicShelves=new Map();
+function indexItem(index,key,item){
+  if(!index.has(key))index.set(key,[]);
+  index.get(key).push(item);
+}
+for(const item of shelves.get('regional')){
+  for(const pref of [item.pref].flat()){
+    indexItem(prefShelves,pref,item);
+    indexItem(prefShelves,pref+'/'+item.topic,item);
+  }
+  indexItem(topicShelves,item.topic,item);
+}
+export function searchCollection(category,query='',topic='',pref=''){
+  const keywords=normalize(query).split(/\s+/u).filter(Boolean);
+  const shelf=category==='regional'&&pref?prefShelves.get(topic?pref+'/'+topic:pref):
+    category==='regional'&&topic?topicShelves.get(topic):category?shelves.get(category):allItems;
+  if(!shelf)return [];
+  return keywords.length?shelf.filter(item=>keywords.every(word=>terms.get(item.id).includes(word))):shelf;
+}
+export function countOwnedRegional(ids){
+  let count=0;
+  for(const id of ids)if(collection.get(id)?.category==='regional')count++;
+  return count;
 }

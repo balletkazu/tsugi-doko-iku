@@ -16,6 +16,12 @@ const keepsakes=game=>[...new Set(realEntries(game).flatMap(entry=>entry.finds??
 const atelierCount=minimum=>(_profile,_records,game)=>keepsakes(game).filter(id=>regionalTopic(id)==='craft').length>=minimum;
 const localFind=(...ids)=>recorded(entry=>(entry.finds??[]).some(id=>ids.includes(id)));
 const ravine=nameMatches(/渓谷|峡谷/u);
+const placeRecorded=entry=>typeof entry.place==='string'&&!!entry.place.trim();
+const twoKindsOfMemory=(_profile,_records,game)=>{
+  const topics=new Set(keepsakes(game).map(regionalTopic));
+  return topics.has('craft')&&topics.has('nature');
+};
+const virtualOuting=(_profile,_records,game)=>(game.explored??[]).some(id=>/^JP-(?:0[1-9]|[1-3]\d|4[0-7])$/.test(id));
 
 export const milestones=[
   {id:'first-stamp',name:'旅のはじまり',theme:'記録',detail:'スタンプを1個押す',qualifies:profile=>realStampCount(profile)>=1},
@@ -37,6 +43,12 @@ export const milestones=[
   {id:'craft-hand',name:'手に伝わる工芸',theme:'文化',detail:'近江上布や越前漆器などの体験を記録する',qualifies:localFind('aisho-linen','sabae-lacquer','kanazawa-gold','nomi-kutani','koka-shigaraki')},
   {id:'water-texture',name:'水辺の手帖',theme:'自然',detail:'三方五湖か千里浜で見た水辺の景色を記録する',hidden:true,qualifies:localFind('wakasa-lakes','hakui-sand')},
   {id:'old-streets',name:'昔の暮らしに耳を澄ます人',theme:'文化',detail:'町家や一乗谷の歴史に触れた体験を記録する',hidden:true,qualifies:localFind('kanazawa-lattice','fukui-ichijodani')},
+  {id:'first-travel-memory',name:'手帖の最初の一頁',theme:'記録',detail:'自分の体験を絵日記に残す',qualifies:recorded(()=>true)},
+  {id:'wake-watcher',name:'船のあとに続く波',theme:'移動',detail:'船に乗った体験を記録する',qualifies:recorded(activity('boat'))},
+  {id:'local-table',name:'土地の味を覚えている',theme:'文化',detail:'土地の名前と一緒に、ご当地の食事を記録する',qualifies:recorded(entry=>entry.activity==='meal'&&placeRecorded(entry))},
+  {id:'weather-on-paper',name:'雨や雪の音を聴く人',theme:'自然',detail:'雨か雪の中を散歩した体験を記録する',hidden:true,qualifies:recorded(activity('rain','snow'))},
+  {id:'crafted-and-found',name:'手ざわりの違う二つのもの',theme:'文化',detail:'工芸の記念品と自然の記念品を、自分の旅からひとつずつ持ち帰る',hidden:true,qualifies:twoKindsOfMemory},
+  {id:'first-storybook-walk',name:'絵地図の小さな散歩',theme:'仮想の旅',detail:'絵地図から仮想の散策に出かける',qualifies:virtualOuting},
   {id:'local-storyteller',name:'ふるさとの語り部',theme:'貢献',detail:'編集部が地域の提案を採用した記念',hidden:true,qualifies:()=>false},
   {id:'companion-memory',name:'旅を分かち合う人',theme:'おとも',detail:'旅を終えたおともから届いた記念',hidden:true,qualifies:()=>false}
 ];

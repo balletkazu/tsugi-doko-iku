@@ -2,6 +2,7 @@ import {items} from './world-data.js';
 import {escapeHtml as e} from './core.js';
 import {page,link} from './ui.js';
 import {ornament,character} from './world-art.js';
+import {exchangeScreen} from './companion-exchange.js';
 
 export const shopItems=[
   {id:'fern',price:12,rarity:'通常',note:'木陰の緑を窓辺に。'},
@@ -94,16 +95,18 @@ export function companionFeed(game,query=''){
   const drafts=lifeTrips(game).drafts.filter(d=>!d.closed && (d.place+' '+d.note).includes(query.trim()));
   return `<section class="surface flow"><h2>この端末の募集</h2>
     ${drafts.length?drafts.map(d=>`<article class="life-invitation"><div><small>自分の下書き</small><h3>${e(d.date)}　${e(d.place)}</h3>${d.note?`<p class="prewrap">${e(d.note)}</p>`:''}</div></article>`).join(''):'<p>該当する下書きがありません。</p>'}
-    ${link('#companions','おとも旅で募集を書く','edit')}</section>`;
+    ${link('#companions','おとも旅をひらく','arrow')}</section>`;
 }
-export function companionScreen(game){
+export function companionScreen(game,params=new URLSearchParams()){
   const trips=lifeTrips(game),today=dateInJapan();
+  const exchange=exchangeScreen(game,params,today);
+  if(params.has('invite')||params.has('ticket'))return page('おとも旅','',exchange,{narrow:true});
   const active=trips.drafts.filter(x=>!x.closed);
   const draftList=active.map(draft=>`<article class="life-invitation"><div><small>この端末の下書き · ${{self:'自分だけ',friends:'友達向け',public:'一般公開向け'}[draft.audience]}</small><h3>${e(draft.date)}　${e(draft.place)}</h3>${draft.note?`<p class="prewrap">${e(draft.note)}</p>`:''}
     ${draft.date<=today?`<details><summary>街の住人を連れていく練習</summary><form class="flow" data-host-draft="${e(draft.id)}"><fieldset><legend>一緒に行く住人</legend><div class="life-guest-list">${residents.map(r=>`<label class="check-row"><input type="checkbox" name="guest" value="${r.id}">${r.name}</label>`).join('')}</div></fieldset><button class="button button-outline">試遊の旅を終えて絵はがきを受け取る</button></form></details>`:''}</div>
     <button type="button" class="world-text" data-world="close-draft" data-id="${e(draft.id)}">募集を取り下げる</button></article>`).join('');
   const cards=postcards(trips);
-  return page('おとも旅','',`<p class="notice">試遊の募集はこの端末の下書きです。おとも参加と絵はがきは街の架空の住人で試せます。</p>
+  return page('おとも旅','',`${exchange}<p class="notice">以下の募集と絵はがきは街の住人と試せます。募集の下書きはこの端末に残ります。</p>
     <section><h2>旅の募集を書く</h2><form id="companion-draft" class="surface flow">
       <div class="field-grid"><label>出発日<input type="date" name="date" required min="${today}" value="${today}"></label><label>おおまかな行き先<input name="place" required maxlength="60" placeholder="例：富山の海辺"></label></div>
       <label>ひとこと<textarea name="note" maxlength="320" rows="3" placeholder="景色を眺める旅。おとも募集中！"></textarea></label>

@@ -1,92 +1,197 @@
 import outline from './data/japan-outline.js';
 import lakeBiwa from './data/lake-biwa.js';
-import { prefectures } from './world-data.js';
+import rawAreas from './data/prefecture-areas.js';
+import {atlasRegions} from './atlas-data.js';
+import {prefectures} from './world-data.js';
+
+const sea='#b2d3c8';
+const nationalBounds=[121.8,147.2,23.4,46.8];
+const regionInks=new Map(atlasRegions.map(region=>[region.name,region]));
+// Natural Earth groups several Kagoshima islands with Okinawa. The Amami
+// archipelago in this latitude/longitude box is Kagoshima, east of Okinawa's
+// Iōtorishima. Keep the source geometry and use the corrected atlas grouping.
+const amami=([outer])=>outer.every(([lon,lat])=>lon>128.3&&lon<130.1&&lat>27&&lat<28.6);
+const atlasAreas={...rawAreas,
+  'JP-46':[...rawAreas['JP-46'],...rawAreas['JP-47'].filter(amami)],
+  'JP-47':rawAreas['JP-47'].filter(polygon=>!amami(polygon))
+};
+const outlineBounds=new Map();
+const significantAreas=new Map(prefectures.map(pref=>[pref.id, atlasAreas[pref.id].filter(([ring])=>ring.length>=9)]));
+function boundsFor(ids){
+  const key=ids.join(',');
+  if(outlineBounds.has(key))return outlineBounds.get(key);
+  const extrema=ids.flatMap(id=>(significantAreas.get(id)??[]).flatMap(([ring])=>ring))
+    .reduce(([west,east,south,north],[lon,lat])=>[Math.min(west,lon),Math.max(east,lon),Math.min(south,lat),Math.max(north,lat)],
+      [Infinity,-Infinity,Infinity,-Infinity]);
+  const box=extrema.every(Number.isFinite)?padBounds(extrema):nationalBounds;
+  outlineBounds.set(key,box);
+  return box;
+}
+function padBounds([west,east,south,north]){
+  const lon=(west+east)/2,lat=(south+north)/2;
+  const x=Math.max(.43,(east-west)*.61,(north-south)*.84), y=x*.72;
+  return [lon-x,lon+x,lat-y,lat+y];
+}
+function connect(path,rings,project){
+  for(const ring of rings){
+    ring.forEach(([lon,lat],i)=>path[i?'lineTo':'moveTo'](...project(lon,lat)));
+    path.closePath();
+  }
+}
+function safeBounds(keys,points=[]){
+  if(!points.length)return boundsFor(keys);
+  const [west,east,south,north]=boundsFor(keys);
+  if(points.every(([lat,lon])=>lon>=west&&lon<=east&&lat>=south&&lat<=north))return [west,east,south,north];
+  const [lat,lon]=points[0];
+  return padBounds([lon-.68,lon+.68,lat-.44,lat+.44]);
+}
 
 export function atlas(canvas,selected,choose,highlighted=[],detail={}) {
   const ctx=canvas.getContext('2d'), w=canvas.width, h=canvas.height;
   const towns=detail.towns??[];
-  const [west,east,south,north]=towns.length?regionBounds(towns):[121.8,147.2,23.6,46.8];
+  const zoomed=!!detail.zoomed, district=detail.area;
+  const activeIds=new Set(zoomed?[selected]:district?detail.areaPrefs??[]:prefectures.map(pref=>pref.id));
+  const bounds=zoomed&&towns.length&&!detail.focusCoords?.length?regionBounds(towns):
+    zoomed||district?safeBounds([...activeIds],detail.focusCoords):nationalBounds;
+  const [west,east,south,north]=bounds;
   const coords=(lon,lat)=>[(lon-west)/(east-west)*w,(north-lat)/(north-south)*h];
-  ctx.fillStyle='#b2d3c8';ctx.fillRect(0,0,w,h);
-  ctx.strokeStyle='#9ec8c1';ctx.lineWidth=1;
-  for(let y=25;y<h;y+=37)for(let x=(y%5)*14;x<w;x+=96){ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+6,y+3,x+12,y);ctx.stroke();}
-  for(const ring of outline){
-    ctx.beginPath();ring.forEach(([x,y],i)=>ctx[i?'lineTo':'moveTo'](...coords(x,y)));ctx.closePath();
-    ctx.fillStyle='#ece0ba';ctx.strokeStyle='#728c7d';ctx.lineWidth=2.3;ctx.stroke();ctx.fill();
+  const visible=(x,y,padding=0)=>x>=padding&&x<=w-padding&&y>=padding&&y<=h-padding;
+  ctx.fillStyle=sea;ctx.fillRect(0,0,w,h);
+  ctx.strokeStyle='#93beb4';ctx.lineWidth=1.15;
+  for(let y=14;y<h;y+=35)for(let x=17+(y%4)*14;x<w;x+=59){
+    ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+5,y-3,x+10,y);ctx.quadraticCurveTo(x+15,y+3,x+20,y);ctx.stroke();
   }
-  ctx.beginPath();
-  lakeBiwa.forEach(([lon,lat],i)=>ctx[i?'lineTo':'moveTo'](...coords(lon,lat)));
-  ctx.closePath();
-  ctx.fillStyle='#b2d3c8';
-  ctx.strokeStyle='#728c7d';
-  ctx.lineWidth=1.4;
-  ctx.fill();
-  ctx.stroke();
-  if(detail.region==='JP-25'){
-    const [x,y]=coords(136.131,35.306);
-    ctx.font='20px serif';
-    ctx.fillStyle='#385c53';
-    ctx.fillText('琵琶湖',x-19,y-5);
+  const land=new Path2D();
+  connect(land,outline,coords);
+  ctx.fillStyle='#e9dfc5';ctx.strokeStyle='#718876';ctx.lineWidth=1.7;
+  ctx.fill(land,'evenodd');ctx.stroke(land);
+  const shapes=[];
+  for(const pref of prefectures){
+    const ink=regionInks.get(pref.region);
+    const path=new Path2D();
+    for(const polygon of atlasAreas[pref.id])connect(path,polygon,coords);
+    const selectedPref=selected===pref.id;
+    const active=activeIds.has(pref.id);
+    ctx.fillStyle=selectedPref?'#f0d497':active?ink.ink:'#dedcc5';
+    ctx.strokeStyle=active?'#77856a':'#a6ad96';
+    ctx.lineJoin='round';ctx.lineWidth=selectedPref?2:1.05;
+    ctx.fill(path,'evenodd');ctx.stroke(path);
+    if(active)shapes.push([pref.id,path]);
   }
-  const glyph=(lon,lat,symbol)=>{
-    const [x,y]=coords(lon,lat);ctx.save();ctx.translate(x,y);ctx.lineWidth=1.7;
-    ctx.strokeStyle='#637b60';ctx.fillStyle='#95a57c';ctx.beginPath();
-    if(symbol==='peak'){ctx.moveTo(-8,4);ctx.lineTo(-1,-5);ctx.lineTo(3,0);ctx.lineTo(6,-2);ctx.lineTo(11,4);ctx.closePath();ctx.fill();ctx.stroke();}
-    if(symbol==='tree'){for(let i=0;i<3;i++){const a=i*5-5,b=(i%2)*3;ctx.fillRect(a,b,2,4);ctx.beginPath();ctx.moveTo(a-3,b);ctx.lineTo(a+1,b-7);ctx.lineTo(a+5,b);ctx.fill();}}
-    if(symbol==='gate'){ctx.fillStyle='#af7253';ctx.fillRect(-5,-5,12,2);ctx.fillRect(-4,-1,10,2);ctx.fillRect(-3,-4,2,9);ctx.fillRect(3,-4,2,9);}
-    ctx.restore();
+  const lake=new Path2D();
+  connect(lake,[lakeBiwa],coords);
+  ctx.fillStyle=sea;ctx.strokeStyle='#728c7d';ctx.lineWidth=1.4;
+  ctx.fill(lake);ctx.stroke(lake);
+  const labelBoxes=[];
+  function tag(text,x,y,{size=20,fill='#fcf3da',ink='#29483f',tryLeft=true}={}){
+    if(!visible(x,y))return null;
+    ctx.font='bold '+size+'px serif';
+    const width=ctx.measureText(text).width+12,height=size+8;
+    const choices=[[x+9,y-height-2],[x+9,y+7],...(tryLeft?[[x-width-9,y-height-2],[x-width-9,y+7]]:[])];
+    const box=choices.find(([left,top])=>visible(left,top,2)&&visible(left+width,top+height,2)&&!labelBoxes.some(
+      b=>left<b.x+b.w+3&&left+width>b.x-3&&top<b.y+b.h+3&&top+height>b.y-3
+    ));
+    if(!box)return null;
+    const [left,top]=box;
+    const area={x:left,y:top,w:width,h:height};
+    labelBoxes.push(area);
+    ctx.fillStyle=fill;ctx.beginPath();ctx.roundRect(left,top,width,height,5);ctx.fill();
+    ctx.fillStyle=ink;ctx.fillText(text,left+6,top+height-6);
+    return area;
+  }
+  const captions=(text,x,y,size=19)=>{
+    if(!visible(x,y,10))return;
+    ctx.fillStyle='#42695e';ctx.font=size+'px serif';ctx.fillText(text,x,y);
   };
-  [[142.8,43.6,'peak'],[143.5,43.2,'tree'],[141,40,'tree'],[139.9,39.2,'peak'],[138,36.2,'peak'],[138.7,35.4,'peak'],[135.9,34.2,'gate'],[133.4,35.2,'peak'],[133.3,33.8,'tree'],[131.1,32.9,'peak']].forEach(a=>glyph(...a));
-  const markers=(towns.length?[]:prefectures).map(p=>({...p,xy:coords(p.lon,p.lat)}));
-  for(const p of markers){
-    const [x,y]=p.xy;ctx.fillStyle='#83785b';ctx.fillRect(x-1,y-1,3,3);
-    if(p.id===selected){ctx.strokeStyle='#f9f2d9';ctx.fillStyle='#af5c43';ctx.lineWidth=2;ctx.beginPath();ctx.arc(x,y,6,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle='#fff3cc';ctx.fillRect(x-1,y-1,2,2);}
+  if(zoomed)captions('琵琶湖',...coords(136.081,35.303),18);
+  if(!zoomed&&!district){
+    captions('日 本 海',w*.44,h*.33);
+    captions('太 平 洋',w*.68,h*.70);
   }
-  ctx.fillStyle='#347263';ctx.strokeStyle='#fff4d6';ctx.lineWidth=1.5;
-  for(const point of highlighted){const [x,y]=coords(point.lon,point.lat);ctx.beginPath();ctx.arc(x,y,4.5,0,Math.PI*2);ctx.fill();ctx.stroke();}
-  const townHits=[];
-  const boxes=[];
+  const labelHits=[],markerHits=[],features=[];
+  const point=(x,y,r,color)=>{
+    ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();
+    ctx.lineWidth=1.8;ctx.strokeStyle='#fff3d6';ctx.stroke();
+  };
+  if(!zoomed&&!district){
+    for(const region of atlasRegions){
+      const [x,y]=coords(...region.label);
+      const area=tag(region.name,x,y,{size:23,ink:region.shade});
+      if(area)labelHits.push({area,id:region.id,kind:'district'});
+    }
+  }
+  for(const pref of prefectures){
+    if(!activeIds.has(pref.id))continue;
+    const [x,y]=coords(pref.lon,pref.lat);
+    if(!visible(x,y,4))continue;
+    if(!zoomed)point(x,y,selected===pref.id?6:3.5,'#825c49');
+    const area=district&&!zoomed?tag(pref.name,x,y,{size:19}):null;
+    if(area)labelHits.push({area,id:pref.id,kind:'pref'});
+    markerHits.push({x,y,id:pref.id,kind:'pref',r:11});
+  }
   for(const town of [...towns].sort((a,b)=>Number(b.id===detail.city)-Number(a.id===detail.city))){
     const [x,y]=coords(town.lon,town.lat),current=town.id===detail.city;
-    ctx.beginPath();ctx.arc(x,y,current?9:6,0,Math.PI*2);
-    ctx.fillStyle=current?'#a65b43':'#395f50';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#fff5da';ctx.stroke();
-    ctx.font='bold 22px serif';
-    const width=ctx.measureText(town.name).width+12;
-    const alternatives=[[x+9,y-22],[x-width-9,y-22],[x+9,y+8],[x-width-9,y+8]];
-    const label=alternatives.find(([a,b])=>a>=2&&a+width<w-2&&b>3&&b<h-32&&!boxes.some(([q,r,l])=>a<q+l&&a+width>q&&Math.abs(r-b)<28));
-    if(label){
-      boxes.push([...label,width]);ctx.fillStyle='#fff6de';ctx.fillRect(...label,width,29);
-      ctx.fillStyle='#29483f';ctx.fillText(town.name,label[0]+6,label[1]+22);
+    if(!visible(x,y,2))continue;
+    point(x,y,current?9:6,current?'#a65b43':'#395f50');
+    const area=tag(town.name,x,y,{size:22});
+    if(area)labelHits.push({area,id:town.id,kind:'town'});
+    markerHits.push({x,y,id:town.id,kind:'town',r:22});
+  }
+  for(const p of highlighted){
+    const [x,y]=coords(p.lon,p.lat);
+    if(!visible(x,y,4)||!p.pref)continue;
+    point(x,y,6,'#347263');
+    markerHits.push({x,y,id:p.pref,kind:'pref',r:15});
+  }
+  for(const place of detail.discoveries??[]){
+    const current=place.id===detail.focus;
+    const positions=place.coords.map(([lat,lon])=>coords(lon,lat)).filter(([x,y])=>visible(x,y,9));
+    // Prevent neighbouring discoveries from rendering as a single opaque dot.
+    for(const [x,y] of current?positions:positions.slice(0,1)){
+      if(!current&&markerHits.some(hit=>Math.hypot(hit.x-x,hit.y-y)<15))continue;
+      const color={parks:'#38694b',mountains:'#516d83',culture:'#a4533e',springs:'#944b68'}[place.kind];
+      features.push({x,y,current,color,id:place.id,name:place.name,kind:'feature',r:current?22:17});
+      markerHits.push(features.at(-1));
     }
-    townHits.push({id:town.id,x,y,label,width});
   }
-  if(!towns.length){
-    ctx.fillStyle='#506f64';ctx.font='16px serif';ctx.fillText('日 本 海',w*.49,h*.30);ctx.fillText('太 平 洋',w*.66,h*.69);
-    ctx.fillStyle='#54746b';ctx.font='14px serif';ctx.fillText('沖縄',w*.15,h*.91);
+  features.sort((a,b)=>Number(a.current)-Number(b.current));
+  for(const {x,y,current,color,name} of features){
+    const r=current?9:6;
+    ctx.beginPath();ctx.moveTo(x,y-r);ctx.lineTo(x+r,y);ctx.lineTo(x,y+r);ctx.lineTo(x-r,y);ctx.closePath();
+    ctx.fillStyle=color;ctx.fill();ctx.strokeStyle='#fff3d6';ctx.lineWidth=1.5;ctx.stroke();
+    if(current)tag(name,x,y,{size:18,ink:color});
   }
-  ctx.fillStyle='#42685d';ctx.font='16px serif';ctx.fillText('N',25,29);
-  ctx.beginPath();ctx.moveTo(31,34);ctx.lineTo(26,51);ctx.lineTo(31,47);ctx.lineTo(36,51);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#42685d';ctx.font='16px serif';ctx.fillText('N',24,27);
+  ctx.beginPath();ctx.moveTo(29,31);ctx.lineTo(23,50);ctx.lineTo(29,45);ctx.lineTo(35,50);ctx.closePath();ctx.fill();
   let shown=false;
   if(detail.location){
     const [x,y]=coords(detail.location.lon,detail.location.lat);
-    shown=x>=0&&x<=w&&y>=0&&y<=h;
+    shown=visible(x,y);
     if(shown){
-      ctx.fillStyle='#fff5de';ctx.strokeStyle='#2d6958';ctx.lineWidth=2.4;ctx.beginPath();ctx.arc(x,y,10,0,Math.PI*2);ctx.fill();ctx.stroke();
+      point(x,y,9,'#2d6958');
       if(detail.location.sprite)ctx.drawImage(detail.location.sprite,x-23,y-47,46,46);
     }
   }
+  const open=match=>{
+    if(match.kind==='town')detail.chooseCity?.(match.id);
+    if(match.kind==='district')detail.chooseArea?.(match.id);
+    if(match.kind==='feature')detail.chooseDiscovery?.(match.id);
+    if(match.kind==='pref')choose(match.id,true);
+  };
   canvas.onclick=event=>{
     const box=canvas.getBoundingClientRect(),x=(event.clientX-box.left)*w/box.width,y=(event.clientY-box.top)*h/box.height;
-    if(towns.length){
-      const clicked=townHits.find(({label,width})=>label&&x>=label[0]&&x<=label[0]+width&&y>=label[1]&&y<=label[1]+29);
-      const nearest=townHits.map(town=>[town.id,Math.hypot(x-town.x,y-town.y)]).sort((a,b)=>a[1]-b[1])[0];
-      if(clicked||nearest?.[1]<24)detail.chooseCity?.(clicked?.id??nearest[0]);
-      return;
+    const label=labelHits.find(({area})=>x>=area.x&&x<=area.x+area.w&&y>=area.y&&y<=area.y+area.h);
+    if(label){open(label);return;}
+    let closest=null,distance=Infinity;
+    for(const hit of markerHits){
+      const delta=Math.hypot(x-hit.x,y-hit.y);
+      if(delta<=hit.r&&delta<distance){closest=hit;distance=delta;}
     }
-    const nearest=markers.map(p=>[p,Math.hypot(x-p.xy[0],y-p.xy[1])]).sort((a,b)=>a[1]-b[1])[0];
-    const pin=highlighted.map(p=>[p,Math.hypot(x-coords(p.lon,p.lat)[0],y-coords(p.lon,p.lat)[1])]).sort((a,b)=>a[1]-b[1])[0];
-    if(pin?.[0].pref&&pin[1]<12)choose(pin[0].pref);
-    else if(nearest?.[1]<30)choose(nearest[0].id);
+    if(closest){open(closest);return;}
+    if(!zoomed){
+      const match=shapes.find(([,path])=>ctx.isPointInPath(path,x,y,'evenodd'));
+      if(match)choose(match[0],true);
+    }
   };
   return shown;
 }
@@ -98,7 +203,6 @@ export function regionBounds(towns){
   const lon=(Math.max(...lons)+Math.min(...lons))/2,lat=(Math.max(...lats)+Math.min(...lats))/2;
   const size=Math.max(.29,(Math.max(...lats)-Math.min(...lats))*.72,(Math.max(...lons)-Math.min(...lons))*.60);
   return [lon-size*1.35,lon+size*1.35,lat-size,lat+size];
-
 }
 export const tileCredit='<a target="_blank" rel="noopener noreferrer" href="https://maps.gsi.go.jp/development/ichiran.html">出典：国土地理院（地理院タイル）</a>';
 export function practicalMarkup(label) {

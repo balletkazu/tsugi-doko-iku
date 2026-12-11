@@ -1,3 +1,10 @@
+import {compileEditions} from './regional-index.js';
+import {editionArt as firstArt} from './wardrobe-guides.js';
+import {kinkiItems,kinkiTowns,kinkiNames,kinkiArt} from './regional-kinki.js';
+import {nationalItems,nationalTowns,nationalEditionNames,nationalArt} from './regional-national.js';
+import {alpsItems,alpsTowns,alpsNames,alpsArt} from './regional-alps.js';
+import {continuityItems,continuityTowns,continuityNames,continuityArt} from './regional-continuity.js';
+
 // Representative municipality points from GSI's address search, checked 2026-12-10.
 // Municipality pins are deliberately distinct from the destinations mentioned in the entries.
 const towns=[
@@ -8,8 +15,8 @@ const towns=[
   ['sabae','JP-18','鯖江市',35.956665,136.184448],['fukui','JP-18','福井市',36.064075,136.219589],
   ['wakasa','JP-18','若狭町',35.549015,135.908203],['hakui','JP-17','羽咋市',36.893608,136.7789]
 ];
-export const regionalTowns=Object.fromEntries(towns.map(([id,pref,name,lat,lon])=>[id,{id,pref,name,lat,lon}]));
-export const editionNames={'JP-25':'琵琶湖と近江の暮らし','JP-17':'加賀の手仕事と能登・白山','JP-18':'越前と若狭の手帖'};
+const firstTowns=Object.fromEntries(towns.map(([id,pref,name,lat,lon])=>[id,{id,pref,name,lat,lon}]));
+const firstNames={'JP-25':'琵琶湖と近江の暮らし','JP-17':'加賀の手仕事と能登・白山','JP-18':'越前と若狭の手帖'};
 const sources={
   shigaraki:['伝統的工芸品産業振興協会','https://kougeihin.jp/craft/0413/'],
   jofu:['伝統的工芸品産業振興協会','https://kougeihin.jp/craft/0119/'],
@@ -63,11 +70,18 @@ const rows=[
   ['wakasa-heshiko','wakasa','へしこの角皿','food','へしこ',['鯖へしこ'],['meal'],'heshiko',
     'へしこは魚を塩とぬかで漬け込む、若狭などに伝わる保存食です。','海辺の食卓をしのぶ、付け合わせを一枚添えた角皿です。']
 ];
-export const editionItems=Object.fromEntries(rows.map(([id,cityId,name,topic,subject,aliases,themes,credit,fact,story,extra],art)=>{
-  const town=regionalTowns[cityId];
+const firstItems=Object.fromEntries(rows.map(([id,cityId,name,topic,subject,aliases,themes,credit,fact,story,extra],art)=>{
+  const town=firstTowns[cityId];
   const [sourceName,source]=sources[credit];
   return [id,{name,cityId,topic,subject,place:town.name,pref:town.pref,aliases:[subject,...aliases],themes,sourceName,source,fact,story,art,
     verified:'2026-12-10',sheet:'regional-edition-01',booklet:true,...extra}];
 }));
-export const editionItemsFor=(pref,city='')=>Object.entries(editionItems).filter(([,item])=>item.pref===pref&&(!city||item.cityId===city));
-export const editionTownsFor=pref=>Object.values(regionalTowns).filter(town=>town.pref===pref);
+export const regionalBatches=[
+  {names:firstNames,towns:firstTowns,items:firstItems,art:{'regional-edition-01':firstArt['regional-edition-01']}},
+  {names:kinkiNames,towns:kinkiTowns,items:kinkiItems,art:kinkiArt},
+  {names:nationalEditionNames,towns:nationalTowns,items:nationalItems,art:nationalArt},
+  {names:alpsNames,towns:alpsTowns,items:alpsItems,art:alpsArt},
+  {names:continuityNames,towns:continuityTowns,items:continuityItems,art:continuityArt}
+];
+export const {names:editionNames,towns:regionalTowns,items:editionItems,art:regionalArt,
+  itemsFor:editionItemsFor,townsFor:editionTownsFor}=compileEditions(regionalBatches);

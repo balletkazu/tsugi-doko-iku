@@ -1,10 +1,13 @@
+import {styles} from './style-catalog.js';
+
 // Coordinates for one fully turned drawing, relative to the feet (0, 0).
 // Positive x always points toward the visible face before reflecting a symmetric rig.
 export const turnSequence=['south','southeast','east','northeast','north','northwest','west','southwest'];
 export const referenceHair=new Map([[0,0],[8,1],[23,2]]);
 export const referenceOutfit=new Map([
   [0,{sheet:'clothes',row:0}], [1,{sheet:'clothes',row:1}],
-  [16,{sheet:'wardrobe-rig',row:0}], [17,{sheet:'wardrobe-rig',row:1}]
+  [16,{sheet:'wardrobe-rig',row:0}], [17,{sheet:'wardrobe-rig',row:1}],
+  ...styles.outfit.flatMap((style,index)=>style.reference?[[index,style.reference]]:[])
 ]);
 
 const poses=[
