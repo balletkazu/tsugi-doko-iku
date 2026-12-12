@@ -373,7 +373,7 @@ export function createWorld(root,{go,notify,profile,records,onRecords}){
       const chooseDiscovery=id=>{const item=discoveryByKey(id);if(item)go(spotUrl(item));};
       const chooseArea=id=>{const region=atlasRegionFor(id);if(region)go(url({area:id,pref:atlasPrefecturesFor(region)[0]?.id,region:null,city:null,spot:null}));};
       const searchHeading=root.querySelector('#atlas-discover-heading'),searchJump=root.querySelector('.atlas-search-jump');
-      const scrollToSearch=()=>{searchHeading?.focus({preventScroll:true});searchHeading?.scrollIntoView({block:'start'});};
+      const scrollToSearch=()=>{searchHeading?.focus({preventScroll:true});searchHeading?.scrollIntoView({block:'start',behavior:'instant'});};
       if(searchJump)searchJump.onclick=scrollToSearch;
       if(atlasResultsHash&&atlasResultsHash===location.hash){
         atlasResultsHash=null;

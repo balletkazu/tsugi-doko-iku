@@ -137,14 +137,14 @@
 .mode-plane { --mode-x: 66.6667%; --mode-y: 66.6667%; }
 .atlas-view-labels {
   position: absolute;
-  inset: .6rem .6rem auto auto;
-  max-width: calc(100% - 3.5rem);
+  inset: .6rem;
   display: grid;
   justify-items: end;
-  gap: .25rem;
+  align-items: start;
   pointer-events: none;
 }
 .atlas-view-note {
+  max-width:calc(100% - 2.5rem);
   padding: .24rem .57rem;
   border: 1px solid #bc9b6b;
   border-radius: .45rem;
@@ -154,7 +154,7 @@
   pointer-events: none;
 }
 .atlas-view-note[data-atlas-source=gps] { background: #eff8fa; border-color: #82aeb9; color: #234e6f; }
-.atlas-mode-note { background:#48604b; border-color:#48604b; color:#fff8e7; }
+.atlas-mode-note { position:absolute; left:0; bottom:0; background:#48604b; border-color:#48604b; color:#fff8e7; }
 .atlas-location-note {
   display: grid;
   gap: .17rem;

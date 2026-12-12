@@ -109,6 +109,28 @@ export async function verifyAtlasJourney(browser,origin,errors,artifacts){
     assert.equal(new Set(modes.map(({position})=>position)).size,11);
     assert.ok(modes.every(({width})=>width>=480));
     if(artifacts)await page.locator('#mode-gallery').screenshot({path:`${artifacts}/atlas-journey-modes.png`,scale:'css'});
+    await page.evaluate(async()=>{
+      const {update}=await import('/storage.js');
+      const now=Date.now();
+      const local={dayTripId:'test-nara',source:'self-confirmed',activity:'tour',pref:'JP-29'};
+      await update('world',state=>({...state,dayTrips:[...state.dayTrips,{id:'test-nara',pref:'JP-29',startedAt:now-50000,endedAt:now,steps:[]}],
+        entries:[...state.entries,{...local,id:'nara-horyuji',date:now-50000,dayTripSpot:'world-heritage:wh-660',place:'法隆寺地域の仏教建造物'},
+          {...local,id:'nara-city',date:now,dayTripSpot:'world-heritage:wh-870',place:'古都奈良の文化財',dayTripMode:'cycle'}]}));
+    });
+    await page.emulateMedia({reducedMotion:'reduce'});
+    await page.goto(origin+'#atlas?pref=JP-29&region=1&ride=test-nara');
+    await page.reload();
+    const localReplay=page.getByRole('region',{name:'法隆寺地域の仏教建造物から古都奈良の文化財へ'});
+    await localReplay.getByText('自転車',{exact:true}).waitFor();
+    await localReplay.getByRole('button',{name:'旅をたどる'}).tap();
+    const mapLabel=page.locator('[data-atlas-view-note]');
+    assert.equal(await mapLabel.textContent(),'記録した見どころ・都道府県の代表地点（演出）');
+    assert.match(await replay.getAttribute('class'),/mode-cycle/);
+    assert.ok(await replay.evaluate(node=>parseFloat(node.style.top)>24),'local replay reserves room for the traveler above the northern endpoint');
+    if(artifacts){
+      await page.evaluate(()=>scrollTo(0,0));
+      await page.screenshot({path:`${artifacts}/atlas-journey-local.png`,scale:'css'});
+    }
   }finally{await context.close();}
   console.log('PASS atlas replay uses confirmed representative points, explicit live GPS moves independently and clears on navigation, no stored position.');
 }

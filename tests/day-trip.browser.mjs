@@ -120,6 +120,7 @@ export async function verifyDayTrip(browser,origin,tile,errors,artifacts){
     await page.getByRole('button',{name:'記録を確認'}).tap();
     assert.equal(await page.getByLabel('ここまでの移動手段').inputValue(),'shinkansen');
     await page.getByLabel('ここまでの移動手段').selectOption('bus');
+    if(artifacts)await page.screenshot({path:artifacts+'/day-trip-arrival-review.png',scale:'css'});
     assert.equal((await state()).entries.length,2);
     await page.getByRole('button',{name:'自分の体験として記録'}).tap();
     await page.getByRole('heading',{name:'長野県・梓川のほとり'}).waitFor();

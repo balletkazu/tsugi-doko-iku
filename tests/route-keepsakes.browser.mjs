@@ -23,28 +23,29 @@ try{
   const page=await context.newPage(),errors=[];
   page.on('pageerror',error=>errors.push(error.message));
   const capture=name=>process.env.ARTIFACT_DIR? page.screenshot({path:resolve(process.env.ARTIFACT_DIR,`keepsakes-${name}.png`),scale:'css',animations:'disabled'}):null;
-  const entry='iwaizumi-blue-cave-model';
-  const title='龍泉洞の青い地底湖';
-  await page.goto(`http://127.0.0.2:${server.address().port}/#activity?today=1&pref=JP-03`);
+  const {entry,title,place,pref,credit,source}=process.env.TEST_KEEPSAKE==='oya'?
+    {entry:'oya-underground-stone-diorama',title:'大谷石の地下空間の小景',place:'大谷資料館',pref:'JP-09',credit:/大谷資料館/,source:'https://www.oya909.co.jp/'}:
+    {entry:'iwaizumi-blue-cave-model',title:'龍泉洞の青い地底湖',place:'龍泉洞',pref:'JP-03',credit:/岩泉町・龍泉洞/,source:'https://www.iwate-ryusendo.jp/'};
+  await page.goto(`http://127.0.0.2:${server.address().port}/#activity?today=1&pref=${pref}`);
   await page.getByRole('button',{name:'旅を始める'}).tap();
   await page.waitForURL(/daytrip=/);
   const day=page.url();
   const id=new URLSearchParams(new URL(day).hash.split('?')[1]).get('daytrip');
   await page.getByRole('link',{name:'旅人を地図で見る'}).tap();
-  const cove=page.getByRole('link',{name:/龍泉洞/});
-  await cove.scrollIntoViewIfNeeded();
-  await cove.locator('img').evaluate(image=>image.decode());
+  const sight=page.locator('.region-entry').filter({hasText:place});
+  await sight.scrollIntoViewIfNeeded();
+  await sight.locator('img').evaluate(image=>image.decode());
   await capture('map');
-  await cove.tap();
+  await sight.tap();
   await page.getByRole('heading',{name:title}).waitFor();
   assert.equal(new URLSearchParams(new URL(page.url()).hash.split('?')[1]).get('daytrip'),id);
-  assert.equal(await page.getByRole('link',{name:/岩泉町・龍泉洞/}).getAttribute('href'),'https://www.iwate-ryusendo.jp/');
+  assert.equal(await page.locator('.cabinet-shelves').getByRole('link',{name:credit}).getAttribute('href'),source);
   await page.getByRole('heading',{name:title}).scrollIntoViewIfNeeded();
   await page.locator('.cabinet-shelves img').evaluate(image=>image.decode());
   await capture('cabinet');
   await page.getByRole('link',{name:'訪れた体験を記録する'}).tap();
-  assert.equal(await page.getByLabel('訪ねた場所').inputValue(),'龍泉洞');
-  assert.equal(await page.getByLabel('都道府県',{exact:true}).inputValue(),'JP-03');
+  assert.equal(await page.getByLabel('訪ねた場所').inputValue(),place);
+  assert.equal(await page.getByLabel('都道府県',{exact:true}).inputValue(),pref);
   await page.getByRole('button',{name:'観光',exact:true}).tap();
   await page.getByRole('button',{name:'記録を確認',exact:true}).tap();
   await page.getByRole('button',{name:'自分の体験として記録'}).tap();
@@ -56,6 +57,7 @@ try{
   const stage=page.locator('[data-home-view]');
   await stage.waitFor();await stage.focus();await stage.press('ArrowLeft');await stage.press('ArrowUp');await stage.press('Enter');
   await page.getByText(`${title}を置きました。`).waitFor();
+  if(process.env.ARTIFACT_DIR)await page.locator('#notice').waitFor({state:'hidden'});
   await capture('home');
   await page.getByRole('button',{name:'配置を保存'}).tap();
   await page.getByRole('heading',{name:'旅人の家'}).waitFor();

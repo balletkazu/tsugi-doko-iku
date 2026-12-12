@@ -46,7 +46,8 @@ export async function verifyTravelExpansion(browser,origin,errors,artifactDir){
     const coordsSaved=await page.evaluate(async()=>JSON.stringify(await (await import('/storage.js')).read('world')));
     assert.ok(!coordsSaved.includes('36.73622')&&!coordsSaved.includes('140.41177'));
     await capture('exploration-traveler');
-    await page.getByRole('link',{name:'地域の地図'}).tap();
+    await page.getByRole('link',{name:'旅人を地図で見る'}).tap();
+    await page.getByRole('heading',{name:'日本地図',exact:true}).waitFor();
     assert.equal(await page.evaluate(()=>globalThis.fakeFollow.stop),1);
 
     await page.goto(origin+'#pilot?area=kushimoto&destination=kushimoto-hashigui');

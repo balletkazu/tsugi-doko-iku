@@ -87,7 +87,8 @@ export function atlas(canvas,selected,choose,highlighted=[],detail={}) {
     Math.min(...scene.map(point=>point.lon)),Math.max(...scene.map(point=>point.lon)),
     Math.min(...scene.map(point=>point.lat)),Math.max(...scene.map(point=>point.lat))
   ],scene.length===1?.24:.04);
-  const bounds=sceneBounds||(journeyAreas?boundsFor(journeyAreas):scope);
+  const bounds=sceneBounds?[sceneBounds[0],sceneBounds[1],sceneBounds[2],sceneBounds[3]+(sceneBounds[3]-sceneBounds[2])*.3]:
+    journeyAreas?boundsFor(journeyAreas):scope;
   const center=(!journeyAreas&&detail.focusCoords?.[0])||[(bounds[2]+bounds[3])/2,(bounds[0]+bounds[1])/2];
   const scale=journeyAreas?1:1.45**(detail.scale??0);
   const [west,east,south,north]=bounds.map((value,i)=>center[i<2?1:0]+(value-center[i<2?1:0])/scale);

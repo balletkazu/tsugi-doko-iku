@@ -299,7 +299,7 @@ try {
   await page.getByText('2024-03-06',{exact:false}).waitFor();
   await visit('#stamps/quasi-park');
   await page.getByRole('link',{name:'御嶽山国定公園',exact:true}).waitFor();
-  await page.getByText('自分だけのスタンプ帳を作る').tap();
+  await page.locator('.passport-personal summary').press('Enter');
   await page.getByLabel('スタンプ帳の名前').fill('灯台めぐり');await page.getByLabel('場所を1行に1か所ずつ').fill('海辺の灯台');
   await page.getByRole('button',{name:'スタンプ帳を作る'}).tap();
   await page.getByRole('link',{name:'海辺の灯台'}).waitFor();
