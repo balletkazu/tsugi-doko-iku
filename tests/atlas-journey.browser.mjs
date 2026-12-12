@@ -26,15 +26,17 @@ export async function verifyAtlasJourney(browser,origin,errors,artifacts){
       return update('world',state=>({...state,
         dayTrips:[{id:'test-journey',pref:'JP-16',startedAt:now-100000,endedAt:now,steps:[],mobility:{kind:'shinkansen',at:now-50000}}],
         entries:[
-          {id:'test-toyama',date:now,dayTripId:'test-journey',source:'self-confirmed',activity:'train',pref:'JP-16',place:'富山の思い出'},
+          {id:'test-niigata',date:now,dayTripId:'test-journey',dayTripMode:'train',source:'self-confirmed',activity:'tour',pref:'JP-15',place:'新潟の思い出'},
+          {id:'test-toyama',date:now-20000,dayTripId:'test-journey',dayTripMode:'shinkansen',source:'self-confirmed',activity:'train',pref:'JP-16',place:'富山の思い出'},
           {id:'test-komatsu',date:now-50000,dayTripId:'test-journey',source:'self-confirmed',activity:'walk',pref:'JP-17',place:'石川の思い出'}
         ]}));
     });
     await page.goto(origin+'#atlas?pref=JP-16&ride=test-journey');
     await page.reload();
-    const card=page.getByRole('region',{name:'石川県から富山県へ'});
+    const card=page.getByRole('region',{name:'石川県から新潟県へ'});
     await card.getByText('記録した都道府県を代表地点でたどる').waitFor();
-    await card.getByText('選んだ移動手段 · 新幹線').waitFor();
+    await card.getByText('新幹線',{exact:true}).waitFor();
+    await card.getByText('電車',{exact:true}).waitFor();
     assert.equal(await page.locator('#japan-map').getAttribute('width'),'1200');
     assert.equal(await page.evaluate(()=>window.atlasGeo.starts),0);
     const replay=page.locator('[data-atlas-replay-marker]');
@@ -52,6 +54,8 @@ export async function verifyAtlasJourney(browser,origin,errors,artifacts){
       await page.evaluate(()=>scrollTo(0,0));
       await page.screenshot({path:`${artifacts}/atlas-journey-replay.png`,scale:'css'});
     }
+    await page.getByText('電車',{exact:true}).and(page.locator('[data-atlas-mode-note]')).waitFor();
+    assert.match(await replay.getAttribute('class'),/mode-train/);
     await card.getByRole('button',{name:'旅人の表示を閉じる'}).tap();
     await replay.locator('i').waitFor({state:'hidden'});
     assert.equal(await page.getByRole('button',{name:'絵地図を拡大'}).isDisabled(),false);
@@ -85,7 +89,7 @@ export async function verifyAtlasJourney(browser,origin,errors,artifacts){
       gallery.style.cssText='display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;padding:12px;background:#f7f2e5';
       const results=[];
       for(const [kind,label] of Object.entries(journeyModes)){
-        const modeGame={...game,dayTrips:game.dayTrips.map(trip=>({...trip,mobility:{...trip.mobility,kind}}))};
+        const modeGame={...game,entries:game.entries.map(entry=>({...entry,dayTripMode:kind}))};
         const journey=atlasJourney(modeGame,{ride:'test-journey'});
         const tile=document.createElement('div');
         tile.style.cssText='background:#fbf4e3;border:1px solid #dbc9a9;border-radius:10px;overflow:hidden;text-align:center;padding:4px';

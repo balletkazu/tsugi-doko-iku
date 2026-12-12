@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {dayTrip,finishDayTrip,recordStep,setJourneyMobility,startDayTrip} from '../public/day-trip.js';
+import {arrivalModeSuggestion,dayTrip,finishDayTrip,recordStep,setJourneyMobility,startDayTrip} from '../public/day-trip.js';
 import {journeyModes} from '../public/journey-modes.js';
 
 test('journey records only explicitly chosen modes and preserves existing steps and drafts',()=>{
@@ -17,4 +17,13 @@ test('journey records only explicitly chosen modes and preserves existing steps 
   const closed=finishDayTrip(riding,'journey',12);
   assert.equal(dayTrip(closed,'journey').endedAt,20);
   assert.throws(()=>setJourneyMobility(closed,'journey','car',22));
+});
+
+test('the suggested arrival mode follows the chosen time and does not fill older dates or ended journeys',()=>{
+  const t=Date.parse('2026-12-11T00:00:00Z');
+  const journey={endedAt:null,modes:[{kind:'train',at:t},{kind:'walk',at:t+1000}]};
+  assert.equal(arrivalModeSuggestion(journey,{at:t+500},t,t+2000),'train');
+  assert.equal(arrivalModeSuggestion(journey,null,t,t+2000),'walk');
+  assert.equal(arrivalModeSuggestion(journey,null,t-86400000,t+2000),'');
+  assert.equal(arrivalModeSuggestion({...journey,endedAt:t+1000},null,t,t+2000),'');
 });

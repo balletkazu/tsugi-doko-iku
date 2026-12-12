@@ -173,6 +173,7 @@ body .nav-link[aria-current=page]::after{display:none}
 .journey-totals{display:flex;flex-wrap:wrap;gap:8px;margin:0;padding:0;list-style:none}
 .journey-totals li{background:#e9eedf;border-radius:6px;padding:5px 9px;font-size:.85rem}
 .journey-mode-history{color:#53695b;font-size:.85rem}
+.activity-review-mode{display:grid;gap:4px;margin-block:10px;font-size:.88rem}
 .day-trip-follow{display:grid;gap:7px;justify-items:start;padding:10px;border-block:1px solid #e3d5bb;background:#f4eedc}
 .day-trip-follow p{font-size:.85rem;line-height:1.55}
 .day-trip-follow [role=status]:empty{height:0}

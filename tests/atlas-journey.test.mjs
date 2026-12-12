@@ -13,11 +13,23 @@ test('replay takes only the selected journey’s own confirmed records, chronolo
   const selected=atlasJourney(state,{pref:'JP-16',ride:trip.id});
   assert.equal(selected.tripId,'my-trip');
   assert.equal(selected.entry,'memory-1000');
-  assert.equal(selected.mode,'train');
-  assert.equal(selected.modeSource,'selected');
+  assert.equal(selected.mode,'');
+  assert.deepEqual(selected.segments.map(segment=>segment.mode),['']);
   assert.deepEqual(selected.points.map(({id,entry})=>[id,entry]),[['JP-17','memory-700'],['JP-16','memory-1000']]);
   assert.equal(selected.planned,null);
   assert.deepEqual(state,saved);
+});
+
+test('each destination carries only its confirmed arrival mode, including trips that return to their start',()=>{
+  const entries=[entry('JP-17',600,{id:'back',dayTripMode:'boat',dayTripOrder:700}),
+    entry('JP-16',600,{id:'followup',dayTripMode:'walk',dayTripOrder:660}),
+    entry('JP-16',600,{id:'second',dayTripMode:'shinkansen',dayTripOrder:640}),
+    entry('JP-17',600,{id:'first',dayTripMode:'car',dayTripOrder:620})];
+  const journey=atlasJourney({dayTrips:[trip],entries},{ride:trip.id});
+  assert.deepEqual(journey.segments.map(({from,to,mode})=>[from.id,to.id,mode]),[
+    ['JP-17','JP-16','shinkansen'],['JP-16','JP-17','boat']
+  ]);
+  assert.equal(journey.points[1].entry,'followup');
 });
 
 test('a chosen destination is represented separately from a recorded trip',()=>{
@@ -30,6 +42,18 @@ test('a chosen destination is represented separately from a recorded trip',()=>{
   assert.equal(old.mode,'hike');
   assert.equal(old.modeSource,'entry');
   assert.deepEqual(old.points.map(({id})=>id),['JP-20']);
+});
+
+test('recognized confirmed sights form local legs; free text and multi-prefecture sights retain a coarse point',()=>{
+  const first=entry('JP-29',600,{place:'法隆寺地域の仏教建造物',dayTripSpot:'world-heritage:wh-660'});
+  const second=entry('JP-29',700,{place:'古都奈良の文化財',dayTripSpot:'world-heritage:wh-870',dayTripMode:'cycle'});
+  const changed=entry('JP-29',800,{place:'別の場所',dayTripSpot:'world-heritage:wh-660'});
+  const broad=entry('JP-30',900,{place:'紀伊山地の霊場と参詣道',dayTripSpot:'world-heritage:wh-1142'});
+  const journey=atlasJourney({dayTrips:[trip],entries:[broad,changed,second,first]},{ride:trip.id});
+  assert.deepEqual(journey.points.map(({name,spot})=>[name,spot]),[
+    [first.place,first.dayTripSpot],[second.place,second.dayTripSpot],['和歌山県',undefined]
+  ]);
+  assert.equal(journey.segments[0].mode,'cycle');
 });
 
 test('only bounded and recent geolocation fixes can run the live layer',()=>{

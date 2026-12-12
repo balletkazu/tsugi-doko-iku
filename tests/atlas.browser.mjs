@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict';
 import {createServer} from 'node:http';
 import {readFile} from 'node:fs/promises';
-import {extname} from 'node:path';
+import {extname,resolve,sep} from 'node:path';
+import {pathToFileURL} from 'node:url';
 import {atlasDiscoveries,findDiscoveries,municipalitiesFor} from '../public/atlas-data.js';
 import {prefectures} from '../public/world-data.js';
 import {verifyAtlasJourney} from './atlas-journey.browser.mjs';
 
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE??'playwright');
-const dist=new URL('../dist/',import.meta.url);
+const dist=process.env.TEST_DIST?pathToFileURL(resolve(process.env.TEST_DIST)+sep):new URL('../dist/',import.meta.url);
 const contentTypes={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.webp':'image/webp','.png':'image/png'};
 const server=createServer(async (request,response)=>{
   const name=new URL(request.url,'http://localhost').pathname.slice(1)||'index.html';

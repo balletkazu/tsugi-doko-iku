@@ -7,6 +7,10 @@ import {prefectures} from './world-data.js';
 const sea='#b2d3c8';
 const nationalBounds=[121.8,147.2,23.4,46.8];
 const regionInks=new Map(atlasRegions.map(region=>[region.name,region]));
+const discoveryInks={
+  parks:'#416749',mountains:'#4c6585',culture:'#9c4937',springs:'#884863',
+  museums:'#745987',water:'#2c6875',temples:'#7b6036'
+};
 // Natural Earth groups several Kagoshima islands with Okinawa. The Amami
 // archipelago in this latitude/longitude box is Kagoshima, east of Okinawa's
 // Iōtorishima. Keep the source geometry and use the corrected atlas grouping.
@@ -27,9 +31,9 @@ function boundsFor(ids){
   outlineBounds.set(key,box);
   return box;
 }
-function padBounds([west,east,south,north]){
+function padBounds([west,east,south,north],minimum=.43){
   const lon=(west+east)/2,lat=(south+north)/2;
-  const x=Math.max(.43,(east-west)*.61,(north-south)*.84), y=x*.72;
+  const x=Math.max(minimum,(east-west)*.61,(north-south)*.84), y=x*.72;
   return [lon-x,lon+x,lat-y,lat+y];
 }
 function connect(path,rings,project){
@@ -46,6 +50,27 @@ function safeBounds(keys,points=[]){
   return padBounds([lon-.68,lon+.68,lat-.44,lat+.44]);
 }
 
+function mapScale(w,h,west,east,latitude){
+  const fullWidth=(east-west)*111.32*Math.cos(latitude*Math.PI/180);
+  const target=fullWidth*.185;
+  const decade=10**Math.floor(Math.log10(target));
+  const km=([5,2,1].find(step=>step*decade<=target)??1)*decade;
+  const width=w*km/fullWidth;
+  return {text:`約 ${km} km`,x:w-width-23,y:h-21,width};
+}
+
+function drawMapScale(ctx,{text,x,y,width}){
+  ctx.save();
+  ctx.font='bold 17px serif';ctx.textAlign='right';ctx.textBaseline='bottom';
+  const textWidth=ctx.measureText(text).width;
+  ctx.fillStyle='#fcf4dfd9';ctx.beginPath();
+  ctx.roundRect(x+width-Math.max(width,textWidth)-8,y-25,Math.max(width,textWidth)+16,32,5);ctx.fill();
+  ctx.fillStyle='#355248';ctx.fillText(text,x+width,y-5);
+  ctx.strokeStyle='#355248';ctx.lineWidth=1.7;
+  ctx.beginPath();ctx.moveTo(x,y-3);ctx.lineTo(x,y+2);ctx.lineTo(x+width,y+2);ctx.lineTo(x+width,y-3);ctx.stroke();
+  ctx.restore();
+}
+
 export function atlas(canvas,selected,choose,highlighted=[],detail={}) {
   const ctx=canvas.getContext('2d'),w=Number(canvas.dataset.logicalWidth)||canvas.width,h=Number(canvas.dataset.logicalHeight)||canvas.height;
   const density=canvas.width/w;
@@ -57,22 +82,34 @@ export function atlas(canvas,selected,choose,highlighted=[],detail={}) {
   const activeIds=new Set(journeyAreas??(zoomed?[selected]:district?detail.areaPrefs??[]:prefectures.map(pref=>pref.id)));
   const scope=zoomed&&towns.length&&!detail.focusCoords?.length?regionBounds(towns):
     zoomed||district?safeBounds([...activeIds],detail.focusCoords):nationalBounds;
-  const bounds=journeyAreas?boundsFor(journeyAreas):scope;
+  const preciseJourney=scene?.length&&scene.some(point=>point.spot);
+  const sceneBounds=preciseJourney&&padBounds([
+    Math.min(...scene.map(point=>point.lon)),Math.max(...scene.map(point=>point.lon)),
+    Math.min(...scene.map(point=>point.lat)),Math.max(...scene.map(point=>point.lat))
+  ],scene.length===1?.24:.04);
+  const bounds=sceneBounds||(journeyAreas?boundsFor(journeyAreas):scope);
   const center=(!journeyAreas&&detail.focusCoords?.[0])||[(bounds[2]+bounds[3])/2,(bounds[0]+bounds[1])/2];
   const scale=journeyAreas?1:1.45**(detail.scale??0);
   const [west,east,south,north]=bounds.map((value,i)=>center[i<2?1:0]+(value-center[i<2?1:0])/scale);
   const coords=(lon,lat)=>[(lon-west)/(east-west)*w,(north-lat)/(north-south)*h];
   const visible=(x,y,padding=0)=>x>=padding&&x<=w-padding&&y>=padding&&y<=h-padding;
-  const water=ctx.createLinearGradient(0,0,w,h);
-  water.addColorStop(0,'#c3ddd0');water.addColorStop(.53,sea);water.addColorStop(1,'#a0c2b9');
+  const scaleMark=mapScale(w,h,west,east,center[0]);
+  const water=ctx.createLinearGradient(w*.12,0,w*.91,h);
+  water.addColorStop(0,'#d0e4d9');water.addColorStop(.48,sea);water.addColorStop(1,'#98beb4');
   ctx.fillStyle=water;ctx.fillRect(0,0,w,h);
-  ctx.strokeStyle='#90b6aa';ctx.lineWidth=1.05;
-  for(let y=14;y<h;y+=35)for(let x=17+(y%4)*14;x<w;x+=59){
-    ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+5,y-3,x+10,y);ctx.quadraticCurveTo(x+15,y+3,x+20,y);ctx.stroke();
-    if((x+y)%3===0){ctx.beginPath();ctx.moveTo(x+7,y+4);ctx.quadraticCurveTo(x+12,y+1,x+17,y+4);ctx.stroke();}
+  ctx.strokeStyle='#729f9573';ctx.lineWidth=1;ctx.lineCap='round';ctx.beginPath();
+  for(let row=0,y=15;y<h;y+=38,row++)for(let col=0,x=16+(row%4)*13;x<w;x+=61,col++){
+    const length=12+((row*3+col*7)%10), rise=1.7+((row+col)%4)*.4;
+    ctx.moveTo(x,y);ctx.quadraticCurveTo(x+length*.3,y-rise,x+length*.57,y);
+    ctx.quadraticCurveTo(x+length*.79,y+rise,x+length,y);
+    if((row+col*3)%4===0){ctx.moveTo(x+3,y+5);ctx.quadraticCurveTo(x+7,y+2.5,x+11,y+5);}
   }
+  ctx.stroke();ctx.lineCap='butt';
   const land=new Path2D();
   connect(land,outline,coords);
+  // All shore marks follow the same Natural Earth outline as the drawn land.
+  ctx.strokeStyle='#52887945';ctx.lineWidth=8;ctx.stroke(land);
+  ctx.strokeStyle='#e1ebcaad';ctx.lineWidth=4.5;ctx.stroke(land);
   ctx.fillStyle='#e9dfc5';ctx.strokeStyle='#718876';ctx.lineWidth=1.7;
   ctx.fill(land,'evenodd');ctx.stroke(land);
   const shapes=[];
@@ -88,16 +125,27 @@ export function atlas(canvas,selected,choose,highlighted=[],detail={}) {
     ctx.fill(path,'evenodd');ctx.stroke(path);
     if(active)shapes.push([pref.id,path]);
   }
+  ctx.save();ctx.clip(land,'evenodd');
+  const paper=ctx.createLinearGradient(w*.22,0,w*.72,h);
+  paper.addColorStop(0,'#fff8dcc0');paper.addColorStop(.48,'#fff3cf10');paper.addColorStop(1,'#8a633b36');
+  ctx.globalAlpha=.44;ctx.fillStyle=paper;ctx.fillRect(0,0,w,h);ctx.globalAlpha=1;
+  // The mottled paper treatment does not represent elevation or cover.
+  const flecks=['#fff4d767','#8c79504a','#fff9e654'];
+  for(let i=0;i<640;i++){
+    ctx.fillStyle=flecks[i%flecks.length];
+    ctx.fillRect((i*179+Math.floor(i/37)*13)%w,(i*337)%h,i%4?1:2,i%7?1:2);
+  }
+  ctx.restore();
   const lake=new Path2D();
   connect(lake,[lakeBiwa],coords);
   ctx.fillStyle=sea;ctx.strokeStyle='#728c7d';ctx.lineWidth=1.4;
   ctx.fill(lake);ctx.stroke(lake);
-  const labelBoxes=[];
-  function tag(text,x,y,{size=20,fill='#fcf3da',ink='#29483f',tryLeft=true}={}){
+  const labelBoxes=[{x:13,y:14,w:40,h:47},{x:scaleMark.x-22,y:h-50,w:scaleMark.width+38,h:46}];
+  function tag(text,x,y,{size=20,fill='#fcf3da',ink='#29483f',leader=false}={}){
     if(!visible(x,y))return null;
     ctx.font='bold '+size+'px serif';
     const width=ctx.measureText(text).width+12,height=size+8;
-    const choices=[[x+9,y-height-2],[x+9,y+7],...(tryLeft?[[x-width-9,y-height-2],[x-width-9,y+7]]:[])];
+    const choices=[[x+9,y-height-2],[x+9,y+7],[x-width-9,y-height-2],[x-width-9,y+7]];
     const box=choices.find(([left,top])=>visible(left,top,2)&&visible(left+width,top+height,2)&&!labelBoxes.some(
       b=>left<b.x+b.w+3&&left+width>b.x-3&&top<b.y+b.h+3&&top+height>b.y-3
     ));
@@ -105,7 +153,14 @@ export function atlas(canvas,selected,choose,highlighted=[],detail={}) {
     const [left,top]=box;
     const area={x:left,y:top,w:width,h:height};
     labelBoxes.push(area);
-    ctx.fillStyle=fill;ctx.beginPath();ctx.roundRect(left,top,width,height,5);ctx.fill();
+    if(leader){
+      const [dx,dy]=[left+width/2-x,top+height/2-y],distance=Math.hypot(dx,dy);
+      ctx.beginPath();ctx.moveTo(x+dx*8/distance,y+dy*8/distance);ctx.lineTo(x+dx,y+dy);
+      ctx.strokeStyle='#4f675bbb';ctx.lineWidth=1.25;ctx.stroke();
+    }
+    ctx.fillStyle='#64503821';ctx.beginPath();ctx.roundRect(left,top+2,width,height,5);ctx.fill();
+    ctx.fillStyle=fill;ctx.strokeStyle='#a8987385';ctx.lineWidth=.9;
+    ctx.beginPath();ctx.roundRect(left,top,width,height,5);ctx.fill();ctx.stroke();
     ctx.fillStyle=ink;ctx.fillText(text,left+6,top+height-6);
     return area;
   }
@@ -113,19 +168,10 @@ export function atlas(canvas,selected,choose,highlighted=[],detail={}) {
     if(!visible(x,y,10))return;
     ctx.fillStyle='#42695e';ctx.font=size+'px serif';ctx.fillText(text,x,y);
   };
-  if(zoomed)captions('琵琶湖',...coords(136.081,35.303),18);
   if(!zoomed&&!district&&!journeyAreas){
     captions('日 本 海',...coords(133.5,39.0));
     captions('太 平 洋',...coords(142.0,30.4));
   }
-  ctx.save();ctx.clip(land,'evenodd');
-  // Small paper flecks tint each prefecture without inventing geography.
-  const flecks=['#fff5da54','#8c795035','#fff9e643'];
-  for(let i=0;i<410;i++){
-    ctx.fillStyle=flecks[i%flecks.length];
-    ctx.fillRect((i*179)%w,(i*337)%h,i%4?1:2,i%7?1:2);
-  }
-  ctx.restore();
   const labelHits=[],markerHits=[],features=[];
   const point=(x,y,r,color)=>{
     ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();
@@ -151,7 +197,7 @@ export function atlas(canvas,selected,choose,highlighted=[],detail={}) {
     const [x,y]=coords(town.lon,town.lat),current=town.id===detail.city;
     if(!visible(x,y,2))continue;
     point(x,y,current?9:6,current?'#a65b43':'#395f50');
-    const area=tag(town.name,x,y,{size:22});
+    const area=tag(town.name,x,y,{size:22,leader:true});
     if(area)labelHits.push({area,id:town.id,kind:'town'});
     markerHits.push({x,y,id:town.id,kind:'town',r:22});
   }
@@ -167,7 +213,7 @@ export function atlas(canvas,selected,choose,highlighted=[],detail={}) {
     // Prevent neighbouring discoveries from rendering as a single opaque dot.
     for(const [x,y] of current?positions:positions.slice(0,1)){
       if(!current&&markerHits.some(hit=>Math.hypot(hit.x-x,hit.y-y)<15))continue;
-      const color={parks:'#38694b',mountains:'#516d83',culture:'#a4533e',springs:'#944b68'}[place.kind];
+      const color=discoveryInks[place.kind]??'#535d50';
       features.push({x,y,current,color,id:place.id,name:place.name,kind:'feature',r:current?22:17});
       markerHits.push(features.at(-1));
     }
@@ -175,19 +221,43 @@ export function atlas(canvas,selected,choose,highlighted=[],detail={}) {
   features.sort((a,b)=>Number(a.current)-Number(b.current));
   for(const {x,y,current,color,name} of features){
     const r=current?9:6;
+    if(current){
+      ctx.beginPath();ctx.arc(x,y,14,0,Math.PI*2);ctx.fillStyle='#fff0c08c';ctx.fill();
+      ctx.strokeStyle=color;ctx.lineWidth=1.25;ctx.stroke();
+    }
     ctx.beginPath();ctx.moveTo(x,y-r);ctx.lineTo(x+r,y);ctx.lineTo(x,y+r);ctx.lineTo(x-r,y);ctx.closePath();
     ctx.fillStyle=color;ctx.fill();ctx.strokeStyle='#fff3d6';ctx.lineWidth=1.5;ctx.stroke();
-    if(current)tag(name,x,y,{size:18,ink:color});
+    if(current)tag(name,x,y,{size:18,ink:color,leader:true});
+  }
+  if(zoomed&&!journeyAreas){
+    const label='琵琶湖',size=18;
+    ctx.font=size+'px serif';
+    const width=ctx.measureText(label).width;
+    for(const [lon,lat] of [[136.118,35.334],[136.065,35.293],[136.169,35.389]]){
+      const [x,y]=coords(lon,lat),left=x-width/2,right=x+width/2;
+      if(!visible(left,y-size,4)||!visible(right,y,4))continue;
+      if(![[left,y-size],[right,y-size],[left,y],[right,y]].every(([a,b])=>ctx.isPointInPath(lake,a*density,b*density)))continue;
+      if(markerHits.some(hit=>Math.abs(x-hit.x)<width/2+8&&y-size-6<hit.y&&hit.y<y+6))continue;
+      captions(label,left,y,size);break;
+    }
   }
   ctx.save();ctx.translate(33,38);
-  ctx.strokeStyle='#49756a85';ctx.lineWidth=1;
-  ctx.beginPath();ctx.arc(0,4,14,0,Math.PI*2);ctx.stroke();
+  ctx.fillStyle='#fcf4dfbf';ctx.strokeStyle='#517465ad';ctx.lineWidth=1.15;
+  ctx.beginPath();ctx.arc(0,4,14,0,Math.PI*2);ctx.fill();ctx.stroke();
   ctx.fillStyle='#325b50';ctx.font='bold 13px serif';ctx.fillText('N',-5,-13);
   ctx.beginPath();ctx.moveTo(0,-9);ctx.lineTo(-6,11);ctx.lineTo(0,7);ctx.lineTo(6,11);ctx.closePath();ctx.fill();
   ctx.restore();
+  drawMapScale(ctx,scaleMark);
+  if(scene?.length>1){
+    ctx.save();ctx.beginPath();
+    for(const [index,anchor] of scene.entries())ctx[index?'lineTo':'moveTo'](...coords(anchor.lon,anchor.lat));
+    ctx.strokeStyle='#856648bb';ctx.lineWidth=2;ctx.setLineDash([3.5,5]);ctx.stroke();ctx.restore();
+  }
   for(const anchor of scene??[]){
     const [x,y]=coords(anchor.lon,anchor.lat);
-    if(visible(x,y,5))point(x,y,5,'#9b652c');
+    if(!visible(x,y,5))continue;
+    point(x,y,5,'#9b652c');
+    if(anchor.spot)tag(anchor.name.length>13?anchor.name.slice(0,12)+'…':anchor.name,x,y,{size:18,ink:'#715231',leader:true});
   }
   if(detail.live){
     const {lat,lon,accuracy}=detail.live;

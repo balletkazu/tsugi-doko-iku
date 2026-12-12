@@ -73,8 +73,26 @@ export async function verifyDayTrip(browser,origin,tile,errors,artifacts){
     await page.getByText('移動手段 · 新幹線',{exact:true}).waitFor();
     const [{id,mobility}]=(await state()).dayTrips;
     assert.equal(mobility.kind,'shinkansen');
-    assert.match(await page.getByRole('link',{name:'旅人を地図で見る'}).getAttribute('href'),new RegExp(`pref=JP-20.*ride=${id}`));
+    const atlasLink=page.getByRole('link',{name:'旅人を地図で見る'});
+    assert.match(await atlasLink.getAttribute('href'),new RegExp(`pref=JP-20.*ride=${id}`));
     if(artifacts)await page.screenshot({path:artifacts+'/day-trip-mobile.png',scale:'css'});
+    await atlasLink.tap();
+    await page.locator('#pref-choice').selectOption('JP-29');
+    await page.waitForURL(address=>address.hash.includes('pref=JP-29')&&address.hash.includes(`ride=${id}`));
+    await page.getByRole('searchbox',{name:'場所の名前'}).fill('法隆寺');
+    await page.locator('#atlas-search').getByRole('button',{name:'探す'}).tap();
+    await page.waitForFunction(()=>document.activeElement.id==='atlas-discover-heading');
+    await page.getByRole('listitem').filter({hasText:'法隆寺地域の仏教建造物'}).getByRole('link',{name:'地図で見る'}).tap();
+    await page.getByRole('link',{name:'ここで体験を残す'}).tap();
+    await page.getByRole('heading',{name:'旅を記録',exact:true}).waitFor();
+    assert.equal(await page.getByLabel('訪ねた場所').inputValue(),'法隆寺地域の仏教建造物');
+    assert.equal(await page.getByLabel('都道府県',{exact:true}).inputValue(),'JP-29');
+    assert.equal((await state()).entries?.length??0,0);
+    await page.getByRole('button',{name:'記録を確認'}).tap();
+    await page.getByLabel('ここまでの移動手段').selectOption('walk');
+    await page.getByRole('button',{name:'自分の体験として記録'}).tap();
+    await page.getByRole('heading',{name:'奈良県・法隆寺地域の仏教建造物',exact:true}).waitFor();
+    assert.equal((await state()).entries[0].dayTripSpot,'world-heritage:wh-660');
     await page.goto(origin+'#activity');
     await page.getByRole('link',{name:'今日の旅を開く'}).tap();
     await page.waitForURL(day);
@@ -84,6 +102,7 @@ export async function verifyDayTrip(browser,origin,tile,errors,artifacts){
     await page.getByLabel('訪ねた場所').fill('大正池');
     await page.getByRole('button',{name:'風景の撮影',exact:true}).tap();
     await page.getByRole('button',{name:'記録を確認'}).tap();
+    assert.equal(await page.getByLabel('ここまでの移動手段').inputValue(),'');
     await page.getByRole('button',{name:'自分の体験として記録'}).tap();
     await page.getByText('大正池の水鏡が図鑑に届きました。').waitFor();
     assert.equal((await state()).entries[0].source,'self-confirmed');
@@ -99,10 +118,13 @@ export async function verifyDayTrip(browser,origin,tile,errors,artifacts){
       await page.screenshot({path:artifacts+'/day-trip-photo-mobile.png',scale:'css'});
     }
     await page.getByRole('button',{name:'記録を確認'}).tap();
-    assert.equal((await state()).entries.length,1);
+    assert.equal(await page.getByLabel('ここまでの移動手段').inputValue(),'shinkansen');
+    await page.getByLabel('ここまでの移動手段').selectOption('bus');
+    assert.equal((await state()).entries.length,2);
     await page.getByRole('button',{name:'自分の体験として記録'}).tap();
     await page.getByRole('heading',{name:'長野県・梓川のほとり'}).waitFor();
     assert.equal((await state()).entries[0].dayTripId,id);
+    assert.equal((await state()).entries[0].dayTripMode,'bus');
     assert.ok(await page.evaluate(async()=>{
       const {read}=await import('/storage.js');
       return (await read('world')).entries[0].photo?.size>0;
@@ -111,7 +133,8 @@ export async function verifyDayTrip(browser,origin,tile,errors,artifacts){
     await page.getByRole('button',{name:'今日の旅を閉じる'}).tap();
     await page.getByRole('heading',{name:'旅を振り返る'}).waitFor();
     assert.equal((await state()).dayTrips.filter(trip=>trip.endedAt===null).length,0);
-    assert.deepEqual(await page.locator('.journey-totals strong').allTextContents(),['2','1','1']);
+    const rewards=new Set((await state()).entries.flatMap(entry=>entry.reward?.finds??[]));
+    assert.deepEqual(await page.locator('.journey-totals strong').allTextContents(),['3','1',String(rewards.size)]);
     await page.evaluate(()=>scrollTo(0,0));
     if(artifacts){
       await page.locator('#notice').waitFor({state:'hidden'});
@@ -119,7 +142,7 @@ export async function verifyDayTrip(browser,origin,tile,errors,artifacts){
     }
     await page.getByRole('link',{name:'この旅の絵日記'}).tap();
     await page.getByRole('heading',{name:'この旅の絵日記',exact:true}).waitFor();
-    assert.equal(await page.locator('.memory-card').count(),2);
+    assert.equal(await page.locator('.memory-card').count(),3);
   }finally{await context.close();}
   console.log('PASS opt-in motion, navigation stops, denial fallback, chosen transport, photo confirmation, keepsake, and recap.');
 }

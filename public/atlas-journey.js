@@ -1,18 +1,24 @@
 import {escapeHtml as e} from './core.js';
 import {dayTripUrl} from './day-trip.js';
-import {journeyModes} from './journey-modes.js';
+import {journeyModes,validJourneyMode} from './journey-modes.js';
 import {memoryUrl} from './toyama-trip.js';
 import {character,travelerAssets} from './traveler-art.js';
 import {prefectures} from './world-data.js';
+import {discoveryByKey} from './atlas-data.js';
 
 const areas=new Map(prefectures.map(pref=>[pref.id,pref]));
 const day=new Intl.DateTimeFormat('ja-JP',{month:'long',day:'numeric',timeZone:'Asia/Tokyo'});
-const validMode=kind=>Object.hasOwn(journeyModes,kind)?kind:'';
-const newest=(a,b)=>(b.date??0)-(a.date??0);
+const newest=(a,b)=>(b.date??0)-(a.date??0)||(b.dayTripOrder??0)-(a.dayTripOrder??0);
 const toPoint=(id,entry)=>{
   const pref=areas.get(id);
+  const spot=discoveryByKey(entry?.dayTripSpot);
+  if(spot?.prefs.length===1&&spot.prefs[0]===id&&spot.name.slice(0,80)===entry.place){
+    const [lat,lon]=spot.coords[0];
+    return {id,name:spot.name,lat,lon,spot:spot.id,entry:entry.id};
+  }
   return {id,name:pref.name,lat:pref.lat,lon:pref.lon,entry:entry?.id??null};
 };
+const pointSource=journey=>journey.points.some(point=>point.spot)?'記録した見どころ・都道府県の代表地点':'記録した都道府県の代表地点';
 
 export function atlasJourney(game,{pref,ride}={}){
   const all=(game.entries??[]).filter(entry=>entry.source==='self-confirmed'&&areas.has(entry.pref)).sort(newest);
@@ -22,16 +28,21 @@ export function atlasJourney(game,{pref,ride}={}){
   const last=memories[0]??(!selected?all.find(entry=>entry.pref===pref):null);
   const points=[];
   for(const entry of [...(selected?memories:last?[last]:[])].reverse()){
-    const point=toPoint(entry.pref,entry);
-    if(points.at(-1)?.id===point.id)points[points.length-1]=point;
-    else points.push(point);
+    const point={...toPoint(entry.pref,entry),arrival:validJourneyMode(entry.dayTripMode)};
+    const previous=points.at(-1);
+    if(previous?.id===point.id&&(!previous.spot||!point.spot||previous.spot===point.spot)){
+      if(previous.spot&&!point.spot)points[points.length-1]={...previous,entry:point.entry};
+      else points[points.length-1]={...point,arrival:previous.spot===point.spot?previous.arrival:point.arrival};
+    }else points.push(point);
   }
+  const segments=points.slice(1).map((to,index)=>({from:points[index],to,mode:to.arrival}));
   const time=last?.date??selected?.startedAt;
   if(!points.length&&!areas.has(selected?.pref))return null;
-  const chosen=validMode(selected?.mobility?.kind);
+  const chosen=validJourneyMode(selected?.mobility?.kind);
   return {
-    points,planned:points.length?null:toPoint(selected.pref),
-    mode:chosen||validMode(last?.activity),modeSource:chosen?'selected':'entry',
+    points,segments,planned:points.length?null:toPoint(selected.pref),
+    mode:segments.length?segments.find(segment=>segment.mode)?.mode??'':last?validJourneyMode(last.dayTripMode)||validJourneyMode(last.activity):chosen,
+    modeSource:chosen&&!last?'selected':'entry',
     tripId:selected?.id,entry:last?.id,looks:last?.avatar??selected?.avatar,
     date:Number.isFinite(time)?day.format(time):'',active:selected?.endedAt===null
   };
@@ -41,20 +52,21 @@ export function atlasJourneyCard(journey){
   if(!journey)return '';
   const end=journey.points.at(-1)??journey.planned;
   const start=journey.points[0];
-  const route=start?.id&&start.id!==end.id?`${start.name}から${end.name}へ`:end.name;
+  const route=journey.segments.length?(start.id===end.id&&start.spot===end.spot?`${end.name}に戻る旅`:`${start.name}から${end.name}へ`):end.name;
   const mode=journey.mode?journeyModes[journey.mode]:'';
   const detail=journey.tripId?dayTripUrl(journey.tripId):memoryUrl(journey.entry);
   return `<section class="atlas-journey-card" aria-labelledby="atlas-journey-title">
     <div class="atlas-journey-art${journey.mode?' mode-'+e(journey.mode):''}" aria-hidden="true"></div>
     <div class="atlas-journey-info"><small>${journey.active?'旅の途中':'旅の思い出'}${journey.date?' · '+e(journey.date):''}</small>
       <h2 id="atlas-journey-title">${e(route)}</h2>
-      <p>${journey.planned?'手帖で選んだ行き先':journey.points.length>1?'記録した都道府県を代表地点でたどる':'記録した都道府県の代表地点'}</p>
-      ${mode?`<p>${journey.modeSource==='selected'?'選んだ移動手段':'絵日記に残した体験'} · ${e(mode)}</p>`:''}
+      <p>${journey.planned?'手帖で選んだ行き先':journey.points.length>1&&!journey.points.some(point=>point.spot)?'記録した都道府県を代表地点でたどる':pointSource(journey)}</p>
+      ${mode&&!journey.segments.length?`<p>${journey.modeSource==='selected'?'選んだ移動手段':'絵日記に残した体験'} · ${e(mode)}</p>`:''}
       <div class="atlas-journey-actions">
         <button class="world-btn alt" type="button" data-atlas-replay aria-pressed="false">${journey.points.length>1?'旅をたどる':'地図に旅人を表示'}</button>
         <a class="world-text" href="${e(detail)}">${journey.tripId?'この旅の手帖':'この旅の絵日記'}</a>
       </div>
-    </div></section>`;
+    </div>${journey.segments.length?`<details class="atlas-journey-segments" ${journey.segments.length<=3?'open':''}><summary>移動の記録 · ${journey.segments.length}区間</summary>
+      <ol>${journey.segments.map(({from,to,mode:kind})=>`<li><span>${e(from.name)} → ${e(to.name)}</span><strong>${e(journeyModes[kind]??'記録なし')}</strong></li>`).join('')}</ol></details>`:''}</section>`;
 }
 
 export const atlasMarkers=`<div class="atlas-marker-layer" aria-hidden="true">
@@ -81,15 +93,27 @@ export function mountAtlasJourney(root,{journey,avatar,reduced,paint}){
   const replayButton=root.querySelector('[data-atlas-replay]');
   const replay=root.querySelector('[data-atlas-replay-marker]');
   const curtain=root.querySelector('[data-atlas-view-note]');
+  const modeNote=root.querySelector('[data-atlas-mode-note]');
   const view=root.querySelector('.atlas-map-view');
   const zoomControls=[...root.querySelectorAll('[data-atlas-scale]')];
   const listeners=new AbortController();
   const options={signal:listeners.signal};
   const replayLabel=replayButton?.textContent;
   const points=journey?.points.length?journey.points:journey?.planned?[journey.planned]:[];
-  const motion=reduced?'look':['walk','hike'].includes(journey?.mode)?'walk':'look';
   let projection,live=null,replaying=false,replayPoint=null,running=false,closed=false,expires,stale,watch=null,frame=0,generation=0;
   let zoomWasDisabled=[];
+  let currentMode='';
+  const picture=replay.querySelector('canvas');
+  const looks=journey?.looks??avatar;
+
+  function showMode(kind){
+    if(currentMode)replay.classList.remove('mode-'+currentMode);
+    currentMode=kind;
+    if(kind)replay.classList.add('mode-'+kind);
+    modeNote.textContent=journeyModes[kind]??'移動手段の記録なし';
+    modeNote.hidden=!replaying;
+    if(replaying)character(picture,looks,'look',0);
+  }
 
   function refresh(){
     projection=paint({live,replayPoints:replaying?points:null});
@@ -100,7 +124,7 @@ export function mountAtlasJourney(root,{journey,avatar,reduced,paint}){
     curtain.hidden=!(replaying||live&&!liveMarker.hidden);
     if(!curtain.hidden){
       curtain.dataset.atlasSource=replaying?'replay':'gps';
-      curtain.textContent=replaying?(journey.planned?'行き先の代表地点（演出）':'記録した都道府県の代表地点（演出）'):`現在地（測位） · 約${accuracy}`;
+      curtain.textContent=replaying?`${journey.planned?'行き先の代表地点':pointSource(journey)}（演出）`:`現在地（測位） · 約${accuracy}`;
     }
   }
 
@@ -151,6 +175,7 @@ export function mountAtlasJourney(root,{journey,avatar,reduced,paint}){
     if(!replaying)return;
     cancelAnimationFrame(frame);replaying=false;replayPoint=null;
     replayButton.textContent=replayLabel;replayButton.setAttribute('aria-pressed','false');
+    showMode('');
     zoomControls.forEach((control,index)=>{control.disabled=zoomWasDisabled[index];});
     refresh();
   }
@@ -163,27 +188,32 @@ export function mountAtlasJourney(root,{journey,avatar,reduced,paint}){
     zoomWasDisabled=zoomControls.map(control=>control.disabled);
     for(const control of zoomControls)control.disabled=true;
     replayButton.textContent='旅人の表示を閉じる';replayButton.setAttribute('aria-pressed','true');
+    const segments=journey.segments;
+    showMode(segments.length?segments[0].mode:journey.mode);
     refresh();
     view.scrollIntoView({block:'nearest',behavior:reduced?'instant':'smooth'});
-    if(reduced||points.length<2){replayPoint=points.at(-1);move(replay,replayPoint);return;}
+    if(reduced||!segments.length){
+      if(segments.length)showMode(segments.at(-1).mode);
+      replayPoint=points.at(-1);move(replay,replayPoint);return;
+    }
     let started;
     const render=now=>{
       started??=now;
       const elapsed=(now-started)/(travelSeconds*1000);
-      const index=Math.min(points.length-2,Math.floor(elapsed));
-      const from=points[index],to=points[index+1];
+      const index=Math.min(segments.length-1,Math.floor(elapsed));
+      const {from,to,mode}=segments[index];
+      if(mode!==currentMode)showMode(mode);
       const t=Math.min(1,elapsed-index);
       replayPoint={lat:from.lat+(to.lat-from.lat)*t,lon:from.lon+(to.lon-from.lon)*t};
       move(replay,replayPoint);
-      if(motion==='walk')character(replay.querySelector('canvas'),looks,motion,Math.floor(elapsed*10));
-      if(elapsed<points.length-1)frame=requestAnimationFrame(render);
-      else character(replay.querySelector('canvas'),looks,'look',0);
+      const moving=elapsed<segments.length;
+      if(moving&&['walk','hike'].includes(mode))character(picture,looks,'walk',Math.floor(elapsed*10));
+      if(!moving)character(picture,looks,'look',0);
+      if(moving)frame=requestAnimationFrame(render);
     };
     frame=requestAnimationFrame(render);
   }
 
-  const looks=journey?.looks??avatar;
-  if(journey?.mode)replay.classList.add('mode-'+journey.mode);
   if(reduced)replay.dataset.quiet='';
   for(const [marker,appearance] of [[liveMarker,avatar],[replay,looks]]){
     const picture=marker.querySelector('canvas');

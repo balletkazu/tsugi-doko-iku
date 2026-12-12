@@ -135,10 +135,16 @@
 .mode-nightbus { --mode-x: 0%; --mode-y: 66.6667%; }
 .mode-boat { --mode-x: 33.3333%; --mode-y: 66.6667%; }
 .mode-plane { --mode-x: 66.6667%; --mode-y: 66.6667%; }
-.atlas-view-note {
+.atlas-view-labels {
   position: absolute;
   inset: .6rem .6rem auto auto;
   max-width: calc(100% - 3.5rem);
+  display: grid;
+  justify-items: end;
+  gap: .25rem;
+  pointer-events: none;
+}
+.atlas-view-note {
   padding: .24rem .57rem;
   border: 1px solid #bc9b6b;
   border-radius: .45rem;
@@ -148,6 +154,7 @@
   pointer-events: none;
 }
 .atlas-view-note[data-atlas-source=gps] { background: #eff8fa; border-color: #82aeb9; color: #234e6f; }
+.atlas-mode-note { background:#48604b; border-color:#48604b; color:#fff8e7; }
 .atlas-location-note {
   display: grid;
   gap: .17rem;
@@ -174,6 +181,11 @@
 .atlas-journey-info p { margin: 0; font-size: .77rem; line-height: 1.45; }
 .atlas-journey-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .3rem .75rem; margin-top: .38rem; }
 .atlas-journey-actions>* { min-height: 42px; font-size: .8rem; }
+.atlas-journey-segments { grid-column:1/-1; border-top:1px solid #d8c6a4; padding:.35rem .2rem 0; }
+.atlas-journey-segments summary { font-size:.82rem; font-weight:650; cursor:pointer; }
+.atlas-journey-segments ol { display:grid; gap:.35rem; list-style:none; margin:.5rem 0 .1rem; padding:0; }
+.atlas-journey-segments li { display:flex; flex-wrap:wrap; justify-content:space-between; gap:.25rem .65rem; font-size:.8rem; }
+.atlas-journey-segments strong { color:#435a46; }
 .atlas-pref-links { margin-top: .7rem; }
 .atlas-pref-links a { min-height: 42px; padding-inline: .65rem; background: #f0efe0; }
 .atlas-editions-menu {
