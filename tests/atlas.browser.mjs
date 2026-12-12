@@ -51,9 +51,12 @@ try{
   await page.getByRole('button',{name:'見どころ検索'}).tap();
   assert.equal(await page.evaluate(()=>document.activeElement.id),'atlas-discover-heading');
   await page.getByRole('navigation',{name:'見どころの分野'}).getByRole('link',{name:'文化・遺産'}).tap();
+  await page.getByRole('link',{name:'文化・遺産',exact:true}).and(page.locator('[aria-current=page]')).waitFor();
   const question=page.getByRole('searchbox',{name:'場所の名前'});
   await question.fill('法隆寺');
   await page.locator('#atlas-search').getByRole('button',{name:'探す'}).tap();
+  await page.waitForURL(address=>new URLSearchParams(address.hash.split('?')[1]).get('q')==='法隆寺');
+  await page.waitForFunction(()=>document.activeElement.id==='atlas-discover-heading');
   const result=page.locator('.atlas-spotlist li').filter({hasText:'法隆寺地域の仏教建造物'});
   await result.getByText('法隆寺地域の仏教建造物',{exact:true}).waitFor();
   assert.equal(await result.count(),1);

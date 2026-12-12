@@ -39,7 +39,8 @@ try{
     const matrix=await browser.newContext({viewport:{width:1060,height:860},deviceScaleFactor:2,reducedMotion:'reduce'});
     const compare=await matrix.newPage();
     compare.on('pageerror',error=>errors.push(error.message));
-    await compare.goto(origin);
+    await compare.route(origin+'/render-matrix',route=>route.fulfill({contentType:'text/html',body:'<!doctype html><html lang="ja"><meta charset="utf-8"><title>靴の描画比較</title><body></body></html>'}));
+    await compare.goto(origin+'/render-matrix');
     const cases=await compare.evaluate(async()=>{
       const {styles}=await import('/style-catalog.js');
       const {approvedTurns,turnSequence}=await import('/avatar-frame.js');
@@ -47,7 +48,7 @@ try{
       const panel=document.createElement('main');
       panel.id='journey-shoe-comparison';
       Object.assign(panel.style,{background:'#eee4cd',color:'#32493f',padding:'12px',font:'15px sans-serif'});
-      document.body.replaceChildren(panel);
+      document.body.append(panel);
       const stylesWithArtwork=styles.shoes.filter(x=>x.journeyRow!==undefined);
       let paints=0;
       function sample(a,direction,pose,frame){
