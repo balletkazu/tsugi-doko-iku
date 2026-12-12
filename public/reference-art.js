@@ -6,6 +6,7 @@ import {bodyFrame,equipmentSlots,fittedSeparates,referenceOutfit,sockets} from '
 import {hairPalette,skinPalette,clothPalette} from './avatar-palette.js';
 import {styles} from './style-catalog.js';
 import {channelsOf,lightness,toneValue,skinInk} from './material-color.js';
+import {fitTravelHat} from './travel-hats.js';
 
 const CELL=256;
 const fileNames=['heads','heads-material','heads-features','clothes','clothes-material','gear','hats'];
@@ -274,12 +275,15 @@ export function referenceHeadGeometry(a,turn,hair){
 }
 export function referenceHat(a,turn,shape){
   if(!a.hat)return null;
+  const widthRatio=Math.min(1.06,Math.max(.90,shape.w/46));
+  const row=styles.hat[a.hat].travelRow;
+  if(row!==undefined)return fitTravelHat(row,turn.index,widthRatio,shape.axis,shape.temple);
   const i=(a.hat-1)*5+turn.index,{w:pw,h:ph}=sample('hats',i);
-  const styles=[{width:50,visit:0},{width:42,visit:.5},{width:47,visit:-.4},{width:46,visit:-1.3}][a.hat-1];
-  const width=styles.width*Math.min(1.06,Math.max(.90,shape.w/46))*(turn.index===2?.88:1);
+  const legacy=[{width:50,visit:0},{width:42,visit:.5},{width:47,visit:-.4},{width:46,visit:-1.3}][a.hat-1];
+  const width=legacy.width*widthRatio*(turn.index===2?.88:1);
   const h=Math.min(width*ph/pw,a.hat===2?28:30);
   const cx=shape.axis+(turn.index===2?-2.4:turn.index===1?1.7:0);
-  const seat=shape.temple+styles.visit;
+  const seat=shape.temple+legacy.visit;
   return {i,x:cx-width/2,y:seat-h,width,h,seat,cx};
 }
 function hairUnderHat(ctx,hat){

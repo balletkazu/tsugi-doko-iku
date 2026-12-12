@@ -5,6 +5,7 @@ import {materialGuides} from './material-guides.js';
 import {channelsOf as rgb,lightness,toneValue,skinInk,pigmentWeights} from './material-color.js';
 import {styles} from './style-catalog.js';
 import {drawJourneyFootwear} from './journey-footwear.js';
+import {drawTravelHat,fitTravelHat,travelHatSheet} from './travel-hats.js';
 import {collectionItem} from './item-catalog.js';
 import {authoredTurn,referenceHair,referenceOutfit,resolvedTurn} from './avatar-frame.js';
 import {referenceAssets,referenceReady,referenceOptionReady,missingWardrobeLayers,referenceBody,referencePack,referenceTorsoGear,
@@ -15,8 +16,9 @@ export {facings};
 
 const core=['head-core','head-core-map','garments','garments-map','wardrobe','wardrobe-map','details','headwear','footwear','regional-objects'];
 const journeyShoes='journey-footwear';
-const addon=new Set(['head-cuts-a-v1','head-cuts-b-v1','atelier-towns','local-crafts',journeyShoes]);
+const addon=new Set(['head-cuts-a-v1','head-cuts-b-v1','atelier-towns','local-crafts',journeyShoes,travelHatSheet]);
 const journeyShoeRow=a=>styles.shoes[a.shoes].journeyRow;
+const travelHatRow=a=>styles.hat[a.hat].travelRow;
 const images=new Map();
 const painted=new Map();
 const normalized=new WeakMap();
@@ -40,7 +42,7 @@ function additions(a){
   const parts=[referenceHair.has(a.hair)?null:faces(a),styles.outfit[a.outfit].sheet].filter(name=>addon.has(name));
   const art=a.pin&&collectionItem(a.pin)?.sheet;
   return [...new Set([...parts.flatMap(part=>[part,part+'-map']),...(addon.has(art)?[art]:[]),
-    ...(journeyShoeRow(a)===undefined?[]:[journeyShoes])])];
+    ...(journeyShoeRow(a)===undefined?[]:[journeyShoes]),...(travelHatRow(a)===undefined?[]:[travelHatSheet])])];
 }
 function readAll(names){
   return Promise.all(names.map(name=>{sheet(name);return images.get(name).ready;}));
@@ -276,10 +278,12 @@ function eyewear(ctx,a,shape,view){
     prop(ctx,index,eyeX-w/2,y-5.6,w,11);
   }
 }
-function head(ctx,a,pose,blink,view,headroom){
+function head(ctx,a,pose,blink,view,turn,headroom){
   const tuning=a.tune?.face??{},shape=headShape(a,view);
   const index=(a.hat-1)*4+view.angle;
-  const mount=a.hat?fitHat(a.hat,view,shape.headWidth,headroom,headwear[index]):null;
+  const row=travelHatRow(a);
+  const mount=!a.hat?null:row===undefined?fitHat(a.hat,view,shape.headWidth,headroom,headwear[index]):
+    fitTravelHat(row,turn.index,Math.max(1,Math.min(1.25,shape.headWidth/44)),0,-22,headroom);
   ctx.save();
   ctx.translate((tuning.x??0)*.3,(tuning.y??0)*.33);
   ctx.rotate((tuning.angle??0)*Math.PI/190);
@@ -287,7 +291,10 @@ function head(ctx,a,pose,blink,view,headroom){
   if(mount)behindBrim(ctx,mount,a);
   paintHead(ctx,a,shape,view,pose,blink,mount);
   eyewear(ctx,a,shape,view);
-  if(mount)drawCell(ctx,sheet('headwear'),index,mount.x,mount.y,mount.w,mount.h,headwear[index]);
+  if(mount){
+    if(row===undefined)drawCell(ctx,sheet('headwear'),index,mount.x,mount.y,mount.w,mount.h,headwear[index]);
+    else drawTravelHat(ctx,sheet(travelHatSheet),mount);
+  }
   if(a.accessory===3){
     const y=mount?mount.seat+2:-25;
     prop(ctx,10,view.side?-17:-25,y,14,9);
@@ -462,7 +469,8 @@ function referenceFace(ctx,a,shape,mount,turn,pose,blink){
   earring();
   referenceGlasses(ctx,a,shape,turn);
   referenceHairAndSkin(ctx,a,shape,mount,'front');
-  drawReferenceHat(ctx,mount,turn,a.hat);
+  if(travelHatRow(a)===undefined)drawReferenceHat(ctx,mount,turn,a.hat);
+  else drawTravelHat(ctx,sheet(travelHatSheet),mount);
   if(a.accessory===3&&turn.index<3)prop(ctx,10,shape.axis+10,shape.temple+(mount?8:2),9,5.8);
 }
 function drawCharacter(canvas,a,inputPose,frame){
@@ -476,6 +484,7 @@ function drawCharacter(canvas,a,inputPose,frame){
   if(referenceOutfit.has(a.outfit)?!referenceOptionReady(a.outfit):!materialReady(styles.outfit[a.outfit].sheet))a={...a,outfit:0,bottom:0,outer:0};
   if((referenceHair.has(a.hair)||referenceOutfit.has(a.outfit))&&!referenceReady())return;
   if(journeyShoeRow(a)!==undefined&&!available(journeyShoes))a={...a,shoes:0};
+  if(travelHatRow(a)!==undefined&&!available(travelHatSheet))a={...a,hat:0};
   const direction=resolvedTurn(a,requested);
   const view=rigView(direction),turn=authoredTurn(direction);
   const pose=inputPose==='walk'&&direction!==requested?'look':visibleMotion(inputPose);
@@ -529,7 +538,7 @@ function drawCharacter(canvas,a,inputPose,frame){
   }else{
     ctx.save();ctx.translate(step*.65,garment.neck+1+breathe);
     ctx.rotate(pose==='read'?.07:step*.025);
-    head(ctx,a,pose,blink,view,groundY/height+garment.neck);
+    head(ctx,a,pose,blink,view,turn,groundY/height+garment.neck);
     ctx.restore();
   }
   ctx.restore();

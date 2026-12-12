@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
 import {join} from 'node:path';
 
 export async function verifyCompanionExchange(browser,origin,errors){
@@ -105,6 +106,39 @@ export async function verifyCompanionExchange(browser,origin,errors){
     await recipient.getByRole('link',{name:'前庭の展示室'}).waitFor();
     await checkWidth(recipient);
     await capture(recipient,'companion-exchange-memory');
+    assert.equal(await recipient.getByRole('link',{name:'おとも旅の記念絵を作る'}).count(),0);
+    await recipient.getByRole('button',{name:'参加する予定'}).tap();
+    await recipient.getByRole('link',{name:'おとも旅の記念絵を作る'}).tap();
+    await recipient.getByRole('heading',{name:'おとも旅の記念絵',exact:true}).waitFor();
+    const illustration=recipient.locator('[data-companion-illustration] canvas');
+    const saveImage=recipient.getByRole('button',{name:'記念絵を画像に保存'});
+    await recipient.waitForFunction(()=>!document.querySelector('[data-save-companion-image]').disabled);
+    assert.match(await illustration.getAttribute('aria-label'),/自分の旅人と創作の旅人/);
+    assert.doesNotMatch(await illustration.getAttribute('aria-label'),/京都府/);
+    await checkWidth(recipient);
+    await capture(recipient,'companion-illustration-320');
+    const drawing=await illustration.evaluate(canvas=>canvas.toDataURL());
+    await recipient.getByLabel('風景の絵柄').selectOption('island');
+    await recipient.waitForFunction(()=>!document.querySelector('[data-save-companion-image]').disabled);
+    assert.notEqual(await illustration.evaluate(canvas=>canvas.toDataURL()),drawing);
+    await recipient.getByRole('checkbox',{name:'京都府を添える'}).check();
+    await recipient.waitForFunction(()=>!document.querySelector('[data-save-companion-image]').disabled);
+    assert.match(await illustration.getAttribute('aria-label'),/京都府/);
+    assert.equal(await recipient.getByText('前庭の展示室').count(),0);
+    await recipient.setViewportSize({width:390,height:844});
+    await checkWidth(recipient);
+    await capture(recipient,'companion-illustration-390');
+    const beforeDownload=await loadWorld(recipient);
+    const nextDownload=recipient.waitForEvent('download');
+    await saveImage.tap();
+    const download=await nextDownload;
+    assert.equal(download.suggestedFilename(),'おとも旅の記念絵.jpg');
+    const file=await readFile(await download.path());
+    assert.equal(file.readUInt16BE(0),0xffd8);
+    assert.equal(file.includes(Buffer.from('Exif\0\0')),false);
+    assert.deepEqual(await loadWorld(recipient),beforeDownload);
+    await recipient.setViewportSize({width:320,height:720});
+    await recipient.getByRole('link',{name:'旅の予定へ戻る'}).tap();
     await recipient.getByRole('link',{name:'この地域の地図'}).tap();
     await recipient.getByRole('heading',{name:'日本地図'}).waitFor();
 
@@ -155,5 +189,5 @@ export async function verifyCompanionExchange(browser,origin,errors){
     await senderContext.close();
     await recipientContext.close();
   }
-  console.log('PASS private invitation, reply, and real journey postcard links in separate 390px and 320px browsers, explicit consent, revisions, local visibility, personal diary and atlas links.');
+  console.log('PASS private invitation, reply, and real journey postcard links in separate 390px and 320px browsers, explicit consent, revisions, local visibility, and local keepsake JPEG after an accepted and confirmed journey.');
 }

@@ -2,6 +2,7 @@ import {escapeHtml as e} from './core.js';
 import {link} from './ui.js';
 import {prefectures,regions} from './world-data.js';
 import {isPostcardRoute,mountJourneyPostcards,postcardEntry,postcardScreen} from './journey-postcard.js';
+import {companionIllustration,illustrationMemory,mountCompanionIllustration} from './companion-illustration.js';
 
 export const inviteThemes={
   walk:['街や水辺を歩く','walk'],
@@ -46,6 +47,7 @@ function shareUrl(key,payload,base){
 export const sharedTrips=game=>game.companions?.sharedTrips??[];
 export const sharedTrip=(game,id)=>sharedTrips(game).find(trip=>trip.id===id);
 export const ticketUrl=id=>'#companions?'+new URLSearchParams({ticket:id});
+const illustrationUrl=id=>'#companions?'+new URLSearchParams({ticket:id,illustrate:'1'});
 const activityUrl=id=>'#activity?'+new URLSearchParams({co:id});
 const atlasUrl=pref=>'#atlas?'+new URLSearchParams({pref});
 
@@ -162,6 +164,7 @@ function replyPreview(game,reply){
 }
 function ticket(invite,entries,today){
   const memories=entries.filter(entry=>entry.sharedTripId===invite.id);
+  const illustration=illustrationMemory(invite,memories,today);
   const showButton=(archived,label)=>`<button type="button" class="text-link" data-world="archive-companion-invite" data-id="${e(invite.id)}" data-archived="${archived}">${label}</button>`;
   const savedMemories=memories.length?`<ul class="exchange-memories">${memories.map(entry=>`<li>${link('#memories?'+new URLSearchParams({entry:entry.id}),entry.place||'この旅の絵日記','arrow','text-link')}</li>`).join('')}</ul>`:'';
   if(invite.archived)return section('非表示にした旅の予定',`${details(invite)}<p>この端末の予定一覧から外しています。</p>
@@ -172,7 +175,7 @@ function ticket(invite,entries,today){
     <div><p>${invite.date>today?'行きたい場所を探して、一緒に旅の支度を。':'旅先で自分が出会ったものを、旅人と絵日記へ。'}</p>
     <div class="actions">${link(atlasUrl(invite.pref),'この地域の地図','pin','text-link')}
     ${invite.date<=today?`${link('#activity?'+new URLSearchParams({today:'1',co:invite.id}),'旅人と出かける','route','text-link')}${link(activityUrl(invite.id),'自分の体験を記録','edit','text-link')}`:''}</div></div></div>
-    ${savedMemories}${replyPanel(invite)}
+    ${savedMemories}${illustration?link(illustrationUrl(invite.id),'おとも旅の記念絵を作る','edit','text-link'):''}${replyPanel(invite)}
     <details class="exchange-manage"><summary>この端末の予定の整理</summary><p>絵日記はそのまま残ります。送ったリンクは引き続き相手が開けます。</p>
     ${showButton(true,'予定を非表示にする')}</details>
     ${link('#companions','予定の一覧へ','back','text-link')}`);
@@ -191,6 +194,12 @@ export function exchangeScreen(game,params,today){
   }
   if(params.has('ticket')){
     const invite=sharedTrip(game,params.get('ticket'));
+    if(invite&&params.get('illustrate')==='1'){
+      const memory=illustrationMemory(invite,game.entries??[],today);
+      const back=ticketUrl(invite.id);
+      if(memory)return companionIllustration(invite,memory,back);
+      return section('記念絵を作るには',`<p>参加する予定があり、自分が体験した記録を手帖に残すと作れます。</p>${link(back,'旅の予定へ戻る','back','text-link')}`);
+    }
     if(invite)return ticket(invite,game.entries??[],today);
   }
   const trips=sharedTrips(game),active=trips.filter(trip=>!trip.archived),archived=trips.filter(trip=>trip.archived);
@@ -205,7 +214,15 @@ export function exchangeScreen(game,params,today){
     ${archived.length?`<details class="exchange-manage"><summary>非表示の予定（${archived.length}件）</summary>${list(archived)}</details>`:''}`):'')+postcardEntry();
 }
 export function mountExchange(root,base=location.href,options){
-  if(options)mountJourneyPostcards(root,base,options);
+  if(options){
+    mountJourneyPostcards(root,base,options);
+    if(root.querySelector('[data-companion-illustration]')){
+      const params=new URLSearchParams(new URL(base).hash.split('?')[1]);
+      const invite=sharedTrip(options.game,params.get('ticket'));
+      const today=new Intl.DateTimeFormat('sv-SE',{dateStyle:'short',timeZone:'Asia/Tokyo'}).format();
+      mountCompanionIllustration(root,illustrationMemory(invite,options.game.entries??[],today));
+    }
+  }
   for(const input of root.querySelectorAll('[data-exchange-url]')){
     const invite=decodeInvite(input.dataset.exchangeUrl);
     if(invite)input.value=invitationUrl(invite,base);

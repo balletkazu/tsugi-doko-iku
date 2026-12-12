@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
+import {verifyTravelHats} from './travel-hats.browser.mjs';
 
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
 const origin='http://127.0.0.2:3421';
@@ -96,7 +97,22 @@ try{
     await page.getByRole('link',{name:'庭',exact:true}).tap();
     await page.getByText('夏の昼',{exact:true}).waitFor();
     if(process.env.ARTIFACT_DIR)await page.screenshot({path:process.env.ARTIFACT_DIR+'/journey-garden-summer.png',scale:'css'});
+    await page.evaluate(async()=>{
+      const {update}=await import('/storage.js');
+      const now=Date.now();
+      await update('world',(world={})=>({...world,dayTrips:[{id:'return-test',startedAt:now-60000,endedAt:now-1000,steps:[]}],
+        entries:[{id:'return-entry',source:'self-confirmed',date:now-10000,activity:'walk',place:'潮風の歩道',dayTripId:'return-test'}]}));
+    });
+    await page.reload();
+    await page.getByRole('button',{name:'旅人に話しかける'}).tap();
+    await page.getByRole('status').filter({hasText:'潮風の歩道で見た景色、一緒に思い出そう。'}).waitFor();
+    if(process.env.ARTIFACT_DIR){
+      await page.evaluate(async()=>{const img=new Image();img.src='/assets/world/open-garden.webp';await img.decode();});
+      await page.clock.runFor(480);
+      await page.screenshot({path:process.env.ARTIFACT_DIR+'/travel-homecoming-mobile.png',scale:'css'});
+    }
+    console.log('PASS 72 renders, lazy mobile try-on, offline look restore, keyboard greeting, live Japan-time season update and homecoming memory.');
+    await verifyTravelHats(browser,origin,errors);
     assert.deepEqual(errors,[]);
-    console.log('PASS 72 renders, lazy mobile try-on, offline look restore, keyboard greeting and live Japan-time season update.');
   }finally{await browser.close();}
 }finally{server.kill();}

@@ -7,7 +7,7 @@ import {relicIcons} from './item-catalog.js';
 import {character,ornament} from './world-art.js';
 import {homeAreas,coverings,coveringsFor,homeProjection,furniture,furnitureForArea,homeStock,readHome,canPlace,footprint,homePath,around} from './home-layout.js';
 
-import {homeIdleKinds,homeLine,homeTime} from './companion-life.js';
+import {homecomingMemory,homeIdleKinds,homeLine,homeTime} from './companion-life.js';
 
 const textures=['./assets/world/empty-room.webp','./assets/world/open-garden.webp'];
 const furnitureSheet='./assets/atelier/furnishings.webp';
@@ -24,6 +24,7 @@ export function homesteadScreen(game,avatar,id,edit,guide='',title=''){
     ${edit?'<button type="button" class="house-save" data-house="save">配置を保存</button>':'<a class="house-save" href="#decorate'+(area==='room'?'':'/'+area)+'">模様替え</a>'}</header>
     <nav class="house-areas" aria-label="家と庭">${['room','garden',...layout.additions].map(zone=>areaLink(zone,edit)).join('')}${edit?'':`<span class="house-time">${time.season}の${time.label}</span>`} ${edit&&layout.additions.length<2?`<button type="button" data-house="expand">＋ 広げる</button>`:''}</nav>
     <div class="house-stage"><canvas data-home-view aria-label="${homeAreas[area].name}の風景、家具、旅人。${edit?'矢印キーで移動、Enterで決定':'矢印キーで場所を選び、Enterで移動。旅人のマスでEnterを押すと話しかけます'}" tabindex="0"></canvas>
+    ${edit?'':'<button type="button" class="house-talk" data-house="greet" aria-label="旅人に話しかける">話す</button>'}
     <div class="house-map-control">${option('zoom-out','−')}${option('zoom-in','＋')}</div>
     <p data-house-status role="status"></p><div class="house-choices" hidden></div></div>
     ${edit?`<div class="house-dock"><nav aria-label="模様替えの種類">${option('objects','家具',true)}${option('styles',homeAreas[area].outside?'外観':'壁・床')}${option('pictures','写真')}</nav><div class="house-toolbox"></div></div>`:
@@ -226,7 +227,7 @@ export function mountHomestead(root,{game,avatar,reduced,commit,notify,focusItem
     clearTimeout(rest);
     cancelAnimationFrame(animation);
     if(queue.length){cell=toTile(actor);queue=[];pending=null;}
-    facing='south';pose='joy';tell(homeLine(time,greetingIndex++,recent));request();
+    facing='south';pose='joy';tell(homeLine(time,greetingIndex++,recent,homecomingMemory(game)));request();
     rest=setTimeout(()=>{pose='look';tell('');request();},4600);
   }
   function place(item){
@@ -421,6 +422,7 @@ export function mountHomestead(root,{game,avatar,reduced,commit,notify,focusItem
       case 'objects':case 'styles':case 'pictures':mode=b.dataset.house;armed=null;refreshTools();request();break;
       case 'zoom-in':setZoom(cam.z*1.21);break;
       case 'zoom-out':setZoom(cam.z/1.21);break;
+      case 'greet':greet();break;
       case 'rotate':{const item=objects().find(x=>x.id===selected);if(item)place({...item,r:(item.r+1)%4});break;}
       case 'remove':layout.items[area]=objects().filter(x=>x.id!==selected);selected=null;dirty=true;refreshTools();request();break;
       case 'list':

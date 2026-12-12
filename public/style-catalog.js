@@ -66,7 +66,10 @@ const rows = {
   ],
   hat:[
     {id:'none',name:'なし'}, {id:'straw-trail',name:'山歩き帽'},
-    {id:'rib-knit',name:'ニット帽'}, {id:'indigo-cap',name:'キャップ'}, {id:'leaf-beret',name:'ベレー'}
+    {id:'rib-knit',name:'ニット帽'}, {id:'indigo-cap',name:'キャップ'}, {id:'leaf-beret',name:'ベレー'},
+    {id:'oiled-canvas-bucket',name:'帆布のバケット帽',travelRow:0},
+    {id:'fleece-earflap-cap',name:'雪道の耳あて帽',travelRow:1},
+    {id:'woven-flat-cap',name:'織り格子のハンチング',travelRow:2}
   ],
   glasses:[
     {id:'none',name:'なし'}, {id:'round-frames',name:'丸眼鏡'}, {id:'square-frames',name:'角眼鏡'},

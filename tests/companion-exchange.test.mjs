@@ -48,6 +48,21 @@ test('sender and recipient can save the same plan independently without creating
   assert.doesNotMatch(exchangeScreen(guest,params,'2026-12-10'),/自分の体験を記録/);
 });
 
+test('companion illustration requires a current accepted ticket and locally confirmed entry',()=>{
+  const params=new URLSearchParams({ticket:id,illustrate:'1'});
+  const guest=keepInvite({},invite,'received');
+  const record={id:'private-record-id',sharedTripId:id,source:'self-confirmed',pref:'JP-26',place:'秘密の場所',note:'私の日記',avatar:{name:'私の名前'}};
+  const accepted=chooseReply({...guest,entries:[record]},id,'join',replyId);
+  assert.match(exchangeScreen(accepted,params,date),/おとも旅の記念絵/);
+  const illustration=exchangeScreen(accepted,params,date);
+  for(const privateValue of ['秘密の場所','私の日記','私の名前','private-record-id'])assert.ok(!illustration.includes(privateValue));
+  assert.doesNotMatch(illustration,/type="checkbox" checked/);
+  const unaccepted=[{...guest,entries:[record]},{...accepted,entries:[{...record,source:'demo'}]},
+    {...accepted,entries:[{...record,sharedTripId:'other-invitation'}]},archiveInvite(accepted,id,true)];
+  for(const game of unaccepted)assert.match(exchangeScreen(game,params,date),/記念絵を作るには/);
+  assert.match(exchangeScreen(accepted,params,'2026-12-10'),/記念絵を作るには/);
+});
+
 test('a person can consciously return an anonymous reply link to the original invitation',()=>{
   const guest=keepInvite({entries:[{place:'秘密の場所'}]},invite,'received');
   const decided=chooseReply(guest,id,'join',replyId);

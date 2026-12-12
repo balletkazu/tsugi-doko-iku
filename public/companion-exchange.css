@@ -109,6 +109,12 @@
 .postcard-inbox a { height: 100%; padding: .25rem; }
 .postcard-inbox .journey-postcard { height: 100%; margin: 0; }
 .postcard-hidden { list-style: none; padding: 0; }
+.companion-illustration figure { margin: .65rem 0; }
+.companion-illustration canvas { display: block; width: 100%; height: auto; background: #f4e9d0; border-radius: 8px; }
+.companion-illustration .check-row { margin-block: .35rem; min-height: 44px; }
+.companion-illustration .check-row input { width: 1.15rem; }
+.companion-illustration .actions { margin-top: .65rem; }
+.companion-illustration .exchange-status { font-weight: 600; }
 @media (max-width: 410px) {
   .exchange-card .field-grid { grid-template-columns: minmax(0, 1fr); }
 }
