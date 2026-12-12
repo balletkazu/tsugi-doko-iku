@@ -80,6 +80,9 @@
   background: #276393;
 }
 .atlas-replay-marker>i { background: #bb813f; box-shadow: 0 0 0 1px #794a25; }
+.atlas-companion-marker { position:absolute; left:-32px; bottom:1px; width:31px; height:31px; filter:drop-shadow(0 1px 1px #46372265); }
+.atlas-companion-option { display:flex; align-items:center; min-height:38px; gap:6px; font-size:.8rem; }
+.atlas-companion-option input { width:1.05rem; height:1.05rem; }
 .atlas-marker-layer .atlas-live-marker canvas, .atlas-marker-layer .atlas-travel-token canvas {
   position: absolute;
   left: 0;
@@ -98,13 +101,14 @@
   transform: translateX(-50%);
 }
 .atlas-marker-layer .atlas-travel-token canvas { left: 50%; }
-.atlas-travel-token span, .atlas-journey-art {
+.atlas-travel-token span, .atlas-journey-art, .journey-album-transit {
   background-image: url('./assets/world/journey-modes.webp');
   background-position: var(--mode-x,100%) var(--mode-y,66.6667%);
   background-size: 400% 400%;
   background-repeat: no-repeat;
 }
 .atlas-travel-token span { position: absolute; inset: 0; }
+.atlas-replay-marker[data-mirror-token] span { scale:-1 1; }
 .atlas-replay-marker:not([class*='mode-']) .atlas-travel-token span { display: none; }
 .atlas-replay-marker:is(.mode-walk,.mode-hike) .atlas-travel-token span {
   width: 55%; height: 55%; inset: auto -17% 0 auto;
@@ -115,13 +119,24 @@
   width: 34px;
   height: 34px;
 }
-.atlas-replay-marker.mode-boat .atlas-travel-token { animation: atlas-water 1.8s ease-in-out infinite; }
-.atlas-replay-marker.mode-plane .atlas-travel-token { animation: atlas-water 2.5s ease-in-out infinite; --token-size: 54px; }
-.atlas-replay-marker:is(.mode-bus,.mode-nightbus,.mode-car,.mode-motorbike) .atlas-travel-token span { animation: atlas-rolling .7s ease-in-out infinite; }
+.atlas-replay-marker:is(.mode-cycle,.mode-motorbike) .atlas-travel-token canvas { left:56%; bottom:13px; rotate:11deg; transform-origin:50% 92%; }
+.atlas-replay-marker[data-west]:is(.mode-cycle,.mode-motorbike) .atlas-travel-token canvas { left:44%; rotate:-11deg; }
+.atlas-replay-marker.mode-boat .atlas-travel-token canvas { left:54%; bottom:9px; }
+.atlas-replay-marker:is(.mode-car,.mode-train,.mode-shinkansen,.mode-bus,.mode-nightbus,.mode-plane) .atlas-travel-token canvas { left:85%; bottom:29px; width:28px; height:28px; border-radius:50%; background:#fff7df; border:1px solid #a88a63; }
+.atlas-replay-marker[data-west]:is(.mode-car,.mode-train,.mode-shinkansen,.mode-bus,.mode-nightbus,.mode-plane) .atlas-travel-token canvas { left:15%; }
+.atlas-replay-marker[data-in-motion].mode-boat .atlas-travel-token { animation: atlas-water 1.8s ease-in-out infinite; }
+.atlas-replay-marker.mode-plane .atlas-travel-token { --token-size: 54px; }
+.atlas-replay-marker[data-in-motion].mode-plane .atlas-travel-token { animation: atlas-air 2.5s ease-in-out infinite; }
+.atlas-replay-marker[data-in-motion]:is(.mode-bus,.mode-nightbus,.mode-car,.mode-motorbike) .atlas-travel-token span { animation: atlas-rolling .7s ease-in-out infinite; }
+.atlas-replay-marker[data-in-motion].mode-cycle .atlas-travel-token canvas { animation: atlas-pedal .52s ease-in-out infinite alternate; }
+.atlas-replay-marker[data-in-motion].mode-hike canvas { animation:atlas-hike .8s ease-in-out infinite alternate; }
 @keyframes atlas-water { 50% { transform: translate(-50%,-3px) rotate(-3deg); } }
+@keyframes atlas-air { 50% { transform: translate(-50%,-5px) rotate(4deg); } }
 @keyframes atlas-rolling { 50% { transform: translateY(-1px); } }
+@keyframes atlas-pedal { to { translate:0 -1px; } }
+@keyframes atlas-hike { to { translate:0 -2px; } }
 @media (prefers-reduced-motion:reduce) {
-  .atlas-replay-marker .atlas-travel-token, .atlas-replay-marker .atlas-travel-token span { animation: none !important; }
+  .atlas-replay-marker .atlas-travel-token, .atlas-replay-marker .atlas-travel-token span, .atlas-replay-marker canvas { animation: none !important; }
 }
 .atlas-replay-marker[data-quiet] .atlas-travel-token, .atlas-replay-marker[data-quiet] .atlas-travel-token span { animation: none; }
 .mode-walk { --mode-x: 0%; --mode-y: 0%; }

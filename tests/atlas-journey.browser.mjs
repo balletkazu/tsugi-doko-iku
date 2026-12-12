@@ -24,9 +24,10 @@ export async function verifyAtlasJourney(browser,origin,errors,artifacts){
       const {update}=await import('/storage.js');
       const now=Date.now();
       return update('world',state=>({...state,
-        dayTrips:[{id:'test-journey',pref:'JP-16',startedAt:now-100000,endedAt:now,steps:[],mobility:{kind:'shinkansen',at:now-50000}}],
+        companions:{sharedTrips:[{id:'test-invitation',date:'2026-01-01',direction:'received',decision:{answer:'join'}}]},
+        dayTrips:[{id:'test-journey',pref:'JP-16',startedAt:now-100000,endedAt:now,steps:[],origin:{kind:'companion',id:'test-invitation'},mobility:{kind:'shinkansen',at:now-50000}}],
         entries:[
-          {id:'test-niigata',date:now,dayTripId:'test-journey',dayTripMode:'train',source:'self-confirmed',activity:'tour',pref:'JP-15',place:'新潟の思い出'},
+          {id:'test-niigata',date:now,dayTripId:'test-journey',dayTripMode:'train',source:'self-confirmed',sharedTripId:'test-invitation',activity:'tour',pref:'JP-15',place:'新潟の思い出'},
           {id:'test-toyama',date:now-20000,dayTripId:'test-journey',dayTripMode:'shinkansen',source:'self-confirmed',activity:'train',pref:'JP-16',place:'富山の思い出'},
           {id:'test-komatsu',date:now-50000,dayTripId:'test-journey',source:'self-confirmed',activity:'walk',pref:'JP-17',place:'石川の思い出'}
         ]}));
@@ -41,8 +42,12 @@ export async function verifyAtlasJourney(browser,origin,errors,artifacts){
     assert.equal(await page.evaluate(()=>window.atlasGeo.starts),0);
     const replay=page.locator('[data-atlas-replay-marker]');
     const live=page.locator('[data-atlas-live]');
+    const guest=page.getByLabel('創作の旅仲間も表示');
+    assert.equal(await guest.isChecked(),false);
+    await guest.check();
     await card.getByRole('button',{name:'旅をたどる'}).tap();
     await replay.locator('i').waitFor({state:'visible'});
+    await replay.locator('.atlas-companion-marker').waitFor({state:'visible'});
     assert.equal(await page.getByRole('button',{name:'絵地図を拡大'}).isDisabled(),true);
     const first=await replay.evaluate(node=>node.style.left);
     await page.waitForFunction(value=>document.querySelector('[data-atlas-replay-marker]').style.left!==value,first);

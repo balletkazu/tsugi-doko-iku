@@ -10,7 +10,7 @@ const themes={
   north:{name:'雪の日',alt:'雪の積もった山あいの風景'}
 };
 const sceneFor={walk:'trail',nature:'maple',craft:'maple',food:'trail',event:'island',quiet:'island'};
-const guest={...avatarDefaults,hair:3,skin:9,outfit:16,hat:2,bag:0};
+export const illustratedCompanion={...avatarDefaults,hair:3,skin:9,outfit:16,hat:2,bag:0};
 
 export function illustrationMemory(invite,entries,today){
   if(!invite||invite.archived||invite.date>today)return null;
@@ -66,7 +66,7 @@ export function mountCompanionIllustration(root,memory){
   const save=panel.querySelector('[data-save-companion-image]'),status=panel.querySelector('[data-companion-image-status]');
   const images=new Map();
   const own=memory.avatar??avatarDefaults;
-  const characters=Promise.all([travelerAssets(own),travelerAssets(guest)]);
+  const characters=Promise.all([travelerAssets(own),travelerAssets(illustratedCompanion)]);
   let request=0;
   async function paint(){
     const current=++request,key=scene.value,pref=place?.checked?place.value:'';
@@ -84,7 +84,7 @@ export function mountCompanionIllustration(root,memory){
       if(!panel.isConnected||current!==request)return;
       paper(ctx,background,pref);
       const ownReady=paintTraveler(ctx,own,'southeast',127);
-      const guestReady=paintTraveler(ctx,guest,'southwest',340);
+      const guestReady=paintTraveler(ctx,illustratedCompanion,'southwest',340);
       if(!ownReady||!guestReady)throw new Error();
       ctx.fillStyle='#fff7e6';
       for(const x of [182,395])ctx.fillRect(x,339,143,33);

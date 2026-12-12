@@ -184,6 +184,39 @@ body .nav-link[aria-current=page]::after{display:none}
 .journey-steps li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:12px;padding:10px 0;align-items:baseline;overflow-wrap:anywhere}
 .journey-steps li+li{border-top:1px solid #e3d5bb}
 .day-trip-previous{margin-top:14px}
+.journey-album{overflow:hidden;border:1px solid #cbbb98;border-radius:16px;background:#fbf3dd;box-shadow:0 5px 18px #51462d20}
+.journey-album-scene{position:relative;isolation:isolate;min-height:158px;background:#dfd7bc}
+.journey-album-landscape{display:block;width:100%;aspect-ratio:2.12;object-fit:cover}
+.journey-album-photo{display:block;width:100%;min-height:150px;max-height:min(42vh,440px);object-fit:contain;background:#283d35}
+.journey-album-scene:not([data-has-photo])::after{content:"";position:absolute;inset:0;pointer-events:none}
+.journey-album-scene[data-daylight=night]::after{background:#293c5b50}
+.journey-album-scene[data-daylight=evening]::after{background:#bb572b33}
+.journey-album-scene[data-daylight=morning]::after{background:#f9cd8935}
+.journey-album-caption{position:absolute;z-index:1;top:9px;left:10px;padding:4px 9px;border-radius:8px;background:#fff7df;color:#4c503c;font-size:.72rem}
+.journey-album-actor{position:absolute;z-index:1;right:6%;bottom:0;display:flex;align-items:end;gap:4px;pointer-events:none}
+.journey-album-actor canvas{display:block;width:clamp(77px,25vw,116px);height:auto;filter:drop-shadow(0 1px 2px #42332270)}
+.journey-album-transit{display:block;width:clamp(58px,16vw,94px);aspect-ratio:1;filter:drop-shadow(0 1px 2px #42332260)}
+.journey-album-scene[data-has-photo]{padding-bottom:36px;background:#f1e5c8}
+.journey-album-scene[data-has-photo] .journey-album-actor{right:12px;bottom:0;padding-inline:5px;border-radius:36px 36px 4px 4px;background:#faf0d7;transform:translateY(8px)}
+.journey-album-scene[data-has-photo] canvas{width:64px}
+.journey-album-scene[data-has-photo] .journey-album-transit{width:49px}
+.journey-album-sheet{padding:clamp(13px,4vw,24px);display:grid;gap:10px}
+.journey-album-sheet h2,.journey-album-sheet h3,.journey-album-sheet p{margin:0}
+.journey-album-kicker,.journey-album-detail{font-size:.8rem;color:#5b654e}
+.journey-album-note{padding:.6rem .7rem;border-left:3px solid #b9a473;background:#f5ebcd;overflow-wrap:anywhere}
+.journey-album-turn{display:grid;grid-template-columns:1fr auto 1fr;gap:6px;align-items:center;margin-block:.35rem .12rem}
+.journey-album-turn .button{justify-content:center;min-width:0;gap:4px;padding-inline:5px;font-size:.81rem;text-align:center}
+.journey-album-turn>span{font-size:.78rem;color:#5b654e;white-space:nowrap}
+.journey-album-links{display:flex;flex-wrap:wrap;column-gap:12px}
+.journey-album-links a{min-height:42px;display:inline-flex;align-items:center;font-size:.8rem}
+.journey-album-index{border-top:1px solid #decea6;padding-top:6px;font-size:.84rem}
+.journey-album-index summary{cursor:pointer;padding:6px 0}
+.journey-album-index ol{margin:3px 0 0;padding-inline-start:1.5rem}
+.journey-album-index li{padding:5px 0}
+.journey-album-keepsakes ul{display:grid;gap:7px;list-style:none;margin:5px 0 0;padding:0}
+.journey-album-keepsakes li{display:grid;grid-template-columns:52px minmax(0,1fr);align-items:center;gap:8px;padding:5px 7px;border:1px solid #d9c9a4;border-radius:8px;background:#fff6df;font-size:.88rem}
+.journey-album-keepsakes li>span{width:52px;height:52px}
+.journey-album-keepsakes a{display:flex;align-items:center;gap:4px;min-height:38px;font-size:.82rem}
 .regional-followups,.trip-reference-note{padding:.8rem 1rem;margin:.7rem 0;border:1px solid #dcd2b7;border-radius:12px;background:#f5f0e0}
 .regional-followups h2,.trip-reference-note h2{margin:0 0 .4rem;font-size:1.05rem}
 .regional-followups ul{margin:0 0 .4rem;padding-left:1.2rem}

@@ -147,3 +147,59 @@ export async function verifyDayTrip(browser,origin,tile,errors,artifacts){
   }finally{await context.close();}
   console.log('PASS opt-in motion, navigation stops, denial fallback, chosen transport, photo confirmation, keepsake, and recap.');
 }
+
+export async function verifyJourneyAlbum(browser,origin,errors,artifacts){
+  const context=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:3,isMobile:true,hasTouch:true,reducedMotion:'reduce'});
+  const page=await context.newPage();
+  page.on('pageerror',error=>errors.push(error.message));
+  const state=()=>page.evaluate(async()=>await (await import('/storage.js')).read('world'));
+  const capture=async name=>{if(artifacts)await page.screenshot({path:`${artifacts}/journey-album-${name}.png`,scale:'css'});};
+  try{
+    await page.goto(origin+'#activity');
+    const {id,recordCount}=await page.evaluate(async()=>{
+      const {update}=await import('/storage.js');
+      const {avatarDefaults}=await import('/world-data.js');
+      const photo=await (await fetch('/assets/photos/mototaki.webp')).blob();
+      const id=crypto.randomUUID(),start=Date.parse('2026-10-18T01:10:00+09:00'),end=Date.parse('2026-10-18T19:40:00+09:00');
+      const keep='taisho-pond-reflection';
+      const common={dayTripId:id,source:'self-confirmed',avatar:avatarDefaults};
+      const entries=[{...common,id:'scene-pond',pref:'JP-20',place:'大正池',date:Date.parse('2026-10-18T13:00:00+09:00'),activity:'hike',dayTripMode:'hike',reward:{finds:[keep]},note:'木々と雲が、水面に並んでいた。'},
+        {...common,id:'scene-mototaki',pref:'JP-05',place:'元滝伏流水',date:Date.parse('2026-10-18T05:00:00+09:00'),activity:'photo',dayTripMode:'train',photo,note:'水音が近づくたび、朝の空気がひんやりした。'},
+        {...common,id:'other-trip',dayTripId:'other',activity:'walk',place:'表示しない思い出',date:start}];
+      await update('world',state=>({...state,dayTrips:[{id,startedAt:start,endedAt:end,pref:'JP-05',steps:[],avatar:avatarDefaults}],entries,localFinds:[keep]}));
+      return {id,recordCount:entries.length};
+    });
+    await page.goto(origin+'#activity?today=1&daytrip='+id);
+    await page.reload();
+    await page.getByRole('link',{name:'旅人とアルバムをめくる'}).tap();
+    await page.getByRole('heading',{name:'旅のはじまり',exact:true}).waitFor();
+    await capture('cover');
+    await page.getByRole('link',{name:'次のページ'}).tap();
+    await page.getByRole('heading',{name:'元滝伏流水',exact:true}).waitFor();
+    const photo=page.getByRole('img',{name:'自分が残した旅の写真'});
+    assert.match(await photo.getAttribute('src'),/^blob:/);
+    await photo.evaluate(image=>image.decode());
+    await page.getByText('水音が近づくたび、朝の空気がひんやりした。').waitFor();
+    await capture('photo');
+    await page.waitForFunction(()=>navigator.serviceWorker.controller!==null);
+    await context.setOffline(true);
+    await page.reload();
+    await page.getByRole('heading',{name:'元滝伏流水',exact:true}).waitFor();
+    await photo.evaluate(image=>image.decode());
+    await page.getByRole('link',{name:'次のページ'}).tap();
+    await page.getByRole('heading',{name:'大正池',exact:true}).waitFor();
+    await page.getByRole('link',{name:'次のページ'}).tap();
+    await page.getByRole('heading',{name:'おかえり',exact:true}).waitFor();
+    assert.equal((await state()).entries.length,recordCount);
+    assert.equal(await page.getByText('表示しない思い出').count(),0);
+    await capture('home');
+    await page.getByRole('link',{name:'家に飾る',exact:true}).tap();
+    await page.waitForURL(/#decorate(?:\/garden)?\?item=taisho-pond-reflection/);
+    await page.getByRole('heading',{name:'模様替え',exact:true}).waitFor();
+    await page.setViewportSize({width:320,height:680});
+    await page.goto(origin+'#activity?today=1&daytrip='+id+'&album=1');
+    await page.getByRole('heading',{name:'旅のアルバム',exact:true}).waitFor();
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  }finally{await context.close();}
+  console.log('PASS private journey album shows photos, dates, notes, mode and home placement; works offline and leaves records unchanged.');
+}

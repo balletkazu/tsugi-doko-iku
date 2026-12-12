@@ -4,6 +4,7 @@ import {prefectures,regions} from './world-data.js';
 import {homeTime} from './companion-life.js';
 import {journeyModes,journeyModeOptions,validJourneyMode} from './journey-modes.js';
 import {postcardComposerUrl} from './journey-postcard.js';
+import {journeyAlbumScreen,journeyAlbumUrl} from './journey-album.js';
 
 export const steps={
   leave:{label:'出発した',pose:'walk',icon:'route',activity:'walk',line:'今日はどんな景色に会えるかな。'},
@@ -105,6 +106,9 @@ export function dayTripScreen(game,params,origin={}){
   const running=journey.endedAt===null;
   const last=steps[journey.steps.at(-1)?.kind];
   const memories=(game.entries??[]).filter(entry=>entry.dayTripId===journey.id);
+  if(!running&&params.get('album')==='1')return journeyAlbumScreen(game,journey,params.get('leaf'),steps,{
+    recap:dayTripUrl(journey.id),map:journey.pref||memories.some(entry=>entry.pref)?mapUrl(journey):''
+  });
   const photos=memories.filter(entry=>entry.photo).length;
   const keepsakes=new Set(memories.flatMap(entry=>entry.reward?.finds??[])).size;
   const travelled=[...new Set(memories.map(entry=>validJourneyMode(entry.dayTripMode)).filter(Boolean))];
@@ -118,7 +122,7 @@ export function dayTripScreen(game,params,origin={}){
     ${running?`<div class="actions journey-primary">${link(mapUrl(journey),'旅人を地図で見る','pin','button')}${link(query({daytrip:journey.id,quick:'photo'}),'写真と体験を残す','edit','button button-outline')}</div>${mobilityControls(journey)}`:
       `<ul class="journey-totals"><li>絵日記 <strong>${memories.length}</strong></li><li>写真 <strong>${photos}</strong></li><li>ご当地品 <strong>${keepsakes}</strong></li></ul>
        ${travelled.length?`<p class="journey-mode-history">体験に残した移動手段　${travelled.map(kind=>journeyModes[kind]).join('・')}</p>`:''}
-       <div class="actions journey-primary">${link('#cottage','家に帰る','home','button')}${memories.length?link('#memories?'+new URLSearchParams({daytrip:journey.id}),'この旅の絵日記','book','button button-outline'):''}${keepsakes?link('#cabinet','獲得した品を図鑑で見る','book','text-link'):''}${link(postcardComposerUrl('day-trip',journey.id),'旅の絵はがきを作る','arrow','text-link')}</div>`}
+       <div class="actions journey-primary">${link(journeyAlbumUrl(journey.id),'旅人とアルバムをめくる','book','button')}${link('#cottage','家に帰る','home','button button-outline')}${memories.length?link('#memories?'+new URLSearchParams({daytrip:journey.id}),'この旅の絵日記','book','text-link'):''}${keepsakes?link('#cabinet','獲得した品を図鑑で見る','book','text-link'):''}${link(postcardComposerUrl('day-trip',journey.id),'旅の絵はがきを作る','arrow','text-link')}</div>`}
     ${running?followControls:''}
     ${running?`<form id="day-trip-mark" class="flow" data-journey-id="${e(journey.id)}">
       <label>短いメモ <small>任意</small><input name="mark-note" placeholder="あとで思い出したいこと" maxlength="120"></label>

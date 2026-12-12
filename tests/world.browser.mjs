@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { extname,resolve,sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { verifyCompanionExchange } from './companion-exchange.browser.mjs';
-import { verifyDayTrip } from './day-trip.browser.mjs';
+import { verifyDayTrip, verifyJourneyAlbum } from './day-trip.browser.mjs';
 import { verifyHomeExpansion } from './home-expansion.browser.mjs';
 import { verifyTravelExpansion } from './travel-expansion.browser.mjs';
 // Optional mobile browser regression. Build dist/ before running this file.
@@ -649,6 +649,7 @@ try {
   await verifyCompanionExchange(browser,origin,errors);
   await verifyRegions(browser,origin,tile,errors);
   await verifyDayTrip(browser,origin,tile,errors,process.env.ARTIFACT_DIR);
+  await verifyJourneyAlbum(browser,origin,errors,process.env.ARTIFACT_DIR);
   await verifyHomeExpansion(browser,origin,errors,process.env.ARTIFACT_DIR);
   await verifyTravelExpansion(browser,origin,errors,process.env.ARTIFACT_DIR);
   const ctx2=await browser.newContext({viewport:{width:320,height:680},reducedMotion:'reduce'});const denied=await ctx2.newPage();await denied.addInitScript(()=>{Object.defineProperty(navigator,'geolocation',{value:{watchPosition(_ok,fail){setTimeout(fail,10);return 3;},clearWatch(){}}});});await denied.goto(origin+'#activity');await denied.getByText('現在地から候補を探す').click();await denied.getByText('位置情報を取得できません。手入力で記録できます。').waitFor();await ctx2.close();
