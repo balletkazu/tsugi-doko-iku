@@ -38,11 +38,26 @@ try{
   const capture=async name=>{
     if(process.env.ARTIFACT_DIR)await page.screenshot({path:`${process.env.ARTIFACT_DIR}/${name}.png`,scale:'css',animations:'disabled'});
   };
+  await page.clock.setFixedTime(new Date('2026-04-12T08:30:00+09:00'));
   await page.goto(origin+'#atlas');
   await page.getByRole('heading',{name:'日本地図',exact:true}).waitFor();
   assert.equal(await page.locator('#pref-choice option').count(),47);
   assert.equal(await page.getByRole('navigation',{name:'地方を選ぶ'}).getByRole('link').count(),9);
+  const chart=page.locator('#japan-map');
+  assert.equal(await chart.getAttribute('data-atlas-season'),'春');
+  assert.equal(await chart.getAttribute('data-atlas-period'),'morning');
+  assert.ok(Number(await chart.getAttribute('data-atlas-illustrated'))>=4);
   await capture('atlas-national');
+  const size=await chart.boundingBox();
+  await chart.tap({position:{x:(138.7275-121.8)/25.4*size.width,y:((46.8-35.360833)/23.4-12/490)*size.height}});
+  await page.getByRole('complementary',{name:'選んだ見どころ'}).getByText('富士山',{exact:true}).waitFor();
+  await capture('atlas-fuji');
+  await page.clock.setFixedTime(new Date('2026-10-12T21:00:00+09:00'));
+  await page.goto(origin+'#atlas');
+  await page.locator('#japan-map[data-atlas-season="秋"]').waitFor();
+  assert.equal(await chart.getAttribute('data-atlas-season'),'秋');
+  assert.equal(await chart.getAttribute('data-atlas-period'),'night');
+  await capture('atlas-autumn-night');
   await page.getByRole('navigation',{name:'地方を選ぶ'}).getByText('近畿',{exact:true}).tap();
   await page.getByRole('navigation',{name:'近畿の都道府県'}).waitFor();
   await capture('atlas-kinki');
@@ -79,6 +94,14 @@ try{
     await page.setViewportSize({width,height:844});
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'overflow at '+width);
   }
+  if(process.env.ARTIFACT_DIR){
+    await page.setViewportSize({width:390,height:844});
+    await page.clock.setFixedTime(new Date('2026-07-12T14:00:00+09:00'));
+    await page.goto(origin+'#atlas?pref=JP-10&region=1');
+    await page.getByRole('heading',{name:'群馬県',exact:true}).waitFor();
+    await page.getByRole('button',{name:'絵地図を拡大'}).tap();
+    await capture('atlas-tone-river');
+  }
   const timings=await page.evaluate(async()=>{
     const {indexDiscoveries,atlasDiscoveries}=await import('/atlas-data.js');
     const {atlas}=await import('/world-map.js');
@@ -98,7 +121,7 @@ try{
       const prefecture=clock(31,()=>index.find(['JP-01'],'',''));
       const keys=new Set(index.find([],'','').map(item=>item.id));
       if(keys.size!==count)throw Error('Incorrect fixture index');
-      const render=clock(19,()=>atlas(canvas,'JP-01',()=>{},[],{discoveries:records.slice(0,180)}));
+      const render=clock(19,()=>atlas(canvas,'JP-01',()=>{},[],{discoveries:records.slice(0,180),terrainRoam:true}));
       return {count,build,nationwide,prefecture,render};
     });
   });

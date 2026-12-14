@@ -80,7 +80,7 @@
   background: #276393;
 }
 .atlas-replay-marker>i { background: #bb813f; box-shadow: 0 0 0 1px #794a25; }
-.atlas-companion-marker { position:absolute; left:-32px; bottom:1px; width:31px; height:31px; filter:drop-shadow(0 1px 1px #46372265); }
+.atlas-marker-layer .atlas-companion-marker { position:absolute; left:-32px; bottom:1px; width:31px; height:31px; filter:drop-shadow(0 1px 1px #46372265); }
 .atlas-companion-option { display:flex; align-items:center; min-height:38px; gap:6px; font-size:.8rem; }
 .atlas-companion-option input { width:1.05rem; height:1.05rem; }
 .atlas-marker-layer .atlas-live-marker canvas, .atlas-marker-layer .atlas-travel-token canvas {

@@ -14,8 +14,8 @@ export async function verifyAtlasJourney(browser,origin,errors,artifacts){
   page.on('pageerror',error=>errors.push(error.message));
   const world=()=>page.evaluate(async()=>await (await import('/storage.js')).read('world'));
   const painted=selector=>page.waitForFunction(locator=>{
-    const canvas=document.querySelector(locator+' canvas');
-    return canvas.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data.some((alpha,index)=>index%4===3&&alpha>0);
+    const canvas=document.querySelector(locator);
+    return canvas?.getContext('2d').getImageData(0,0,canvas.width,canvas.height).data.some((alpha,index)=>index%4===3&&alpha>0);
   },selector);
   try{
     await page.goto(origin+'#atlas?pref=JP-16');
@@ -45,16 +45,32 @@ export async function verifyAtlasJourney(browser,origin,errors,artifacts){
     const guest=page.getByLabel('創作の旅仲間も表示');
     assert.equal(await guest.isChecked(),false);
     await guest.check();
+    await replay.evaluate(marker=>{
+      const modes=new Set(),positions=new Set();
+      const observer=new MutationObserver(changes=>{
+        for(const {attributeName,oldValue} of changes){
+          if(attributeName==='class')for(const className of (oldValue??'').split(' '))modes.add(className);
+          if(attributeName==='style'){
+            const left=/(?:^|;)\s*left:\s*([\d.]+%)/.exec(oldValue??'')?.[1];
+            if(left)positions.add(left);
+          }
+        }
+        for(const className of marker.classList)modes.add(className);
+        if(marker.style.left)positions.add(marker.style.left);
+      });
+      observer.observe(marker,{attributes:true,attributeFilter:['class','style'],attributeOldValue:true});
+      marker.replayEvidence={modes,positions};
+    });
     await card.getByRole('button',{name:'旅をたどる'}).tap();
     await replay.locator('i').waitFor({state:'visible'});
     await replay.locator('.atlas-companion-marker').waitFor({state:'visible'});
+    await painted('.atlas-companion-marker');
     assert.equal(await page.getByRole('button',{name:'絵地図を拡大'}).isDisabled(),true);
-    const first=await replay.evaluate(node=>node.style.left);
-    await page.waitForFunction(value=>document.querySelector('[data-atlas-replay-marker]').style.left!==value,first);
+    await page.waitForFunction(()=>document.querySelector('[data-atlas-replay-marker]').replayEvidence.positions.size>1);
     assert.equal(await page.locator('[data-atlas-view-note]').textContent(),'記録した都道府県の代表地点（演出）');
     assert.equal(await page.evaluate(()=>window.atlasGeo.starts),0);
-    assert.match(await replay.getAttribute('class'),/mode-shinkansen/);
-    await painted('[data-atlas-replay-marker]');
+    assert.ok(await replay.evaluate(marker=>marker.replayEvidence.modes.has('mode-shinkansen')));
+    await painted('[data-atlas-replay-marker] .atlas-travel-token canvas');
     if(artifacts){
       await page.evaluate(()=>scrollTo(0,0));
       await page.screenshot({path:`${artifacts}/atlas-journey-replay.png`,scale:'css'});
@@ -74,7 +90,7 @@ export async function verifyAtlasJourney(browser,origin,errors,artifacts){
     await page.evaluate(()=>window.atlasGeo.push({coords:{latitude:36.81,longitude:137.77,accuracy:12},timestamp:Date.now()}));
     await page.getByText('測位の精度 約12 m。',{exact:true}).waitFor();
     assert.notEqual(await live.evaluate(node=>node.style.left),earlier);
-    await painted('[data-atlas-live]');
+    await painted('[data-atlas-live] canvas');
     assert.deepEqual(await world(),fixture);
     if(artifacts){
       await page.evaluate(()=>scrollTo(0,0));

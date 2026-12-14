@@ -2,6 +2,7 @@ import outline from './data/japan-outline.js';
 import lakeBiwa from './data/lake-biwa.js';
 import rawAreas from './data/prefecture-areas.js';
 import {atlasRegions} from './atlas-data.js';
+import {atlasLandmarks,atlasLight,drawAtlasLandmark,drawAtlasRivers} from './atlas-illustration.js';
 import {prefectures} from './world-data.js';
 
 const sea='#b2d3c8';
@@ -95,8 +96,11 @@ export function atlas(canvas,selected,choose,highlighted=[],detail={}) {
   const coords=(lon,lat)=>[(lon-west)/(east-west)*w,(north-lat)/(north-south)*h];
   const visible=(x,y,padding=0)=>x>=padding&&x<=w-padding&&y>=padding&&y<=h-padding;
   const scaleMark=mapScale(w,h,west,east,center[0]);
+  const light=atlasLight(detail.date);
+  canvas.dataset.atlasSeason=light.season;
+  canvas.dataset.atlasPeriod=light.period;
   const water=ctx.createLinearGradient(w*.12,0,w*.91,h);
-  water.addColorStop(0,'#d0e4d9');water.addColorStop(.48,sea);water.addColorStop(1,'#98beb4');
+  for(const [index,stop] of [0,.48,1].entries())water.addColorStop(stop,light.sea[index]);
   ctx.fillStyle=water;ctx.fillRect(0,0,w,h);
   ctx.strokeStyle='#729f9573';ctx.lineWidth=1;ctx.lineCap='round';ctx.beginPath();
   for(let row=0,y=15;y<h;y+=38,row++)for(let col=0,x=16+(row%4)*13;x<w;x+=61,col++){
@@ -128,7 +132,7 @@ export function atlas(canvas,selected,choose,highlighted=[],detail={}) {
   }
   ctx.save();ctx.clip(land,'evenodd');
   const paper=ctx.createLinearGradient(w*.22,0,w*.72,h);
-  paper.addColorStop(0,'#fff8dcc0');paper.addColorStop(.48,'#fff3cf10');paper.addColorStop(1,'#8a633b36');
+  paper.addColorStop(0,'#fff8dcc0');paper.addColorStop(.48,light.paper);paper.addColorStop(1,'#8a633b36');
   ctx.globalAlpha=.44;ctx.fillStyle=paper;ctx.fillRect(0,0,w,h);ctx.globalAlpha=1;
   // The mottled paper treatment does not represent elevation or cover.
   const flecks=['#fff4d767','#8c79504a','#fff9e654'];
@@ -137,11 +141,17 @@ export function atlas(canvas,selected,choose,highlighted=[],detail={}) {
     ctx.fillRect((i*179+Math.floor(i/37)*13)%w,(i*337)%h,i%4?1:2,i%7?1:2);
   }
   ctx.restore();
+  if(light.glaze){ctx.fillStyle=light.glaze;ctx.fillRect(0,0,w,h);}
+  ctx.save();ctx.clip(land,'evenodd');
+  const visibleRivers=drawAtlasRivers(ctx,coords,[west,east,south,north]);
+  ctx.restore();
   const lake=new Path2D();
   connect(lake,[lakeBiwa],coords);
   ctx.fillStyle=sea;ctx.strokeStyle='#728c7d';ctx.lineWidth=1.4;
   ctx.fill(lake);ctx.stroke(lake);
-  const labelBoxes=[{x:13,y:14,w:40,h:47},{x:scaleMark.x-22,y:h-50,w:scaleMark.width+38,h:46}];
+  ctx.font='bold 17px serif';
+  const seasonTag={x:15,y:61,w:ctx.measureText(light.name).width+16,h:24};
+  const labelBoxes=[{x:13,y:14,w:40,h:47},seasonTag,{x:scaleMark.x-22,y:h-50,w:scaleMark.width+38,h:46}];
   function tag(text,x,y,{size=20,fill='#fcf3da',ink='#29483f',leader=false}={}){
     if(!visible(x,y))return null;
     ctx.font='bold '+size+'px serif';
@@ -208,15 +218,50 @@ export function atlas(canvas,selected,choose,highlighted=[],detail={}) {
     point(x,y,6,'#347263');
     markerHits.push({x,y,id:p.pref,kind:'pref',r:15});
   }
+  const illustrated=new Map();
+  const visibleDiscoveries=new Set(detail.discoveries?.map(place=>place.id));
+  const wide=!zoomed&&!district&&scale<1.8;
+  for(const {place,art,national} of journeyAreas?[]:atlasLandmarks){
+    if(!place.prefs.some(id=>activeIds.has(id)))continue;
+    if(!detail.terrainRoam&&!visibleDiscoveries.has(place.id))continue;
+    const current=place.id===detail.focus;
+    if(wide&&!national&&!current)continue;
+    const [lat,lon]=place.coords[0], [x,y]=coords(lon,lat);
+    const iconScale=current?1.38:wide?1:1.12;
+    const area={x:x-20*iconScale,y:y-23*iconScale,w:40*iconScale,h:27*iconScale};
+    if(!visible(area.x,area.y,3)||!visible(area.x+area.w,area.y+area.h,3))continue;
+    const room=labelBoxes.every(box=>area.x>=box.x+box.w||area.x+area.w<=box.x||area.y>=box.y+box.h||area.y+area.h<=box.y);
+    if(!room||!current&&markerHits.some(hit=>hit.kind!=='pref'&&Math.hypot(x-hit.x,y-hit.y)<10))continue;
+    drawAtlasLandmark(ctx,x,y,art,iconScale,light);
+    illustrated.set(place.id,[x,y]);labelBoxes.push(area);
+    markerHits.push({x,y,id:place.id,kind:'feature',r:22});
+    labelHits.push({area,id:place.id,kind:'feature'});
+    if(current||!wide&&scale>=1.4){
+      const name=place.name.length>14?place.name.slice(0,13)+'…':place.name;
+      const named=tag(name,x,y,{size:18,leader:true});
+      if(named)labelHits.push({area:named,id:place.id,kind:'feature'});
+    }
+  }
+  canvas.dataset.atlasIllustrated=String(illustrated.size);
   for(const place of journeyAreas?[]:detail.discoveries??[]){
     const current=place.id===detail.focus;
+    const figure=illustrated.get(place.id);
     const positions=place.coords.map(([lat,lon])=>coords(lon,lat)).filter(([x,y])=>visible(x,y,9));
     // Prevent neighbouring discoveries from rendering as a single opaque dot.
     for(const [x,y] of current?positions:positions.slice(0,1)){
+      if(figure&&(!current||Math.hypot(x-figure[0],y-figure[1])<1))continue;
       if(!current&&markerHits.some(hit=>Math.hypot(hit.x-x,hit.y-y)<15))continue;
       const color=discoveryInks[place.kind]??'#535d50';
       features.push({x,y,current,color,id:place.id,name:place.name,kind:'feature',r:current?22:17});
       markerHits.push(features.at(-1));
+    }
+  }
+  if((zoomed||district)&&!journeyAreas&&scale>=1.4)for(const river of visibleRivers){
+    const candidates=[river.anchor,...river.segments.flatMap(line=>line.filter((_,index)=>index%5===0))];
+    for(const point of candidates){
+      const [x,y]=coords(...point);
+      if(!visible(x,y,35)||markerHits.some(hit=>Math.hypot(hit.x-x,hit.y-y)<27))continue;
+      if(tag(river.name,x,y,{size:16,fill:'#e4eae0',ink:'#3c6266',leader:true}))break;
     }
   }
   features.sort((a,b)=>Number(a.current)-Number(b.current));
@@ -248,6 +293,9 @@ export function atlas(canvas,selected,choose,highlighted=[],detail={}) {
   ctx.fillStyle='#325b50';ctx.font='bold 13px serif';ctx.fillText('N',-5,-13);
   ctx.beginPath();ctx.moveTo(0,-9);ctx.lineTo(-6,11);ctx.lineTo(0,7);ctx.lineTo(6,11);ctx.closePath();ctx.fill();
   ctx.restore();
+  ctx.beginPath();ctx.roundRect(seasonTag.x,seasonTag.y,seasonTag.w,seasonTag.h,5);
+  ctx.fillStyle='#fcf4dfec';ctx.fill();ctx.strokeStyle='#8f9e82';ctx.lineWidth=.9;ctx.stroke();
+  ctx.font='bold 17px serif';ctx.fillStyle='#3e594d';ctx.fillText(light.name,seasonTag.x+8,seasonTag.y+17);
   drawMapScale(ctx,scaleMark);
   if(scene?.length>1){
     ctx.save();ctx.beginPath();
