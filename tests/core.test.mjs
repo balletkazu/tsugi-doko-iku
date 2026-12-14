@@ -479,7 +479,7 @@ test('larger content catalogs keep old numbers and distinguish actual records fr
   assert.deepEqual(keepsakesFor({...entry,source:'virtual'}),[]);
   assert.equal(searchCollection('regional','越前','craft')[0].id,'echizen-paper');
   assert.equal(searchCollection('regional','越前','food').length,0);
-  assert.equal(milestones.length,27);
+  assert.equal(milestones.length,29);
   assert.ok(medalEarned(medalById('first-material'),{},{},{entries:[{...entry,finds:['toyama-glass']}]}));
   assert.equal(medalEarned(medalById('first-material'),{},{},{entries:[{...entry,source:'companion',finds:['toyama-glass']}]}),false);
 });

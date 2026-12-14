@@ -7,7 +7,7 @@ import {relicIcons} from './item-catalog.js';
 import {character,ornament} from './world-art.js';
 import {homeAreas,coverings,coveringsFor,homeProjection,furniture,furnitureForArea,homeStock,readHome,canPlace,footprint,homePath,around} from './home-layout.js';
 
-import {homecomingMemory,homeIdleKinds,homeLine,homeTime} from './companion-life.js';
+import {homeLine,homeReply,homeRoutine,homeTime,homeTopics,latestHomecoming} from './companion-life.js';
 
 const textures=['./assets/world/empty-room.webp','./assets/world/open-garden.webp'];
 const furnitureSheet='./assets/atelier/furnishings.webp';
@@ -24,7 +24,13 @@ export function homesteadScreen(game,avatar,id,edit,guide='',title=''){
     ${edit?'<button type="button" class="house-save" data-house="save">配置を保存</button>':'<a class="house-save" href="#decorate'+(area==='room'?'':'/'+area)+'">模様替え</a>'}</header>
     <nav class="house-areas" aria-label="家と庭">${['room','garden',...layout.additions].map(zone=>areaLink(zone,edit)).join('')}${edit?'':`<span class="house-time">${time.season}の${time.label}</span>`} ${edit&&layout.additions.length<2?`<button type="button" data-house="expand">＋ 広げる</button>`:''}</nav>
     <div class="house-stage"><canvas data-home-view aria-label="${homeAreas[area].name}の風景、家具、旅人。${edit?'矢印キーで移動、Enterで決定':'矢印キーで場所を選び、Enterで移動。旅人のマスでEnterを押すと話しかけます'}" tabindex="0"></canvas>
-    ${edit?'':'<button type="button" class="house-talk" data-house="greet" aria-label="旅人に話しかける">話す</button>'}
+    ${edit?'':`<button type="button" class="house-talk" data-house="greet" aria-label="旅人に話しかける" aria-expanded="false" aria-controls="house-dialogue">話す</button>
+      <section class="house-dialogue" id="house-dialogue" aria-labelledby="house-dialogue-title" hidden>
+        <header><h2 id="house-dialogue-title">旅人と話す</h2><button type="button" data-house="close-talk" aria-label="会話を閉じる">×</button></header>
+        <p data-house-reply role="status" aria-atomic="true"></p>
+        <a data-house-homecoming class="house-homecoming" hidden>この旅を振り返る</a>
+        <div class="house-topics">${homeTopics.map(({id,label})=>`<button type="button" data-house-topic="${id}">${e(label)}</button>`).join('')}</div>
+      </section>`}
     <div class="house-map-control">${option('zoom-out','−')}${option('zoom-in','＋')}</div>
     <p data-house-status role="status"></p><div class="house-choices" hidden></div></div>
     ${edit?`<div class="house-dock"><nav aria-label="模様替えの種類">${option('objects','家具',true)}${option('styles',homeAreas[area].outside?'外観':'壁・床')}${option('pictures','写真')}</nav><div class="house-toolbox"></div></div>`:
@@ -53,6 +59,8 @@ export function mountHomestead(root,{game,avatar,reduced,commit,notify,focusItem
     (point[1]/projection.top-.27)*spec.height/.52
   ]:projection.fromPlane(point);
   const tools=scene.querySelector('.house-toolbox'),quick=scene.querySelector('.house-choices');
+  const talk=scene.querySelector('.house-dialogue'),talkToggle=scene.querySelector('.house-talk');
+  const reply=talk?.querySelector('[data-house-reply]'),homecomingLink=talk?.querySelector('[data-house-homecoming]');
   const art=document.createElement('canvas');art.width=art.height=256;
   const fallback=document.createElement('canvas');fallback.width=fallback.height=32;
   const pointers=new Map(),hits=[];
@@ -135,6 +143,17 @@ export function mountHomestead(root,{game,avatar,reduced,commit,notify,focusItem
       ctx.drawImage(picture,x+(99-picture.width*scale)/2,y+(66-picture.height*scale)/2,picture.width*scale,picture.height*scale);
     }
   }
+  function drawGardenNight(){
+    const blue=ctx.createLinearGradient(0,0,0,dims.h);
+    blue.addColorStop(0,'#13274d9c');blue.addColorStop(.48,'#26386135');blue.addColorStop(1,'#21314d28');
+    ctx.fillStyle=blue;ctx.fillRect(0,0,dims.w,dims.h);
+    // The points belong to the painted sky, so they move with the garden camera.
+    for(const [x,y,r] of [[.257,.132,1.9],[.278,.157,1.45],[.661,.112,1.5],[.688,.128,2.4],[.712,.147,1.6]]){
+      const cx=x*dims.w,cy=y*dims.h;
+      ctx.beginPath();ctx.moveTo(cx,cy-1.5*r);ctx.quadraticCurveTo(cx,cy,cx+r,cy);ctx.quadraticCurveTo(cx,cy,cx,cy+1.5*r);
+      ctx.quadraticCurveTo(cx,cy,cx-r,cy);ctx.quadraticCurveTo(cx,cy,cx,cy-1.5*r);ctx.fillStyle='#fff2cae8';ctx.fill();
+    }
+  }
   function paintSheet(context,index,x,y,w,h,source=sheet,box=[0,0,128,128]){
     const [left,top,right,bottom]=box;
     context.drawImage(source,index%4*128+left,Math.floor(index/4)*128+top,right-left,bottom-top,x,y,w,h);
@@ -206,6 +225,7 @@ export function mountHomestead(root,{game,avatar,reduced,commit,notify,focusItem
     }
     if(!editing&&time.shade){
       ctx.fillStyle=time.shade;ctx.fillRect(0,0,dims.w,dims.h);
+      if(spec.outside&&time.period==='night')drawGardenNight();
     }
     if(drag)itemSprite(drag.item,{ghost:true,valid:canPlace(area,objects(),drag.item)});
     if(canvas.matches(':focus-visible')){
@@ -222,13 +242,39 @@ export function mountHomestead(root,{game,avatar,reduced,commit,notify,focusItem
     timeLabel.textContent=time.season+'の'+time.label;
     request();
   }
+  function closeTalk(restoreFocus=false){
+    if(!talk||talk.hidden)return;
+    talk.hidden=true;talkToggle.setAttribute('aria-expanded','false');
+    reply.textContent='';homecomingLink.hidden=true;homecomingLink.removeAttribute('href');
+    if(restoreFocus)talkToggle.focus({preventScroll:true});
+  }
+  function stopMovement(){
+    clearTimeout(rest);cancelAnimationFrame(animation);
+    if(queue.length){cell=toTile(actor);actor=tileCenter(cell);}
+    queue=[];pending=null;
+    delete scene.dataset.houseRoutine;
+  }
+  function settle(){
+    pose='look';tell('');delete scene.dataset.houseRoutine;request();
+  }
   function greet(){
+    if(!talk.hidden){closeTalk(true);settle();return;}
     refreshTime();
-    clearTimeout(rest);
-    cancelAnimationFrame(animation);
-    if(queue.length){cell=toTile(actor);queue=[];pending=null;}
-    facing='south';pose='joy';tell(homeLine(time,greetingIndex++,recent,homecomingMemory(game)));request();
-    rest=setTimeout(()=>{pose='look';tell('');request();},4600);
+    stopMovement();quick.hidden=true;
+    facing='south';pose='joy';tell(homeLine(time,greetingIndex++,recent,latestHomecoming(game)?.place));request();
+    rest=setTimeout(settle,4600);
+    talk.hidden=false;talkToggle.setAttribute('aria-expanded','true');
+    talk.querySelector('[data-house-topic]').focus({preventScroll:true});
+  }
+  function converse(topic){
+    refreshTime();
+    const answer=homeReply(topic,time,latestHomecoming(game));
+    if(!answer)return;
+    stopMovement();
+    tell('');facing='south';pose=answer.pose;reply.textContent=answer.line;request();
+    homecomingLink.hidden=!answer.trip;
+    if(answer.trip)homecomingLink.href='#activity?'+new URLSearchParams({today:'1',daytrip:answer.trip,album:'1'});
+    else homecomingLink.removeAttribute('href');
   }
   function place(item){
     if(!canPlace(area,objects(),item)){tell('ここは重なります。別の場所に置いてください。');return false;}
@@ -281,13 +327,14 @@ export function mountHomestead(root,{game,avatar,reduced,commit,notify,focusItem
   }
   function hit(x,y){return hits.findLast(({x1,x2,y1,y2,item})=>x>=x1&&x<=x2&&y>=y1&&y<=y2&&!furniture(item.kind).flat)?.item??
     hits.findLast(({x1,x2,y1,y2})=>x>=x1&&x<=x2&&y>=y1&&y<=y2)?.item;}
-  function walk(point,item){
+  function walk(point,item,routine){
+    closeTalk();delete scene.dataset.houseRoutine;tell('');
     clearTimeout(rest);cancelAnimationFrame(animation);
     const start=queue.length?toTile(actor):cell;
     const targets=item?(furniture(item.kind).wall?[[item.x,0],...around({...item,y:0})]:around(item)):[toTile(point)];
     const route=homePath(area,objects(),start,targets);
-    if(route===null){tell('そこには、まだ道がありません。');queue=[];pose='look';request();return;}
-    queue=route;pending=item;
+    if(route===null){tell('そこには、まだ道がありません。');queue=[];pending=null;pose='look';request();return;}
+    queue=route;pending={item,routine};
     if(reduced||!queue.length){cell=queue.at(-1)??cell;actor=tileCenter(cell);queue=[];arrived();return;}
     let last=0;
     const animate=now=>{
@@ -306,10 +353,17 @@ export function mountHomestead(root,{game,avatar,reduced,commit,notify,focusItem
     animation=requestAnimationFrame(animate);
   }
   function arrived(){
-    const model=pending?furniture(pending.kind):null;pending=null;pose=model?.pose??'look';
-    tell(model?.line??(model?.name??''));request();
+    const {item,routine}=pending??{};
+    const model=item?furniture(item.kind):null;pending=null;
+    pose=routine?(item?routine.pose:'look'):model?.pose??'look';
+    if(routine){
+      scene.dataset.houseRoutine=routine.id;
+      if(routine.id==='sky')facing='north';
+      tell(item?routine.line:routine.fallback);
+    }else tell(model?.line??(model?.name??''));
     if(pose==='read'){facing='south';poseStart=frame;}
-    if(model?.pose)rest=setTimeout(()=>{pose='look';tell('');request();},4600);
+    request();
+    if(routine||model?.pose)rest=setTimeout(settle,routine?6400:4600);
   }
   function finishDrag(p){
     if(!drag)return;
@@ -410,6 +464,7 @@ export function mountHomestead(root,{game,avatar,reduced,commit,notify,focusItem
     tools.onpointercancel=()=>{trayStart=null;drag=null;request();};
   }
   async function press(b){
+    if(b.dataset.houseTopic){converse(b.dataset.houseTopic);return;}
     if(b.dataset.furnish){armed=b.dataset.furnish;selected=null;tell('置きたい場所をタップ、または絵をドラッグ。');refreshTools();request();return;}
     if(b.dataset.finish){layout.styles[area]={...layout.styles[area],[b.dataset.finish]:Number(b.dataset.value)};dirty=true;refreshTools();request();return;}
     if(Object.hasOwn(b.dataset,'picture')){layout.wallPhoto=b.dataset.picture||null;refreshPhoto();dirty=true;refreshTools();request();return;}
@@ -423,9 +478,11 @@ export function mountHomestead(root,{game,avatar,reduced,commit,notify,focusItem
       case 'zoom-in':setZoom(cam.z*1.21);break;
       case 'zoom-out':setZoom(cam.z/1.21);break;
       case 'greet':greet();break;
+      case 'close-talk':closeTalk(true);settle();break;
       case 'rotate':{const item=objects().find(x=>x.id===selected);if(item)place({...item,r:(item.r+1)%4});break;}
       case 'remove':layout.items[area]=objects().filter(x=>x.id!==selected);selected=null;dirty=true;refreshTools();request();break;
       case 'list':
+        if(!talk.hidden){closeTalk();settle();}
         quick.hidden=!quick.hidden;
         if(!quick.hidden)quick.innerHTML=objects().map(i=>`<button type="button" data-use-item="${e(i.id)}">${e(furniture(i.kind).name)}</button>`).join('')||'<p>ここにはまだ家具がありません。</p>';
         break;
@@ -484,20 +541,38 @@ export function mountHomestead(root,{game,avatar,reduced,commit,notify,focusItem
   refreshPhoto();refreshTools();resize();
   const interactions=new AbortController();
   const stopIdle=()=>clearTimeout(idleTimer);
-  if(!editing)document.addEventListener('visibilitychange',refreshTime,{signal:interactions.signal});
+  if(!editing){
+    document.addEventListener('visibilitychange',()=>{
+      refreshTime();
+      if(document.hidden){
+        stopIdle();
+        if(talk.hidden){stopMovement();settle();}
+      }
+    },{signal:interactions.signal});
+    document.addEventListener('keydown',event=>{
+      if(event.key==='Escape'&&!talk.hidden){event.preventDefault();closeTalk(true);settle();}
+    },{signal:interactions.signal});
+    if(!document.hidden){
+      tell(homeLine(time,0,'',latestHomecoming(game)?.place));
+      rest=setTimeout(settle,4600);
+    }
+  }
   const clockTimer=editing?0:setInterval(refreshTime,30000);
-  if(!editing&&!reduced){
+  if(!editing){
     // One quiet act per visit. Manual input takes priority and no action is
     // scheduled while away from the room.
     scene.addEventListener('pointerdown',stopIdle,{signal:interactions.signal});
     scene.addEventListener('keydown',stopIdle,{signal:interactions.signal});
+    scene.addEventListener('wheel',stopIdle,{signal:interactions.signal});
     idleTimer=setTimeout(()=>{
-      if(document.hidden||document.activeElement===canvas||queue.length)return;
+      if(document.hidden||document.activeElement===canvas||queue.length||!talk.hidden)return;
       refreshTime();
-      const item=homeIdleKinds(time,spec.outside).map(kind=>objects().find(candidate=>candidate.kind===kind&&
+      const routine=homeRoutine(time,spec.outside);
+      const item=routine.kinds.map(kind=>objects().find(candidate=>candidate.kind===kind&&
         homePath(area,objects(),cell,around(candidate)))).find(Boolean);
-      if(item)walk(null,item);
-    },14000);
+      if(item)walk(null,item,routine);
+      else {pending={routine};arrived();}
+    },8000);
   }
   const timer=reduced?0:setInterval(()=>{if(!document.hidden){frame++;request();}},110);
   return ()=>{disposed=true;navigation.abort();interactions.abort();stopIdle();observer.disconnect();clearInterval(clockTimer);clearInterval(timer);cancelAnimationFrame(raf);cancelAnimationFrame(animation);clearTimeout(rest);if(photoUrl)URL.revokeObjectURL(photoUrl);};

@@ -7,6 +7,7 @@ import {hairPalette,skinPalette,clothPalette} from './avatar-palette.js';
 import {styles} from './style-catalog.js';
 import {channelsOf,lightness,toneValue,skinInk} from './material-color.js';
 import {fitTravelHat} from './travel-hats.js';
+import {journeyPackStrap} from './journey-packs.js';
 
 const CELL=256;
 const fileNames=['heads','heads-material','heads-features','clothes','clothes-material','gear','hats'];
@@ -211,11 +212,20 @@ function walkingBoots(ctx,view,steps,warm,shade){
     ctx.restore();
   }
 }
-export function referencePack(ctx,a,turn,behind){
+export function referencePack(ctx,a,turn,behind,paintPack){
   const slot=equipmentSlots(a).back;
   if(!slot||behind===turn.behind)return;
   const view=turn.index;
   const [x,y]=bodyFrame(view).back;
+  const row=styles.bag[slot].journeyRow;
+  if(row!==undefined){
+    if(view===3){
+      const [sx,sy]=bodyFrame(view).shoulders.at(-1);
+      strap(ctx,[sx,sy],[sx-6,sy+9],[sx-5,sy+21],journeyPackStrap(row),2.7);
+    }
+    paintPack(row,view,[x,y]);
+    return;
+  }
   const index=[4,3,2,1,0][view];
   ctx.save();
   if(slot===2)ctx.filter='saturate(0.47) hue-rotate(130deg)';
@@ -234,7 +244,8 @@ export function referenceTorsoGear(ctx,a,turn,width,pose){
   const p=bodyFrame(turn.index),{shoulder,neck,camera,chest,cameraRoots}=sockets(a,p,width/40);
   const slot=equipmentSlots(a);
   if(slot.back){
-    const shade=slot.back===1?'#785037':'#4b625d';
+    const row=styles.bag[slot.back].journeyRow;
+    const shade=row===undefined?(slot.back===1?'#785037':'#4b625d'):journeyPackStrap(row);
     for(const [sx,sy] of shoulder){
       const direction=sx>0?1:-1;
       strap(ctx,[sx,sy],[sx-direction*4,sy+8],[sx-direction*4,sy+21],shade,2.8);

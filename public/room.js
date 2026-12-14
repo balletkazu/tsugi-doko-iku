@@ -35,7 +35,7 @@ export function medalPage(profile,data,game) {
       const claimed = (profile.medals ?? []).includes(medal.id);
       const earned = medalEarned(medal,profile,data,game);
       const wearing=profile.title===medal.id;
-      return `<article data-medal="${medal.id}" data-theme="${medal.theme}" class="surface medal-card${claimed?' obtained':''}"><span class="medal-icon" aria-hidden="true">${icon('stamp')}</span>
+      return `<article data-medal="${medal.id}" data-theme="${medal.theme}" class="surface medal-card${claimed?' obtained':''}"><span class="medal-icon" aria-hidden="true">${icon(medal.icon??'stamp')}</span>
         <small>${medal.theme}</small><h2>${medal.name}</h2><p>${medal.detail}</p>
         ${claimed ? `<button type="button" class="button button-outline" aria-pressed="${wearing}" data-action="wear-title" data-id="${medal.id}">${wearing?'称号を外す':'称号にする'}</button>` : earned ?
           `<button type="button" class="button" data-action="claim-medal" data-id="${medal.id}">勲章を受け取る</button>` : '<small>まだ受け取れません</small>'}</article>`;

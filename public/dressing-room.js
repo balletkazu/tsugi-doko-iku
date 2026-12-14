@@ -57,7 +57,7 @@ export function mountDressing(root,initial,{looks=[],saveLook}={}){
       const face=faceParts.has(part),footwear=part==='shoes',clothes=['outfit','bottom','outer','layer','pattern','material'].includes(part);
       if(face){look.hat=0;if(part!=='eyes')look.glasses=0;}
       if(clothes){look.accessory=0;look.bag=0;}
-      const facing=group[0]==='gear'?resolvedTurn(look,direction):'south';
+      const facing=part==='bag'?resolvedTurn(look,'northeast'):group[0]==='gear'?resolvedTurn(look,direction):'south';
       const capture=()=>{
         if(!canvas.isConnected)return;
         if(face||clothes||footwear){

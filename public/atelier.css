@@ -44,6 +44,17 @@
 .house-map-control{position:absolute;z-index:1;right:7px;top:8px;display:flex;gap:3px}
 .house-map-control button{min-height:40px;min-width:38px;background:#f5e6c5e8;font-size:.77rem}
 .house-talk{position:absolute;z-index:1;left:8px;top:8px;min-width:53px;min-height:44px;padding:4px 9px;border:1px solid #b89d71;border-radius:8px;background:#f5e6c5ef;color:#53462b;font-size:.78rem;font-weight:750}
+.house-talk[aria-expanded=true]{background:#506347;border-color:#40543a;color:#fff6de}
+.house-dialogue{position:absolute;z-index:3;top:61px;left:8px;right:8px;width:min(calc(100% - 16px),330px);padding:9px 10px 10px;background:#fff5dc;border:1px solid #977b53;border-radius:12px;box-shadow:0 4px 15px #4b392858;color:#483e2b}
+.house-dialogue header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 0 6px}
+.house-dialogue h2{margin:0;font-family:var(--serif);font-size:1.05rem}
+.house-dialogue header button{min-width:44px;min-height:44px;padding:0;border:0;background:transparent;color:#635b42;font-size:1.25rem;border-radius:8px}
+.house-dialogue [data-house-reply]:empty{display:none}
+.house-dialogue [data-house-reply]:not(:empty){padding:.5rem .6rem;margin:0 0 .45rem;background:#f3e7c9;border-radius:8px;font-size:.84rem;line-height:1.55;overflow-wrap:anywhere}
+.house-homecoming:not([hidden]){display:inline-flex;align-items:center;color:#3f5f49;min-height:44px;margin:0 0 4px;font-weight:700;font-size:.83rem}
+.house-topics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.house-topics button{min-height:44px;font-size:.78rem;font-weight:650;border:1px solid #c1aa80;border-radius:8px;background:#f9ebc9;color:#53462b;padding:4px 6px}
+.house-topics button:focus-visible,.house-dialogue header button:focus-visible,.house-homecoming:focus-visible{outline:2px solid #49634d;outline-offset:2px}
 .house-stage [data-house-status]{position:absolute;bottom:0;left:50%;width:max-content;max-width:89%;transform:translateX(-50%);margin:0 0 8px;pointer-events:none;font-size:.78rem;font-weight:750;z-index:2}
 .house-stage [data-house-status]:not(:empty){background:#fff4d5;border:1px solid #bb9e70;padding:6px 10px;border-radius:8px}
 .house-dock{background:#eee0bd;padding:5px 8px 7px;border-top:2px solid #aa8d64}

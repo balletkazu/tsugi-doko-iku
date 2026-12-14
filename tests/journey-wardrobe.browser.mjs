@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
 import {once} from 'node:events';
 import {verifyTravelHats} from './travel-hats.browser.mjs';
+import {verifyJourneyPacks} from './journey-packs.browser.mjs';
 
 const {chromium}=await import(process.env.PLAYWRIGHT_MODULE||'playwright');
 const origin='http://127.0.0.2:3421';
@@ -113,6 +114,7 @@ try{
     }
     console.log('PASS 72 renders, lazy mobile try-on, offline look restore, keyboard greeting, live Japan-time season update and homecoming memory.');
     await verifyTravelHats(browser,origin,errors);
+    await verifyJourneyPacks(browser,origin,errors);
     assert.deepEqual(errors,[]);
   }finally{await browser.close();}
 }finally{server.kill();}

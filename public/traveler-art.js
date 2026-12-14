@@ -6,8 +6,9 @@ import {channelsOf as rgb,lightness,toneValue,skinInk,pigmentWeights} from './ma
 import {styles} from './style-catalog.js';
 import {drawJourneyFootwear} from './journey-footwear.js';
 import {drawTravelHat,fitTravelHat,travelHatSheet} from './travel-hats.js';
+import {drawJourneyPack,journeyPackSheet,journeyPackStrap} from './journey-packs.js';
 import {collectionItem} from './item-catalog.js';
-import {authoredTurn,referenceHair,referenceOutfit,resolvedTurn} from './avatar-frame.js';
+import {authoredTurn,bodyFrame,referenceHair,referenceOutfit,resolvedTurn} from './avatar-frame.js';
 import {referenceAssets,referenceReady,referenceOptionReady,missingWardrobeLayers,referenceBody,referencePack,referenceTorsoGear,
   referenceHeadGeometry,referenceHat,referenceHairAndSkin,referenceFeatures,referenceGlasses,drawReferenceHat} from './reference-art.js';
 import {spriteSize as cell,groundY,eyeLine,facings,rigView,fitHat,stride,visibleMotion} from './avatar-rig.js';
@@ -16,9 +17,10 @@ export {facings};
 
 const core=['head-core','head-core-map','garments','garments-map','wardrobe','wardrobe-map','details','headwear','footwear','regional-objects'];
 const journeyShoes='journey-footwear';
-const addon=new Set(['head-cuts-a-v1','head-cuts-b-v1','atelier-towns','local-crafts',journeyShoes,travelHatSheet]);
+const addon=new Set(['head-cuts-a-v1','head-cuts-b-v1','atelier-towns','local-crafts',journeyShoes,travelHatSheet,journeyPackSheet]);
 const journeyShoeRow=a=>styles.shoes[a.shoes].journeyRow;
 const travelHatRow=a=>styles.hat[a.hat].travelRow;
+const journeyPackRow=a=>styles.bag[a.bag].journeyRow;
 const images=new Map();
 const painted=new Map();
 const normalized=new WeakMap();
@@ -42,7 +44,8 @@ function additions(a){
   const parts=[referenceHair.has(a.hair)?null:faces(a),styles.outfit[a.outfit].sheet].filter(name=>addon.has(name));
   const art=a.pin&&collectionItem(a.pin)?.sheet;
   return [...new Set([...parts.flatMap(part=>[part,part+'-map']),...(addon.has(art)?[art]:[]),
-    ...(journeyShoeRow(a)===undefined?[]:[journeyShoes]),...(travelHatRow(a)===undefined?[]:[travelHatSheet])])];
+    ...(journeyShoeRow(a)===undefined?[]:[journeyShoes]),...(travelHatRow(a)===undefined?[]:[travelHatSheet]),
+    ...(journeyPackRow(a)===undefined?[]:[journeyPackSheet])])];
 }
 function readAll(names){
   return Promise.all(names.map(name=>{sheet(name);return images.get(name).ready;}));
@@ -310,8 +313,14 @@ function head(ctx,a,pose,blink,view,turn,headroom){
   ctx.restore();
 }
 
-function wearPack(ctx,a,view,width,y,behind){
+function wearPack(ctx,a,view,turn,width,y,behind,sway){
   if(!a.bag||behind===view.rearward)return;
+  const row=journeyPackRow(a);
+  if(row!==undefined){
+    const fit=Math.min(1.12,Math.max(.8,width/(view.side?35:42)));
+    drawJourneyPack(ctx,sheet(journeyPackSheet),row,turn.index,[bodyFrame(turn.index).back[0],y+14],fit,sway);
+    return;
+  }
   const index=11+a.bag;
   const w=view.rearward?33:view.side?21:23;
   const x=view.rearward?-w/2:view.side?-width*.60-w*.26:-width*.52-w*.26;
@@ -322,7 +331,8 @@ function collarAndHolding(ctx,a,view,w,neck,pose,pageTurn){
   if(view.rearward)return;
   const side=view.side;
   if(a.bag){
-    const shade=a.bag===1?'#66452ed9':'#38424bd9';
+    const row=journeyPackRow(a);
+    const shade=row===undefined?(a.bag===1?'#66452ed9':'#38424bd9'):journeyPackStrap(row);
     for(const sign of side?[-1]:[-1,1])curve(ctx,sign*w*.29,neck+4,sign*w*.22,neck+10,sign*w*.29,neck+19,shade,2);
   }
   if(a.accessory===2){
@@ -418,7 +428,8 @@ function body(ctx,a,view,turn,pose,frame){
   const h=(frontBox[3]-frontBox[1])*.55;
   const w=(box[2]-box[0])*h/(box[3]-box[1])*(old?.98:1.09)*(old&&view.side?.84:1);
   const neck=-h,walking=pose==='walk',phase=(frame%32)/32;
-  wearPack(ctx,a,view,w,neck,true);
+  const sway=walking?Math.cos(phase*Math.PI*4):0;
+  wearPack(ctx,a,view,turn,w,neck,true,sway);
   const bootY=last(box[1],box[3],a.shoes?.82:.76),bootH=(box[3]-bootY)*h/(box[3]-box[1]);
   const steps=[walking?stride(phase,-1):{x:0,lift:0,angle:0},walking?stride(phase,1):{x:0,lift:0,angle:0}];
   // Shoes attach at the ankle, and the overlapping cuffs conceal the joint.
@@ -426,7 +437,7 @@ function body(ctx,a,view,turn,pose,frame){
   else for(const side of [-1,1])drawFoot(ctx,a,view,clothing,box,leg,w,bootY,bootH,side,steps[(side+1)/2],walking);
   part(ctx,clothing.sheet,leg,a,-w/2,neck,w,h-bootH+1,[box[0],box[1],box[2],bootY+2]);
   if(a.layer&&!view.rearward)prop(ctx,13+a.layer,-w*.38,neck+4,w*.76,h*.40);
-  wearPack(ctx,a,view,w,neck,false);
+  wearPack(ctx,a,view,turn,w,neck,false,sway);
   const skin=skinPalette[a.skin][1];
   // Round hand ends sit inside the sleeve cuffs; skin follows the selected palette.
   if(!view.rearward&&pose!=='read'){
@@ -485,6 +496,7 @@ function drawCharacter(canvas,a,inputPose,frame){
   if((referenceHair.has(a.hair)||referenceOutfit.has(a.outfit))&&!referenceReady())return;
   if(journeyShoeRow(a)!==undefined&&!available(journeyShoes))a={...a,shoes:0};
   if(travelHatRow(a)!==undefined&&!available(travelHatSheet))a={...a,hat:0};
+  if(journeyPackRow(a)!==undefined&&!available(journeyPackSheet))a={...a,bag:0};
   const direction=resolvedTurn(a,requested);
   const view=rigView(direction),turn=authoredTurn(direction);
   const pose=inputPose==='walk'&&direction!==requested?'look':visibleMotion(inputPose);
@@ -519,11 +531,12 @@ function drawCharacter(canvas,a,inputPose,frame){
   if(refCoat){
     const walking=pose==='walk',phase=(frame%32)/32;
     const steps=[-1,1].map(side=>walking?stride(phase,side):{x:0,lift:0,angle:0});
-    referencePack(ctx,a,turn,true);
+    const paintPack=(row,view,anchor)=>drawJourneyPack(ctx,sheet(journeyPackSheet),row,view,anchor,1,step);
+    referencePack(ctx,a,turn,true,paintPack);
     const drawShoes=()=>journeyShoeRow(a)===undefined?replacementFootwear(ctx,a,view,steps):drawJourneyShoes(ctx,a,turn,steps,walking,1);
     garment=referenceBody(ctx,a,turn,{steps,walking,drawShoes,
       layer:(w,neck)=>prop(ctx,13+a.layer,-w*.39,neck+7,w*.78,15)});
-    referencePack(ctx,a,turn,false);
+    referencePack(ctx,a,turn,false,paintPack);
     referenceTorsoGear(ctx,a,turn,garment.w,pose);
     collarAndHolding(ctx,{...a,bag:0,accessory:a.accessory===2?2:0},view,garment.w,garment.neck,pose,page);
   }else{

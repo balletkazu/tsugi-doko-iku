@@ -1,0 +1,20 @@
+{
+  "regionId": "jp-manyosen",
+  "timezone": "Asia/Tokyo",
+  "outputSlug": "manyosen",
+  "bounds": [36.72, 136.99, 36.81, 137.14],
+  "documentation": "docs/manyosen-komatsu-transit.md",
+  "feeds": [
+    {
+      "id": "manyosen",
+      "publisher": "万葉線株式会社",
+      "name": "万葉線",
+      "mode": "tram",
+      "routeTypes": ["0"],
+      "license": "CC0-1.0",
+      "catalog": "https://api.gtfs-data.jp/v2/organizations/manyosen/feeds/manyosen",
+      "download": "https://api.gtfs-data.jp/v2/organizations/manyosen/feeds/manyosen/files/feed.zip?uid=963fee48-6fd0-4cc5-865d-3a78263b0986"
+    }
+  ],
+  "places": []
+}

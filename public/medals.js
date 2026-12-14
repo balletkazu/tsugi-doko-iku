@@ -1,4 +1,5 @@
 import {regionalTopic} from './regional-data.js';
+import {validJourneyMode} from './journey-modes.js';
 
 function realStampCount(profile){
   const keys=new Set(Object.keys(profile.stamps??{}));
@@ -22,6 +23,13 @@ const twoKindsOfMemory=(_profile,_records,game)=>{
   return topics.has('craft')&&topics.has('nature');
 };
 const virtualOuting=(_profile,_records,game)=>(game.explored??[]).some(id=>/^JP-(?:0[1-9]|[1-3]\d|4[0-7])$/.test(id));
+function journeyMemories(predicate){
+  return (_profile,_records,game)=>{
+    const journeys=new Map((game.dayTrips??[]).filter(journey=>Number.isFinite(journey.endedAt)).map(journey=>[journey.id,[]]));
+    for(const entry of realEntries(game))journeys.get(entry.dayTripId)?.push(entry);
+    return Array.from(journeys.values()).some(predicate);
+  };
+}
 
 export const milestones=[
   {id:'first-stamp',name:'旅のはじまり',theme:'記録',detail:'スタンプを1個押す',qualifies:profile=>realStampCount(profile)>=1},
@@ -50,7 +58,14 @@ export const milestones=[
   {id:'crafted-and-found',name:'手ざわりの違う二つのもの',theme:'文化',detail:'工芸の記念品と自然の記念品を、自分の旅からひとつずつ持ち帰る',hidden:true,qualifies:twoKindsOfMemory},
   {id:'first-storybook-walk',name:'絵地図の小さな散歩',theme:'仮想の旅',detail:'絵地図から仮想の散策に出かける',qualifies:virtualOuting},
   {id:'local-storyteller',name:'ふるさとの語り部',theme:'貢献',detail:'編集部が地域の提案を採用した記念',hidden:true,qualifies:()=>false},
-  {id:'companion-memory',name:'旅を分かち合う人',theme:'おとも',detail:'旅を終えたおともから届いた記念',hidden:true,qualifies:()=>false}
+  {id:'companion-memory',name:'旅を分かち合う人',theme:'おとも',detail:'旅を終えたおともから届いた記念',hidden:true,qualifies:()=>false},
+  {id:'packed-memories',name:'思い出を持ち帰る旅人',theme:'記録',icon:'home',
+    detail:'写真とご当地品の残る旅をひとつ閉じる',hidden:true,
+    qualifies:journeyMemories(entries=>entries.some(entry=>!!entry.photo)&&
+      entries.some(entry=>(entry.finds??[]).some(id=>regionalTopic(id))))},
+  {id:'changing-windows',name:'景色を乗りつぐ旅人',theme:'移動',icon:'route',
+    detail:'二つ以上の移動手段を、ひとつの旅の体験に残して帰る',hidden:true,
+    qualifies:journeyMemories(entries=>new Set(entries.map(entry=>validJourneyMode(entry.dayTripMode)).filter(Boolean)).size>=2)}
 ];
 const byId=new Map(milestones.map(medal=>[medal.id,medal]));
 export const medalById=id=>byId.get(id);

@@ -27,10 +27,10 @@ import {atlas,practicalMap,practicalMarkup} from './world-map.js';
 import {atlasJourney,atlasJourneyCard,atlasMarkers,mountAtlasJourney} from './atlas-journey.js';
 import {atlasPrefecturesFor,atlasRegionFor,atlasRegions,discoveryByKey,discoveryKinds,findDiscoveries,municipalitiesFor,wikidataSource} from './atlas-data.js';
 import {planReferenceUrl} from './plan-reference.js';
-import {transitArea,transitDestination,transitPilotUrl} from './transit-regions.js';
+import {transitAreasForPref,transitDestination,transitPilotUrl} from './transit-regions.js';
 import {editionItems,editionNames,editionTownsFor} from './regional-editions.js';
 import {regionGuide} from './region-guide.js';
-import {memoryUrl,toyamaDestinations,toyamaDestinationUrl,toyamaPrefecture,tripById,tripUrl,visitTimestamp} from './toyama-trip.js';
+import {memoryUrl,tripById,tripUrl,visitTimestamp} from './toyama-trip.js';
 
 const guideText=['はじめまして！','この世界には、まだあなたの知らない場所がたくさんあります。','これから一緒に、いろんな場所へ旅に出て、いろんなものに出会いましょう。'];
 const person=(pose='look',extra='')=>`<canvas data-person data-pose="${pose}" width="96" height="96" aria-hidden="true" ${extra}></canvas>`;
@@ -135,12 +135,15 @@ export function createWorld(root,{go,notify,profile,records,onRecords}){
       ].join(''):'';
     const scope=zoomed||real?pref.name:area?.name??'全国';
     const start=Math.max(0,Math.min(Math.ceil(discoveries.length/10)-1,Number.parseInt(params.get('p'),10)||0))*10;
-    const shuttle=focus&&pref.id==='JP-30'?transitArea('kushimoto').destinations.find(item=>item.name===focus.name):null;
+    const serviceAreas=transitAreasForPref(pref.id);
+    const service=focus&&serviceAreas.find(item=>item.destinations.some(place=>place.name===focus.name));
+    const transitPlace=service?.destinations.find(place=>place.name===focus.name);
     const focusCard=focus?`<aside class="atlas-spot" aria-label="選んだ見どころ"><div><small>${e(focus.book)}</small><strong>${e(focus.name)}</strong><p>${e(focus.area)}${focus.external?' · Wikidata の掲載地点':''}</p></div>
       ${focus.external?external(focus.source,'出典を開く'):a(focus.href,'場所の詳細','world-btn alt')}
       ${a(planReferenceUrl({kind:'spot',id:focus.id,pref:pref.id}),'この場所で栞を作る','world-text')}
       ${active?.endedAt===null?a('#activity?'+new URLSearchParams({daytrip:active.id,spot:focus.id,pref:pref.id}),'ここで体験を残す','world-btn alt'):''}
-      ${shuttle?a(transitPilotUrl('kushimoto',shuttle.id),'バスでの行き方','world-text'):''}
+      ${transitPlace?a(transitPilotUrl(service.id,transitPlace.id),service.id==='kushimoto'?'バスでの行き方':'時刻表で行き方を探す','world-text'):
+        a('#route?'+new URLSearchParams({to:focus.name}),'行き方を調べる','world-text')}
       ${a(url({spot:null}),'選択解除','world-text')}</aside>`:'';
     const discoveryPanel=filter==='discover'?`<section class="atlas-discover" aria-labelledby="atlas-discover-heading">
       <header><h2 id="atlas-discover-heading" tabindex="-1">見どころを探す</h2><span>${e(scope)} · ${discoveries.length}件</span></header>
@@ -174,17 +177,16 @@ export function createWorld(root,{go,notify,profile,records,onRecords}){
       ${list?`<div class="world-actions">${list}</div>`:filter==='saved'||filter==='journal'?'<p class="muted">この都道府県の記録はまだありません。</p>':''}
       <div class="world-actions">${a('#stamps/prefecture?item='+pref.id,'スタンプを見る')}${a('#discover','旅先を探す','world-text')}${a('#nearby','寄り道','world-text')}</div>
       ${regionGuide(pref.id,city?.id,(id,p)=>url({region:'1',city:id,spot:null,rp:p??null}),params.get('rp'),dayTrip(game,ride)?.id)}
-      ${pref.id===toyamaPrefecture?`<section class="toyama-destinations" aria-label="富山市の収録旅先">
-        <h3>富山で行き先を選ぶ</h3><ul class="item-list">${toyamaDestinations.map(place=>`<li class="list-item">
+      ${serviceAreas.map(service=>`<section class="toyama-destinations" aria-label="${e(service.name)}の収録旅先">
+        <h3>${e(({toyama:'富山で行き先を選ぶ',kushimoto:'串本の海へ'})[service.id]??service.shortcut)}</h3><ul class="item-list">${service.destinations.map(place=>`<li class="list-item">
           <div><strong>${e(place.name)}</strong><p class="muted">${e(place.description)}</p></div>
-          ${a(toyamaDestinationUrl(place.id),'行き方を探す','world-btn alt')}
+          ${a(transitPilotUrl(service.id,place.id),'行き方を探す','world-btn alt')}
         </li>`).join('')}</ul>
-      </section>`:''}
-      ${pref.id==='JP-30'?`<section class="toyama-destinations" aria-label="串本町の収録旅先"><h3>串本の海へ</h3><div class="world-actions">${transitArea('kushimoto').destinations.map(place=>a(transitPilotUrl('kushimoto',place.id),e(place.name),'world-text')).join('')}</div></section>`:''}
+      </section>`).join('')}
       <details class="travel-secondary"><summary>この地域でできること</summary><div class="world-actions">${btn('explore','ここを散策する　→','world-btn alt')}${guided?guideFooter():a('#type','旅の好み診断','world-text')}</div></details></section>
       ${discoveryPanel}
       <p class="map-credit">地点データの出典　<a href="${wikidataSource}" target="_blank" rel="noopener noreferrer">Wikidata（CC0）</a>・各スタンプ帳。施設の開館・通行状況は公式案内をご確認ください。</p>
-      <small class="map-credit">絵地図の地形・簡略境界　<a href="https://www.naturalearthdata.com/" target="_blank" rel="noreferrer">Natural Earth</a> · ◆は見どころの代表地点。移動や境界の確認は実用地図をご利用ください。</small></section>`;
+      <small class="map-credit">絵地図の簡略境界・河川・湖岸　<a href="https://www.naturalearthdata.com/" target="_blank" rel="noreferrer">Natural Earth</a> · ◆と挿絵は見どころの代表地点です。色や季節の表現は絵地図の演出です。</small></section>`;
   }
   function trail(id){
     const p=byId(id)??prefectures[15];
@@ -367,7 +369,7 @@ export function createWorld(root,{go,notify,profile,records,onRecords}){
     for(const img of root.querySelectorAll('[data-memory-photo]')){const blob=entries().find(x=>x.id===img.dataset.memoryPhoto)?.photo;if(blob){img.src=URL.createObjectURL(blob);revokes.push(img.src);}}
     const selector=root.querySelector('#pref-choice');
     if(selector){
-      const {pref:p,area,members,zoomed,filter,towns,city,discoveries,focus,url,spotUrl,ride}=atlasContext(params);
+      const {pref:p,area,members,zoomed,filter,kind,query,municipality,towns,city,discoveries,focus,url,spotUrl,ride}=atlasContext(params);
       const canvas=root.querySelector('#japan-map'),markers=filter==='discover'?[]:pins(filter);
       const chooseCity=id=>go(url({city:id,region:'1',spot:null}));
       const chooseDiscovery=id=>{const item=discoveryByKey(id);if(item)go(spotUrl(item));};
@@ -392,7 +394,8 @@ export function createWorld(root,{go,notify,profile,records,onRecords}){
         const paint=({live,replayPoints})=>atlas(canvas,p.id,id=>changePref(id,params),markers,{
           area,areaPrefs:members.map(p=>p.id),zoomed,towns,city:city?.id,
           discoveries:focus?[focus,...displayed.filter(item=>item!==focus)]:displayed,focus:focus?.id,focusCoords:focus?.coords,
-          chooseCity,chooseDiscovery,chooseArea,live,replayPoints,scale
+          chooseCity,chooseDiscovery,chooseArea,live,replayPoints,scale,
+          terrainRoam:filter==='discover'&&!kind&&!query&&!municipality
         });
         const overlay=mountAtlasJourney(root,{journey:atlasJourney(game,{pref:p.id,ride}),avatar:avatar(),reduced,paint});
         overlay.refresh();closeMap=overlay.close;
@@ -559,7 +562,7 @@ export function createWorld(root,{go,notify,profile,records,onRecords}){
     switch(b.dataset.world){
       case 'finish-day-trip':{
         const id=b.dataset.id,sourceHash=location.hash;
-        await save(g=>finishDayTrip(g,id,Date.now()),()=>{if(location.hash===sourceHash)go(dayTripUrl(id));});
+        await save(g=>keepEarnedMedals(finishDayTrip(g,id,Date.now()),profile(),records()),()=>{if(location.hash===sourceHash)go(dayTripUrl(id));});
         break;
       }
       case 'copy-invite':await copyInvite(b);break;

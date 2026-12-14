@@ -83,7 +83,10 @@ const rows = {
     {id:'fleece-lined-trail-boots',name:'羊毛裏の冬靴',journeyRow:2}
   ],
   bag:[
-    {id:'none',name:'なし'}, {id:'leather-pack',name:'革のリュック'}, {id:'cloth-pack',name:'布のリュック'}
+    {id:'none',name:'なし'}, {id:'leather-pack',name:'革のリュック'}, {id:'cloth-pack',name:'布のリュック'},
+    {id:'canvas-rolltop-pack',name:'帆布の巻き口リュック',journeyRow:0},
+    {id:'wide-leather-travel-pack',name:'横長の革の旅かばん',journeyRow:1},
+    {id:'striped-drawstring-pack',name:'縞織りの巾着リュック',journeyRow:2}
   ],
   accessory:[
     {id:'none',name:'なし'}, {id:'film-camera',name:'カメラ'}, {id:'knit-scarf',name:'スカーフ'},
