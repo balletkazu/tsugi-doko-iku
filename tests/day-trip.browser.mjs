@@ -73,6 +73,18 @@ export async function verifyDayTrip(browser,origin,tile,errors,artifacts){
     await page.getByText('移動手段 · 新幹線',{exact:true}).waitFor();
     const [{id,mobility}]=(await state()).dayTrips;
     assert.equal(mobility.kind,'shinkansen');
+    await page.getByText('新幹線を選択中',{exact:true}).waitFor();
+    const beforeRide=await state();
+    await follow.getByRole('button',{name:'位置情報で旅人と歩く'}).tap();
+    await page.evaluate(()=>{
+      const now=Date.now();
+      for(const age of [10000,6500,3000])window.journeyGeo.push({coords:{latitude:36.29123,longitude:137.65432,accuracy:12,speed:35},timestamp:now-age});
+    });
+    await follow.getByText('移動しているようです。').waitFor();
+    await page.getByText('窓の向こうの町が、次々に遠くなるね。').waitFor();
+    assert.deepEqual(await state(),beforeRide);
+    if(artifacts)await page.screenshot({path:artifacts+'/day-trip-live-vehicle.png',scale:'css'});
+    await follow.getByRole('button',{name:'位置情報を止める'}).tap();
     const atlasLink=page.getByRole('link',{name:'旅人を地図で見る'});
     assert.match(await atlasLink.getAttribute('href'),new RegExp(`pref=JP-20.*ride=${id}`));
     if(artifacts)await page.screenshot({path:artifacts+'/day-trip-mobile.png',scale:'css'});

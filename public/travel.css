@@ -158,8 +158,15 @@ body .nav-link[aria-current=page]::after{display:none}
 .day-trip-scene canvas{position:absolute;z-index:1;width:clamp(68px,24vw,105px);height:auto;left:50%;bottom:0;transform:translateX(-50%)}
 .day-trip-scene[data-journey-motion=walking][data-journey-animate] canvas{animation:journey-step 2.8s ease-in-out infinite alternate}
 .day-trip-sky{position:absolute;z-index:1;top:10px;left:10px;padding:2px 8px;border-radius:8px;background:#fbf2da;color:#41443a;font-size:.78rem}
+.day-trip-scene[data-travel-mode]:not([data-travel-mode=""]) canvas{left:64%}
+.day-trip-vehicle{position:absolute;z-index:1;bottom:0;left:calc(36% - 38px);width:clamp(66px,22vw,122px);aspect-ratio:1;filter:drop-shadow(0 2px 2px #29211070)}
+.day-trip-mode-caption{position:absolute;z-index:1;bottom:9px;right:9px;border-radius:6px;background:#fff5dc;padding:3px 7px;color:#41443a;font-size:.72rem}
+.day-trip-scene[data-journey-animate][data-journey-motion=moving] .day-trip-vehicle{animation:journey-rolling .9s ease-in-out infinite}
+.day-trip-scene[data-journey-animate][data-journey-motion=moving]:is(.mode-boat,.mode-plane) .day-trip-vehicle{animation:journey-floating 2.4s ease-in-out infinite}
+@keyframes journey-rolling{50%{transform:translateY(-2px)}}
+@keyframes journey-floating{50%{transform:translateY(-4px) rotate(-3deg)}}
 @keyframes journey-step{from{transform:translateX(-65%)}to{transform:translateX(-35%)}}
-@media(prefers-reduced-motion:reduce){.day-trip-scene[data-journey-motion=walking] canvas{animation:none}}
+@media(prefers-reduced-motion:reduce){.day-trip-scene[data-journey-motion=walking] canvas,.day-trip-scene .day-trip-vehicle{animation:none!important}}
 .journey-sheet{padding:clamp(14px,4vw,26px);background:#fbf5e5;border:1px solid #ddd0b2;border-radius:0 0 16px 16px;display:grid;gap:12px}
 .journey-sheet h2,.journey-sheet p,.journey-steps{margin:0}
 .journey-context span,.journey-steps time{color:#53695b;font-size:.83rem}

@@ -20,6 +20,12 @@ const greetings={
   moving:'次の景色に会うのが楽しみだね。',
   quiet:'今の景色を、もう少し眺めようか。'
 };
+const vehicleThoughts={
+  hike:'足元を確かめながら、ゆっくり行こう。',cycle:'風の向きが変わった気がするね。',motorbike:'休める場所が見つかったら、ひと息つこう。',
+  car:'窓の向こうに、どんな景色が見えるかな。',train:'窓の向こうを、しばらく眺めようか。',shinkansen:'窓の向こうの町が、次々に遠くなるね。',
+  bus:'次の曲がり角には、どんな景色があるかな。',nightbus:'夜の窓に、町の灯りが浮かぶね。',
+  boat:'水の色を、帰ったら思い出したいな。',plane:'空から見える景色を、覚えておきたいな。'
+};
 
 function usableFix(position,now){
   const {latitude,longitude,accuracy,speed}=position.coords;
@@ -78,6 +84,7 @@ export function mountJourneyFollow(root,{drawActor,reduced}){
   const actor=scene.querySelector('[data-day-actor]');
   scene.toggleAttribute('data-journey-animate',!reduced);
   const originalPose=actor.dataset.pose;
+  const mode=scene.dataset.travelMode;
   const line=root.querySelector('[data-journey-line]');
   const originalLine=line.textContent;
   const start=widget.querySelector('button');
@@ -94,7 +101,7 @@ export function mountJourneyFollow(root,{drawActor,reduced}){
       drawActor(actor);
     }
     scene.dataset.journeyMotion=running?state:'manual';
-    const speech=running?(greetings[state]??'そばで景色を見ているよ。'):originalLine;
+    const speech=running?((state==='moving'&&vehicleThoughts[mode])||greetings[state]||'そばで景色を見ているよ。'):originalLine;
     if(line.textContent!==speech)line.textContent=speech;
     const description=motionLabels[state];
     if(status.textContent!==description)status.textContent=description;

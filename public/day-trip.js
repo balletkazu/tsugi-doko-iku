@@ -69,12 +69,13 @@ function previousTrips(game){
   if(!ended.length)return '';
   return `<details class="day-trip-previous"><summary>これまでの旅 ${ended.length}件</summary><ul>${ended.map(journey=>`<li>${link(dayTripUrl(journey.id),[localDate.format(journey.startedAt),byId.get(journey.pref)||'旅人とのお出かけ'].join(' · '),'arrow','text-link')}</li>`).join('')}</ul></details>`;
 }
-function scenery(pose,id='',date=new Date()){
+function scenery(pose,id='',date=new Date(),mode=''){
   const time=homeTime(date);
   const view={春:'spring',夏:'trail',秋:'maple',冬:'north'}[time.season];
-  return `<div class="day-trip-scene" data-daylight="${time.period}" data-journey-motion="manual">
+  return `<div class="day-trip-scene${mode?' mode-'+mode:''}" data-daylight="${time.period}" data-journey-motion="manual" data-travel-mode="${mode}">
     <img src="./assets/world/${view}.webp" alt="" width="900" height="450">
     <span class="day-trip-sky">${time.season}の${time.label}</span>
+    ${mode?`<span class="day-trip-vehicle" aria-hidden="true"></span><span class="day-trip-mode-caption">${journeyModes[mode]}を選択中</span>`:''}
     <canvas width="112" height="112" data-person data-pose="${pose}" ${id?`data-day-actor="${e(id)}"`:''} aria-hidden="true"></canvas></div>`;
 }
 const followControls=`<section class="day-trip-follow" data-journey-follow aria-label="旅人と歩く">
@@ -115,7 +116,8 @@ export function dayTripScreen(game,params,origin={}){
   const recorded=new Map();
   for(const entry of memories)if(entry.dayTripMarkId&&!recorded.has(entry.dayTripMarkId))recorded.set(entry.dayTripMarkId,entry);
   const memoryLink=entry=>link('#memories?'+new URLSearchParams({entry:entry.id}),entry.place||'絵日記をひらく','arrow','text-link');
-  return page(running?'今日の旅':'旅を振り返る','',`${scenery(running?(last?.pose??'look'):'sit',journey.id,running?new Date():new Date(journey.endedAt))}
+  return page(running?'今日の旅':'旅を振り返る','',`${scenery(running?(last?.pose??'look'):'sit',journey.id,
+    running?new Date():new Date(journey.endedAt),running?validJourneyMode(journey.mobility?.kind):'')}
     <section class="journey-sheet"><header class="journey-context"><h2>${byId.get(journey.pref)??'旅人とのお出かけ'}</h2>
     <span>${e(localDate.format(journey.startedAt))} · ${localTime.format(journey.startedAt)}に開始</span></header>
     <p data-journey-line>${running?(last?.line??'支度ができたら、出かけよう。'):'覚えておきたい節目から、絵日記に残せます。'}</p>
