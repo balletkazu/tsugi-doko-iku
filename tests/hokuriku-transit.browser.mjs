@@ -65,8 +65,37 @@ try{
     await page.getByRole('link',{name:'この条件で検索し直す'}).tap();
     await page.getByRole('heading',{name:heading,exact:true}).waitFor();
     assert.equal(await page.getByLabel('日付',{exact:true}).inputValue(),'2026-12-14');
+    if(suffix==='manyosen'){
+      await page.getByRole('navigation',{name:'乗換案内の地域'}).getByRole('link',{name:'高岡・射水'}).tap();
+      const from=page.getByLabel('出発地',{exact:true});
+      const to=page.getByLabel('目的地',{exact:true});
+      assert.match(await from.locator('option[value="manyosen/1_01"]').textContent(),/次は片原町/);
+      const towardTakaoka=await from.locator('option[value="manyosen/1_02"]').textContent();
+      assert.match(towardTakaoka,/次は高岡駅/);
+      await from.selectOption({label:towardTakaoka});
+      await to.selectOption('manyosen/0_01');
+      await page.getByLabel('日付',{exact:true}).fill('2026-12-14');
+      await page.getByLabel('出発時刻（日本時間）',{exact:true}).fill('10:00');
+      await page.getByLabel('分単位で設定（0〜180分）').fill('0');
+      await page.locator('#pilot-form').scrollIntoViewIfNeeded();
+      await capture('return-platform');
+      await page.getByRole('button',{name:'経路を検索',exact:true}).tap();
+      const returnRoute=page.locator('article.pilot-result[data-modes="1"]').first();
+      await returnRoute.waitFor();
+      assert.match(await returnRoute.innerText(),/10:06発 末広町.*10:09着 高岡駅/s);
+      assert.match(await returnRoute.innerText(),/10:00以降 · 10:09着.*待ち時間込み 約9分/s);
+      await capture('return-route');
+      await returnRoute.getByRole('button',{name:'この経路をしおりに保存'}).tap();
+      await page.getByRole('heading',{name:'高岡駅への旅',exact:true}).waitFor();
+      await page.getByText(/10:00以降 · 10:09着 · 徒歩 約0分/).waitFor();
+      await page.getByText('乗り降りと徒歩を見る',{exact:true}).tap();
+      await page.locator('#notice').waitFor({state:'hidden'});
+      await capture('return-saved');
+      await page.getByRole('link',{name:'この条件で検索し直す'}).tap();
+      assert.equal(await from.inputValue(),'manyosen/1_02');
+    }
     assert.deepEqual(errors,[]);
     await context.close();
   }
-  console.log('PASS Hokuriku atlas to Manyosen and Komatsu schedules, real routes, saved itinerary and reopened dated search.');
+  console.log('PASS Hokuriku atlas to Manyosen and Komatsu schedules, same-name platform directions, real routes, and saved itinerary.');
 }finally{await browser?.close();server.close();}

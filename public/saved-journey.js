@@ -46,7 +46,7 @@ export function journeyLines(value){
   const {date,limit}=value.request;
   return [
     date+'（日本時間） '+value.fromLabel+' → '+value.toLabel,
-    timeAt(value.start)+'発 → '+timeAt(value.end)+'着 · 徒歩 約'+minutes(value.walk)+' / 上限'+limit+'分',
+    timeAt(value.start)+'以降 · '+timeAt(value.end)+'着 · 徒歩 約'+minutes(value.walk)+' / 上限'+limit+'分',
     ...value.description.map(leg=>leg.mode==='walk'?
       '徒歩 約'+minutes(leg.duration)+' '+leg.from+' → '+leg.to:
       transitNames[leg.mode]+' '+leg.line+' '+timeAt(leg.start)+'発 '+leg.from+' → '+timeAt(leg.end)+'着 '+leg.to),

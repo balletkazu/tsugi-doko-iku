@@ -53,7 +53,7 @@ function results(pilot,request,updating) {
       const numbers=new Map(journeyMarkers(pilot,route.legs).map(marker=>[marker.id,marker.number]));
       return `<article class="pilot-result" id="route-option-${i}" data-modes="${route.mask}" data-walking="${route.walk}" ${i?'hidden':''}>
       <h3>${title(route)}</h3>
-      <p><strong>${clock(route.start)} → ${clock(route.end)}</strong> <span class="muted">所要 約${minutes(route.end-route.start)} · 徒歩 約${minutes(route.walk)} / 上限${request.limit}分${route.rides>1?` · 乗り換え${route.rides-1}回`:''}</span></p>
+      <p><strong>${clock(route.start)}以降 · ${clock(route.end)}着</strong> <span class="muted">待ち時間込み 約${minutes(route.end-route.start)} · 徒歩 約${minutes(route.walk)} / 上限${request.limit}分${route.rides>1?` · 乗り換え${route.rides-1}回`:''}</span></p>
       <ol class="route-steps">${route.legs.map(leg=>step(schedule,leg,numbers)).join('')}</ol>
       ${detour(pilot,route,request.limit)}
       ${route.rides?`<p class="muted">${Number.isFinite(route.fare)?`収録運賃の合計 ${route.fare}円 · 割引などは含みません`:'運賃の全区間分は収録されていません'}</p>`:''}
@@ -77,6 +77,47 @@ function detour({schedule,walking},route,limit) {
   return `<details><summary>降車地点からの寄り道</summary><ul>${[...best].map(([i,d])=>`<li>${e(schedule.points[d.stop][1])}から${e(schedule.points[i][1])}まで往復徒歩 約${minutes(d.time)}</li>`).join('')}</ul><p class="muted">歩ける時間内の候補です。滞在時間と乗り継ぐ便は再検索してください。</p></details>`;
 }
 
+function stopOptionLabels({points,patterns}) {
+  const byName=new Map(),labels=new Map();
+  const stopKey=([,name,mode])=>`${mode}/${name}`;
+  for(const point of points){
+    const key=stopKey(point),group=byName.get(key)??[];
+    group.push(point);
+    byName.set(key,group);
+  }
+  const nextStops=new Map(),previousStops=new Map();
+  const add=(stops,id,name)=>{
+    const names=stops.get(id)??new Set();
+    names.add(name);
+    stops.set(id,names);
+  };
+  for(const pattern of patterns){
+    for(let call=1;call<pattern.length;call+=4){
+      const [id,name]=points[pattern[call]];
+      const next=points[pattern[call+4]]?.[1],previous=points[pattern[call-4]]?.[1];
+      if(next&&next!==name)add(nextStops,id,next);
+      if(previous&&previous!==name)add(previousStops,id,previous);
+    }
+  }
+  for(const group of byName.values()){
+    const options=group.map(([id,name,mode])=>{
+      const next=[...(nextStops.get(id)??[])],previous=[...(previousStops.get(id)??[])];
+      let hint='';
+      if(group.length>1){
+        if(next.length)hint='次は'+next.slice(0,2).join('／')+(next.length>2?'など':'');
+        else if(previous.length)hint='手前は'+previous.slice(0,2).join('／')+(previous.length>2?'など':'');
+      }
+      return {id,name,mode,hint};
+    });
+    for(const {id,name,mode,hint} of options){
+      const ambiguous=group.length>1&&(!hint||options.filter(option=>option.hint===hint).length>1);
+      const parts=[mode==='place'?'':modeLabel[mode],hint,ambiguous?'時刻表ID '+id:''].filter(Boolean);
+      labels.set(id,name+(parts.length?'（'+parts.join('・')+'）':''));
+    }
+  }
+  return labels;
+}
+
 export function pilotPage(pilot,request,{destination,previous,origin,area=pilot?.area??transitArea()}={}) {
   const back = link('#plan','旅の計画へ','back','text-link');
   const title=area.name+'で行き方を探す';
@@ -88,16 +129,8 @@ export function pilotPage(pilot,request,{destination,previous,origin,area=pilot?
   const targetLabel=target?.[2]==='tram'?target[1]+'停留場':target?.[2]==='bus'?target[1]+'の停留所':target?.[1];
   const hasFares=schedule.routes.some(route=>Number.isFinite(route[3]));
   const today = new Intl.DateTimeFormat('sv-SE',{year:'numeric',month:'2-digit',day:'2-digit',timeZone:schedule.timezone}).format();
-  const select = (name,label,current) => {
-    const seen = new Set();
-    const list = schedule.points.filter(([,text,mode])=>{
-      const key=`${mode}/${text}`;
-      if (seen.has(key)) return false;
-      seen.add(key);
-      return true;
-    });
-    return `<label><span id="pilot-${name}-label">${label}</span><select name="${name}" aria-labelledby="pilot-${name}-label">${list.map(([id,text,mode])=>`<option value="${e(id)}" ${current===id?'selected':''}>${e(text)}${mode==='place'?'':`（${modeLabel[mode]}）`}</option>`).join('')}</select></label>`;
-  };
+  const stopLabels=stopOptionLabels(schedule);
+  const select = (name,label,current) => `<label><span id="pilot-${name}-label">${label}</span><select name="${name}" aria-labelledby="pilot-${name}-label">${[...stopLabels].map(([id,text])=>`<option value="${e(id)}" ${current===id?'selected':''}>${e(text)}</option>`).join('')}</select></label>`;
   const highlights=area.guide?`<details class="travel-secondary"><summary>沿線の立ち寄り先を選ぶ</summary><ul class="item-list">${area.destinations.map(place=>`<li class="list-item"><div><strong>${e(place.name)}</strong><p class="muted">${e(place.description)}</p></div>${link(transitPilotUrl(area.id,place.id),'この停留所へ','route','text-link')}</li>`).join('')}</ul><p class="muted">風景や見学先の紹介です。滞在後の便は新しく検索してください。<a href="${e(area.guide)}" target="_blank" rel="noopener noreferrer">公式の時刻表と現地案内</a></p></details>`:'';
   return page(title,area.intro,`<div class="flow">${areas}
     ${target&&(!request||target[0]===request.to)?`<section class="trip-destination"><h2>${e(destination.name)}</h2><p>この旅先への検索は${e(targetLabel)}までです。施設までの最後の区間は収録対象外です。${destination.arrivalNote?' '+e(destination.arrivalNote):''}</p>${destination.source?`<a href="${e(destination.source)}" target="_blank" rel="noopener noreferrer">公式案内</a>`:''}</section>`:''}
