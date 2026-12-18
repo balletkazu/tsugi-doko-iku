@@ -12,6 +12,7 @@ import {cultureItems,cultureTowns,cultureNames,cultureArt} from './regional-cult
 import {natureFolioItems,natureFolioTowns,natureFolioNames,natureFolioArt} from './regional-nature-folio.js';
 import {tableFolioItems,tableFolioTowns,tableFolioNames,tableFolioArt} from './regional-table-folio.js';
 import {craftFolioVolume} from './regional-craft-folio.js';
+import {workbenchFolioVolume} from './regional-workbench-folio.js';
 
 // Representative municipality points from GSI's address search, checked 2026-12-10.
 // Municipality pins are deliberately distinct from the destinations mentioned in the entries.
@@ -97,7 +98,8 @@ export const regionalBatches=[
   {names:cultureNames,towns:cultureTowns,items:cultureItems,art:cultureArt},
   {names:natureFolioNames,towns:natureFolioTowns,items:natureFolioItems,art:natureFolioArt},
   {names:tableFolioNames,towns:tableFolioTowns,items:tableFolioItems,art:tableFolioArt},
-  craftFolioVolume
+  craftFolioVolume,
+  workbenchFolioVolume
 ];
 export const {names:editionNames,towns:regionalTowns,items:editionItems,art:regionalArt,
   itemsFor:editionItemsFor,townsFor:editionTownsFor}=compileEditions(regionalBatches);

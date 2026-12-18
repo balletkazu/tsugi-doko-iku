@@ -58,7 +58,7 @@ function illustration(leaf,journey){
   </div>`;
 }
 
-export function journeyAlbumScreen(game,journey,leafNumber,stepTypes,{recap,map}){
+export function journeyAlbumScreen(game,journey,leafNumber,stepTypes,{recap,map,origin='',destination}){
   const album=journeyAlbum(game,journey,stepTypes);
   if(!album)return '';
   const number=Number(leafNumber);
@@ -67,7 +67,7 @@ export function journeyAlbumScreen(game,journey,leafNumber,stepTypes,{recap,map}
   const memory=leaf.entry;
   const mode=journeyModes[validJourneyMode(memory?.dayTripMode)];
   const note=memory?.note||leaf.mark?.note;
-  const destination=places.get(journey.pref);
+  const headingDestination=destination??places.get(journey.pref);
   const date=journeyDate(leaf.at);
   const dateText=date&&(memory?date:`${date} · ${clock.format(leaf.at)}`);
   const linkTo=i=>journeyAlbumUrl(journey.id,i);
@@ -79,7 +79,7 @@ export function journeyAlbumScreen(game,journey,leafNumber,stepTypes,{recap,map}
     ${illustration(leaf,journey)}
     <div class="journey-album-sheet">
       <header><p class="journey-album-kicker">${e(dateText??'')}${memory?' · 本人が記録':leaf.mark?' · 手帖の節目':''}</p><h2 id="journey-leaf-title">${e(leaf.title)}</h2></header>
-      ${leaf.type==='cover'?`<p>${destination?`行き先に選んだ場所は${e(destination)}。`:'行き先は、その日の気分で。'} 旅人と、手帖に残した景色を見ていこう。</p>`:''}
+      ${leaf.type==='cover'?`<p>${headingDestination?`行き先に選んだ場所は${e(headingDestination)}。`:'行き先は、その日の気分で。'} 旅人と、手帖に残した景色を見ていこう。</p>`:''}
       ${leaf.type==='home'?'<p>おかえり。旅の記憶を、家にひとつ持ち帰ろう。</p>':''}
       ${memory?`<p class="journey-album-detail">${e([activities[memory.activity]?.[0],mode&&'移動 '+mode].filter(Boolean).join(' · '))}${memory.photo?' · 自分の写真':''}</p>`:''}
       ${note?`<p class="journey-album-note prewrap">${e(note)}</p>`:''}
@@ -91,7 +91,7 @@ export function journeyAlbumScreen(game,journey,leafNumber,stepTypes,{recap,map}
       </nav>
       <div class="journey-album-links">
         ${memory?link(memoryUrl(memory.id),'この絵日記をひらく','book','text-link'):''}
-        ${leaf.type==='cover'&&journey.origin?.kind==='trip'?link('#trip/'+encodeURIComponent(journey.origin.id),'もとのしおり','book','text-link'):''}
+        ${leaf.type==='cover'||leaf.type==='home'?origin:''}
         ${map?link(map,'この旅の絵地図','pin','text-link'):''}
         ${leaf.type==='home'?link(postcardComposerUrl('day-trip',journey.id),'絵はがきを作る','send','text-link'):''}
         ${link(recap,'旅の振り返りへ','back','text-link')}

@@ -3,6 +3,7 @@ import {link} from './ui.js';
 import {prefectures,regions} from './world-data.js';
 import {isPostcardRoute,mountJourneyPostcards,postcardEntry,postcardScreen} from './journey-postcard.js';
 import {companionIllustration,illustrationMemory,mountCompanionIllustration} from './companion-illustration.js';
+import {linkedJourneys} from './day-trip.js';
 
 export const inviteThemes={
   walk:['街や水辺を歩く','walk'],
@@ -162,8 +163,8 @@ function replyPreview(game,reply){
   const why={archived:'この端末で非表示にした予定です。予定を一覧に戻すと、返事を取り込めます。',conflict:'同じ番号で別の返事が取り込まれています。相手に新しいリンクを確認してください。',unknown:'元の招待を作った端末で、届いた返信リンクを開いてください。'};
   return section('この返事は保留しました',`<p>${why[state]}</p>${link('#companions','おとも旅へ','back','text-link')}`);
 }
-function ticket(invite,entries,today){
-  const memories=entries.filter(entry=>entry.sharedTripId===invite.id);
+function ticket(invite,game,today){
+  const memories=(game.entries??[]).filter(entry=>entry.sharedTripId===invite.id);
   const illustration=illustrationMemory(invite,memories,today);
   const showButton=(archived,label)=>`<button type="button" class="text-link" data-world="archive-companion-invite" data-id="${e(invite.id)}" data-archived="${archived}">${label}</button>`;
   const savedMemories=memories.length?`<ul class="exchange-memories">${memories.map(entry=>`<li>${link('#memories?'+new URLSearchParams({entry:entry.id}),entry.place||'この旅の絵日記','arrow','text-link')}</li>`).join('')}</ul>`:'';
@@ -174,7 +175,8 @@ function ticket(invite,entries,today){
     ${share}<div class="exchange-travel"><canvas width="96" height="96" data-person data-pose="look" aria-hidden="true"></canvas>
     <div><p>${invite.date>today?'行きたい場所を探して、一緒に旅の支度を。':'旅先で自分が出会ったものを、旅人と絵日記へ。'}</p>
     <div class="actions">${link(atlasUrl(invite.pref),'この地域の地図','pin','text-link')}
-    ${invite.date<=today?`${link('#activity?'+new URLSearchParams({today:'1',co:invite.id}),'旅人と出かける','route','text-link')}${link(activityUrl(invite.id),'自分の体験を記録','edit','text-link')}`:''}</div></div></div>
+    ${invite.date<=today?link(activityUrl(invite.id),'自分の体験を記録','edit','text-link'):''}</div>
+    ${linkedJourneys(game.dayTrips??[],'companion',invite.id,{start:invite.date<=today})}</div></div>
     ${savedMemories}${illustration?link(illustrationUrl(invite.id),'おとも旅の記念絵を作る','edit','text-link'):''}${replyPanel(invite)}
     <details class="exchange-manage"><summary>この端末の予定の整理</summary><p>絵日記はそのまま残ります。送ったリンクは引き続き相手が開けます。</p>
     ${showButton(true,'予定を非表示にする')}</details>
@@ -190,7 +192,7 @@ export function exchangeScreen(game,params,today){
     const payload=params.getAll('invite'),invite=payload.length===1?decodeInvite(payload[0]):null;
     if(!invite)return section('リンクを確認してください',`<p>リンクを送った人に、URLの最後まで共有されているか確認してください。</p>${link('#companions','おとも旅へ','back','text-link')}`);
     const saved=sharedTrip(game,invite.id);
-    return saved&&encodeInvite(saved)===encodeInvite(invite)?ticket(saved,game.entries??[],today):preview(invite);
+    return saved&&encodeInvite(saved)===encodeInvite(invite)?ticket(saved,game,today):preview(invite);
   }
   if(params.has('ticket')){
     const invite=sharedTrip(game,params.get('ticket'));
@@ -200,7 +202,7 @@ export function exchangeScreen(game,params,today){
       if(memory)return companionIllustration(invite,memory,back);
       return section('記念絵を作るには',`<p>参加する予定があり、自分が体験した記録を手帖に残すと作れます。</p>${link(back,'旅の予定へ戻る','back','text-link')}`);
     }
-    if(invite)return ticket(invite,game.entries??[],today);
+    if(invite)return ticket(invite,game,today);
   }
   const trips=sharedTrips(game),active=trips.filter(trip=>!trip.archived),archived=trips.filter(trip=>trip.archived);
   const list=entries=>`<ul class="exchange-tickets">${entries.map(invite=>`<li><a href="${e(ticketUrl(invite.id))}"><small>${invite.direction==='sent'?'作ったリンク':'受け取った予定'}</small>${details(invite)}</a></li>`).join('')}</ul>`;

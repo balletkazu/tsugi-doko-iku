@@ -5,6 +5,7 @@ import {homeTime} from './companion-life.js';
 import {journeyModes,journeyModeOptions,validJourneyMode} from './journey-modes.js';
 import {postcardComposerUrl} from './journey-postcard.js';
 import {journeyAlbumScreen,journeyAlbumUrl} from './journey-album.js';
+import {discoveryByKey} from './atlas-data.js';
 
 export const steps={
   leave:{label:'出発した',pose:'walk',icon:'route',activity:'walk',line:'今日はどんな景色に会えるかな。'},
@@ -22,10 +23,37 @@ const query=params=>'#activity?'+new URLSearchParams(params);
 export const dayTripStart=(origin={})=>query({today:'1',...origin});
 export const dayTripUrl=id=>query({today:'1',daytrip:id});
 const journalUrl=(id,mark)=>query({daytrip:id,...(mark?{mark}:{})});
-const mapUrl=journey=>'#atlas?'+new URLSearchParams({...(journey.pref?{pref:journey.pref,region:'1'}:{}),ride:journey.id});
+const sameOrigin=(first,second)=>first?.kind===second?.kind&&first?.id===second?.id&&
+  (first?.kind!=='spot'||first.pref===second.pref);
+export function plannedJourneySpot(journey){
+  const origin=journey?.origin;
+  const id=origin?.kind==='spot'?origin.id:origin?.spot;
+  const spot=discoveryByKey(id);
+  return spot?.prefs.includes(journey.pref)?spot:null;
+}
+const mapUrl=journey=>{
+  const spot=plannedJourneySpot(journey);
+  return '#atlas?'+new URLSearchParams({...(journey.pref?{pref:journey.pref,region:'1'}:{}),...(spot?{spot:spot.id}:{}),ride:journey.id});
+};
+
+export function linkedJourneys(journeys,kind,id,{start=true}={}){
+  const matching=journeys.filter(journey=>sameOrigin(journey.origin,{kind,id}));
+  const active=matching.find(journey=>journey.endedAt===null);
+  const ended=matching.filter(journey=>Number.isFinite(journey.endedAt));
+  const source=kind==='trip'?{trip:id}:{co:id};
+  const action=active?link(dayTripUrl(active.id),'この旅を続ける','route','button'):
+    start?link(dayTripStart(source),'旅人と出かける','route','button'):'';
+  const albums=ended.length?`<details class="day-trip-previous" ${ended.length===1?'open':''}><summary>この予定のアルバム ${ended.length}冊</summary><ul>${ended.map(journey=>
+    `<li>${link(journeyAlbumUrl(journey.id),`${localDate.format(journey.startedAt)} ${localTime.format(journey.startedAt)}の旅のアルバム`,'book','text-link')}</li>`).join('')}</ul></details>`:'';
+  return action||albums?`<div class="flow no-print">${action?`<div class="actions">${action}</div>`:''}${albums}</div>`:'';
+}
 
 export function startDayTrip(game,{id,pref,origin,avatar,at}){
-  if(activeDayTrip(game))return game;
+  const active=activeDayTrip(game);
+  if(active){
+    if(origin?.kind&&!sameOrigin(origin,active.origin))throw new Error('進行中の旅を閉じてから始めてください。');
+    return game;
+  }
   if(pref&&!byId.has(pref))throw new Error('都道府県を選び直してください。');
   return {...game,dayTrips:[{id,pref,origin,avatar,startedAt:at,endedAt:null,steps:[]},...dayTrips(game)]};
 }
@@ -62,6 +90,10 @@ export function finishDayTrip(game,id,at){
 function originLink(origin){
   if(origin?.kind==='trip')return link('#trip/'+encodeURIComponent(origin.id),'もとのしおり','book','text-link');
   if(origin?.kind==='companion')return link('#companions?'+new URLSearchParams({ticket:origin.id}),'おとも旅の予定','arrow','text-link');
+  if(origin?.kind==='spot'){
+    const spot=discoveryByKey(origin.id);
+    if(spot?.prefs.includes(origin.pref))return link('#atlas?'+new URLSearchParams({pref:origin.pref,region:'1',spot:spot.id}),spot.name,'pin','text-link');
+  }
   return '';
 }
 function previousTrips(game){
@@ -93,22 +125,29 @@ function mobilityControls(journey){
 }
 export function dayTripScreen(game,params,origin={}){
   const requested=dayTrip(game,params.get('daytrip')),active=activeDayTrip(game);
+  if(!requested&&active&&origin.kind&&!sameOrigin(origin,active.origin)){
+    return page('進行中の旅があります','',`<section class="journey-sheet flow">
+      <p>別の旅を始める前に、進行中の旅を閉じてください。保存した思い出はアルバムから読み返せます。</p>
+      <div class="actions">${link(dayTripUrl(active.id),'進行中の旅へ','route','button')}${originLink(origin)}</div></section>`,{narrow:true});
+  }
   const journey=requested??active;
   if(!journey)return page('旅人と出かける','',`${scenery('look')}
     <section class="journey-sheet"><h2>今日の旅</h2><p>出発やひと息、心に残った景色を、旅人と一緒に手帖へ。</p>
     <form id="start-day-trip" class="flow">
-      ${origin.kind?`<p class="trip-context">${originLink(origin)}とつなぐ</p>`:''}
-      <label><span id="journey-pref-label">行き先の都道府県 <small>任意</small></span><select name="journey-pref" aria-labelledby="journey-pref-label"><option value="">選ばずに始める</option>
-      ${regions.map(region=>`<optgroup label="${e(region)}">${prefectures.filter(pref=>pref.region===region).map(pref=>`<option value="${e(pref.id)}" ${origin.pref===pref.id?'selected':''}>${e(pref.name)}</option>`).join('')}</optgroup>`).join('')}</select></label>
+      ${origin.kind?`<p class="trip-context">${origin.kind==='spot'?'行き先　':''}${originLink(origin)}${origin.kind==='spot'?'':'とつなぐ'}</p>`:''}
+      ${origin.kind==='spot'?`<p>${e(byId.get(origin.pref))}</p><input type="hidden" name="journey-pref" value="${e(origin.pref)}">`:`
+        <label><span id="journey-pref-label">行き先の都道府県 <small>任意</small></span><select name="journey-pref" aria-labelledby="journey-pref-label"><option value="">選ばずに始める</option>
+        ${regions.map(region=>`<optgroup label="${e(region)}">${prefectures.filter(pref=>pref.region===region).map(pref=>`<option value="${e(pref.id)}" ${origin.pref===pref.id?'selected':''}>${e(pref.name)}</option>`).join('')}</optgroup>`).join('')}</select></label>`}
       <button class="button" type="submit">旅を始める</button>
-    </form><p class="muted">自分で残した節目をこの端末に保存できます。</p></section>
+    </form><p class="muted">自分で残した節目をこの端末に保存できます。訪問を記録するには体験の確認が必要です。</p></section>
     ${previousTrips(game)}${link('#activity','旅を記録へ戻る','back','text-link')}`,{narrow:true});
 
   const running=journey.endedAt===null;
   const last=steps[journey.steps.at(-1)?.kind];
   const memories=(game.entries??[]).filter(entry=>entry.dayTripId===journey.id);
+  const destination=plannedJourneySpot(journey);
   if(!running&&params.get('album')==='1')return journeyAlbumScreen(game,journey,params.get('leaf'),steps,{
-    recap:dayTripUrl(journey.id),map:journey.pref||memories.some(entry=>entry.pref)?mapUrl(journey):''
+    recap:dayTripUrl(journey.id),map:journey.pref||memories.some(entry=>entry.pref)?mapUrl(journey):'',origin:originLink(journey.origin),destination:destination?.name
   });
   const photos=memories.filter(entry=>entry.photo).length;
   const keepsakes=new Set(memories.flatMap(entry=>entry.reward?.finds??[])).size;
@@ -120,8 +159,10 @@ export function dayTripScreen(game,params,origin={}){
     running?new Date():new Date(journey.endedAt),running?validJourneyMode(journey.mobility?.kind):'')}
     <section class="journey-sheet"><header class="journey-context"><h2>${byId.get(journey.pref)??'旅人とのお出かけ'}</h2>
     <span>${e(localDate.format(journey.startedAt))} · ${localTime.format(journey.startedAt)}に開始</span></header>
+    ${destination?`<p class="trip-context">手帖で選んだ行き先　<strong>${e(destination.name)}</strong></p>`:''}
     <p data-journey-line>${running?(last?.line??'支度ができたら、出かけよう。'):'覚えておきたい節目から、絵日記に残せます。'}</p>
-    ${running?`<div class="actions journey-primary">${link(mapUrl(journey),'旅人を地図で見る','pin','button')}${link(query({daytrip:journey.id,quick:'photo'}),'写真と体験を残す','edit','button button-outline')}</div>${mobilityControls(journey)}`:
+    ${running?`<div class="actions journey-primary">${link(mapUrl(journey),'旅人を地図で見る','pin','button')}${link(query({daytrip:journey.id,quick:'photo'}),'写真と体験を残す','edit','button button-outline')}
+      ${destination?link(query({daytrip:journey.id,spot:destination.id,pref:journey.pref}),'この行き先での体験を残す','edit','text-link'):''}</div>${mobilityControls(journey)}`:
       `<ul class="journey-totals"><li>絵日記 <strong>${memories.length}</strong></li><li>写真 <strong>${photos}</strong></li><li>ご当地品 <strong>${keepsakes}</strong></li></ul>
        ${travelled.length?`<p class="journey-mode-history">体験に残した移動手段　${travelled.map(kind=>journeyModes[kind]).join('・')}</p>`:''}
        <div class="actions journey-primary">${link(journeyAlbumUrl(journey.id),'旅人とアルバムをめくる','book','button')}${link('#cottage','家に帰る','home','button button-outline')}${memories.length?link('#memories?'+new URLSearchParams({daytrip:journey.id}),'この旅の絵日記','book','text-link'):''}${keepsakes?link('#cabinet','獲得した品を図鑑で見る','book','text-link'):''}${link(postcardComposerUrl('day-trip',journey.id),'旅の絵はがきを作る','arrow','text-link')}</div>`}

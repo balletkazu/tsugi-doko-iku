@@ -115,6 +115,11 @@
 .companion-illustration .check-row input { width: 1.15rem; }
 .companion-illustration .actions { margin-top: .65rem; }
 .companion-illustration .exchange-status { font-weight: 600; }
+[data-community-status]:empty { display: none; }
+[data-community-account] article { overflow-wrap: anywhere; }
+[data-community-account] summary { cursor: pointer; }
+[data-community-form] { margin-block: .65rem; }
+.account-post-photo { width: 100%; max-height: 26rem; object-fit: contain; border-radius: 8px; }
 @media (max-width: 410px) {
   .exchange-card .field-grid { grid-template-columns: minmax(0, 1fr); }
 }

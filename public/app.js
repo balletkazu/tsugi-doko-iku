@@ -5,6 +5,7 @@ import { icon, link, external, page, empty, placeCard, chips, options, saveButto
 import { recordScreen, recordGroup, renderPhotos, submitRecord, shareTrip, revokePhotos } from './records.js';
 import {planReferenceUrl} from './plan-reference.js';
 import { communityDetail, communityHome, communitySaved, findSamplePost, homeUrl } from './community.js';
+import {accountScreen,mountCommunityAccount} from './community-account.js';
 import { editorial, reactionTypes } from './community-data.js';
 import { photoFigure, photoFor } from './photos.js';
 import { createGallery } from './gallery.js';
@@ -31,11 +32,12 @@ let pilotSearch;
 const gallery = createGallery(view,{go,notify:toast});
 const world = createWorld(view,{go,notify:toast,profile:()=>state.profile,records:()=>state.data,onRecords:records=>{state.data=records;}});
 let closeRouteMaps=()=>{};
+let closeAccount=()=>{};
 const worldPages = new Set(['village','welcome','avatar','cottage','decorate','atlas','trail','activity','memories','shop','companions','cabinet']);
 const tabs = [['cottage','自分の世界','home'],['home','みんなの旅','heart'],['atlas','日本地図','compass'],['plan','旅の計画','route']];
 const tabSections = {
   cottage:'village welcome avatar decorate memories medals shop cabinet mail room-settings opening-photo',
-  home:'story photos companions saved',
+  home:'story photos companions saved exchange',
   atlas:'trail stamps discover place nearby type',
   plan:'pilot route trip journal my menu about activity'
 };
@@ -179,14 +181,16 @@ function render({ navigate = false } = {}) {
   const pilot=pilotSpec?pilots.get(pilotSpec.area.id):undefined;
   world.release();
   closeRouteMaps();
+  closeAccount();
+  closeAccount=()=>{};
   revokePhotos();
   gallery.release();
   document.documentElement.classList.toggle('motion-off',state.profile.effects?.motion === false);
   const turningStamps = screen === 'stamps' && lastScreen === 'stamps';
   const screens = {
     home:()=>communityHome(params,state.profile,world.snapshot()), discover:()=>discover(params), place:()=>placeDetail(id), story:()=>storyDetail(id,params), route:()=>route(params), nearby:()=>nearby(params),
-    plan:()=>travelPlan(params), my:()=>travelPlan(params), menu:()=>travelPlan(params), trip:()=>recordScreen('trip',id,edit,state.data,world.snapshot().entries??[],params), journal:()=>recordScreen('journal',id,edit,state.data), stamps:()=>stampScreen(id,params,state.profile,world.snapshot()), about,
-    saved:()=>savedPage(params), 'opening-photo':openingPhotoPage,
+    plan:()=>travelPlan(params), my:()=>travelPlan(params), menu:()=>travelPlan(params), trip:()=>recordScreen('trip',id,edit,state.data,world.snapshot().entries??[],params,world.snapshot().dayTrips??[]), journal:()=>recordScreen('journal',id,edit,state.data), stamps:()=>stampScreen(id,params,state.profile,world.snapshot()), about,
+    saved:()=>savedPage(params), exchange:accountScreen, 'opening-photo':openingPhotoPage,
     photos:()=>gallery.screen(id,edit), type:fortunePage,
     medals:()=>medalPage(state.profile,state.data,world.snapshot()), mail:()=>mailbox(state.profile,state.data,world.snapshot()),
     'room-settings':()=>roomSettings(state.profile), pilot:()=>pilotPage(pilot,currentPilotRequest(),pilotSpec)
@@ -206,6 +210,13 @@ function render({ navigate = false } = {}) {
   if(screen==='pilot')closeRouteMaps=mountRouteMaps(view,pilot);
   if(screen==='trip')closeRouteMaps=mountSavedRouteMap(view,tripById(state.data,id)?.journey,getPilot);
   renderPhotos(view,state.data,world.snapshot().entries??[]);
+  if(screen==='exchange'){
+    const kind=params.get('from');
+    const source=(kind==='journal'||kind==='trip')&&state.data[recordGroup(kind)].find(record=>record.id===params.get('record'));
+    closeAccount=mountCommunityAccount(view.querySelector('[data-community-account]'),source&&{
+      kind:kind==='trip'?'booklet':'journal',title:source.title,body:source.body,photo:source.photos?.[0]
+    });
+  }
   if (navigate && turningStamps) roomMotion(state.profile,view.querySelector('.stamp-grid'),'page');
   const title = view.querySelector('h1');
   const switchingFeed = screen === 'home' && lastScreen === 'home';

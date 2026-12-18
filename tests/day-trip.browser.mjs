@@ -1,5 +1,95 @@
 import assert from 'node:assert/strict';
 
+export async function verifyJourneyConnections(browser,origin,errors,artifacts){
+  const context=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:3,isMobile:true,hasTouch:true,reducedMotion:'reduce'});
+  const page=await context.newPage();
+  page.on('pageerror',error=>errors.push(error.message));
+  const state=()=>page.evaluate(async()=>await (await import('/storage.js')).read('world'));
+  const capture=async name=>{
+    if(artifacts){
+      await page.locator('#notice').waitFor({state:'hidden'});
+      await page.screenshot({path:artifacts+'/journey-connection-'+name+'.png',scale:'css',animations:'disabled'});
+    }
+  };
+  const closeJourney=async()=>{
+    await page.getByRole('button',{name:'今日の旅を閉じる'}).tap();
+    await page.getByRole('heading',{name:'旅を振り返る'}).waitFor();
+  };
+  try{
+    await page.goto(origin+'#atlas?pref=JP-29&region=1&spot=world-heritage%3Awh-660');
+    const spot=page.getByRole('complementary',{name:'選んだ見どころ'});
+    await spot.getByRole('link',{name:'この場所で栞を作る'}).tap();
+    await page.getByRole('button',{name:'保存する'}).tap();
+    await page.getByRole('heading',{name:'法隆寺地域の仏教建造物への旅'}).waitFor();
+    const booklet=page.url();
+    await page.goto(origin+'#atlas?pref=JP-29&region=1&spot=world-heritage%3Awh-660');
+    await spot.scrollIntoViewIfNeeded();
+    await capture('map');
+    await spot.getByRole('link',{name:'旅人とここへ出かける'}).tap();
+    assert.equal((await state())?.entries??null,null);
+    await page.getByRole('button',{name:'旅を始める'}).tap();
+    await page.getByRole('heading',{name:'奈良県',exact:true}).waitFor();
+    const active=(await state()).dayTrips[0];
+    assert.equal(active.origin.kind,'spot');
+    assert.equal(active.origin.id,'world-heritage:wh-660');
+    assert.equal((await state()).entries,undefined);
+    await capture('destination');
+    await page.getByRole('link',{name:'旅人を地図で見る'}).tap();
+    await page.getByRole('heading',{name:'法隆寺地域の仏教建造物',exact:true}).waitFor();
+    await page.getByText('手帖で選んだ行き先 · 掲載された代表地点').waitFor();
+    await spot.getByRole('link',{name:'ここで体験を残す'}).tap();
+    assert.equal(await page.getByLabel('訪ねた場所').inputValue(),'法隆寺地域の仏教建造物');
+    await page.getByRole('button',{name:'記録を確認'}).tap();
+    await page.getByRole('button',{name:'自分の体験として記録'}).tap();
+    await page.getByRole('heading',{name:'奈良県・法隆寺地域の仏教建造物',exact:true}).waitFor();
+    assert.equal((await state()).entries[0].dayTripId,active.id);
+    assert.equal((await state()).entries[0].source,'self-confirmed');
+    await page.goto(booklet);
+    await page.getByRole('link',{name:'旅人と出かける'}).tap();
+    await page.getByRole('heading',{name:'進行中の旅があります'}).waitFor();
+    assert.equal((await state()).dayTrips.length,1);
+    await page.getByRole('link',{name:'進行中の旅へ'}).tap();
+    await closeJourney();
+    await page.goto(booklet);
+    await page.getByRole('link',{name:'旅人と出かける'}).tap();
+    assert.equal(await page.getByLabel('行き先の都道府県').inputValue(),'JP-29');
+    await page.getByRole('button',{name:'旅を始める'}).tap();
+    await page.getByRole('link',{name:'この行き先での体験を残す'}).tap();
+    await page.getByRole('button',{name:'記録を確認'}).tap();
+    await page.getByRole('button',{name:'自分の体験として記録'}).tap();
+    await page.getByRole('link',{name:'この旅のしおりへ'}).tap();
+    await page.getByRole('link',{name:'この旅を続ける'}).tap();
+    await closeJourney();
+    await page.getByRole('link',{name:'もとのしおり'}).tap();
+    await page.getByRole('link',{name:/の旅のアルバム$/}).tap();
+    await page.getByRole('heading',{name:'旅のアルバム'}).waitFor();
+    await page.getByRole('link',{name:'次のページ'}).tap();
+    await page.getByRole('heading',{name:'法隆寺地域の仏教建造物',exact:true}).waitFor();
+    await capture('album');
+
+    await page.setViewportSize({width:320,height:720});
+    await page.goto(origin+'#companions');
+    await page.getByLabel('都道府県',{exact:true}).selectOption('JP-29');
+    await page.getByLabel('旅の目的').selectOption('craft');
+    await page.getByRole('button',{name:'旅のリンクを作る'}).tap();
+    const invite=(await state()).companions.sharedTrips[0];
+    await page.goto(origin+'#companions?'+new URLSearchParams({ticket:invite.id}));
+    await page.getByRole('link',{name:'旅人と出かける'}).tap();
+    await page.getByRole('button',{name:'旅を始める'}).tap();
+    assert.equal((await state()).dayTrips[0].origin.id,invite.id);
+    await page.getByRole('link',{name:'おとも旅の予定',exact:true}).tap();
+    await page.getByRole('link',{name:'この旅を続ける'}).tap();
+    await closeJourney();
+    await page.getByRole('link',{name:'おとも旅の予定',exact:true}).tap();
+    await page.getByRole('link',{name:/の旅のアルバム$/}).tap();
+    await page.getByRole('heading',{name:'旅のアルバム'}).waitFor();
+    await page.getByRole('link',{name:'おとも旅の予定',exact:true}).waitFor();
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+    await capture('companion');
+  }finally{await context.close();}
+  console.log('PASS atlas destination, confirmed visit, separate active journeys, booklet + companion round trips and albums (390px + 320px).');
+}
+
 export async function verifyDayTrip(browser,origin,tile,errors,artifacts){
   const context=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:3,isMobile:true,hasTouch:true,reducedMotion:'reduce'});
   await context.addInitScript(()=>{

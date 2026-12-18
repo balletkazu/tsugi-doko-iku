@@ -122,7 +122,7 @@ export function createWorld(root,{go,notify,profile,records,onRecords}){
   function mapPage(params){
     const map=atlasContext(params);
     const {pref,area,members,real,guided,filter,kind,query,zoomed,city,discoveries,focus,url,spotUrl,localities,municipality,ride}=map;
-    const active=dayTrip(game,ride);
+    const active=ride?dayTrip(game,ride):activeDayTrip(game);
     const journey=real?null:atlasJourney(game,{pref:pref.id,ride});
     const markers=filter==='discover'?[]:pins(filter);
     const visited=filter==='visited'&&markers.some(p=>p.pref===pref.id);
@@ -145,7 +145,8 @@ export function createWorld(root,{go,notify,profile,records,onRecords}){
     const focusCard=focus?`<aside class="atlas-spot" aria-label="選んだ見どころ"><div><small>${e(focus.book)}</small><strong>${e(focus.name)}</strong><p>${e(focus.area)}${focus.external?' · Wikidata の掲載地点':''}</p></div>
       ${focus.external?external(focus.source,'出典を開く'):a(focus.href,'場所の詳細','world-btn alt')}
       ${a(planReferenceUrl({kind:'spot',id:focus.id,pref:pref.id}),'この場所で栞を作る','world-text')}
-      ${active?.endedAt===null?a('#activity?'+new URLSearchParams({daytrip:active.id,spot:focus.id,pref:pref.id}),'ここで体験を残す','world-btn alt'):''}
+      ${active?.endedAt===null?a('#activity?'+new URLSearchParams({daytrip:active.id,spot:focus.id,pref:pref.id}),'ここで体験を残す','world-btn alt'):
+        focus.prefs.includes(pref.id)?a(dayTripStart({spot:focus.id,pref:pref.id}),'旅人とここへ出かける','world-btn alt'):''}
       ${memoryAtFocus?a(memoryUrl(memoryAtFocus.id),'この場所の絵日記','world-text'):''}
       ${keepsakeAtFocus?a(regionalCabinetUrl(keepsakeAtFocus[0],active?.id),'この場所の記念品','world-text'):''}
       ${transitPlace?a(transitPilotUrl(service.id,transitPlace.id),service.id==='kushimoto'?'バスでの行き方':'時刻表で行き方を探す','world-text'):
@@ -200,9 +201,14 @@ export function createWorld(root,{go,notify,profile,records,onRecords}){
   }
   function dayOrigin(params){
     const trip=tripById(records(),params.get('trip'));
-    if(trip)return {kind:'trip',id:trip.id,pref:trip.journey?.region??trip.prefecture??''};
+    if(trip){
+      const spot=trip.placeRef?.startsWith('spot:')?discoveryByKey(trip.placeRef.slice(5)):null;
+      return {kind:'trip',id:trip.id,pref:trip.journey?.region??trip.prefecture??'',...(spot?{spot:spot.id}:{})};
+    }
     const invite=sharedTrip(game,params.get('co'));
     if(invite&&invite.date<=dateInJapan())return {kind:'companion',id:invite.id,pref:invite.pref};
+    const spot=discoveryByKey(params.get('spot'));
+    if(spot?.prefs.includes(params.get('pref')))return {kind:'spot',id:spot.id,pref:params.get('pref')};
     return {pref:byId(params.get('pref'))?.id??''};
   }
   function activity(params){
@@ -237,7 +243,7 @@ export function createWorld(root,{go,notify,profile,records,onRecords}){
         ${quickPhoto?`<details class="travel-secondary activity-quick-other"><summary>体験を変更 <span data-quick-activity></span></summary>${experiences}</details>`:experiences}
         <fieldset class="activity-location"><legend>訪ねた場所 <small>任意</small></legend>
           <label class="visually-hidden" for="activity-place">訪ねた場所</label><input id="activity-place" name="place" maxlength="80" placeholder="場所の名前" value="${e((local?.subject??spot?.name??trip?.place??'').slice(0,80))}">
-          <label class="activity-pref"><span id="activity-pref-label">都道府県</span><select name="pref" aria-labelledby="activity-pref-label">${selectPref(local?.pref??spotPref??trip?.journey?.region??invite?.pref??journey?.pref??'',true)}</select></label>
+          <label class="activity-pref"><span id="activity-pref-label">都道府県</span><select name="pref" aria-labelledby="activity-pref-label">${selectPref(local?.pref??spotPref??trip?.journey?.region??trip?.prefecture??invite?.pref??journey?.pref??'',true)}</select></label>
         </fieldset>
         ${trip||local||invite||journey?`<div class="field-grid"><label>訪問日<input type="date" name="visited" required max="${today}" value="${mark?dateInJapan(new Date(mark.at)):journey?.endedAt?dateInJapan(new Date(journey.endedAt)):invite?.date??today}"></label>
           <label>思い出のひとこと <small>任意</small><input name="note" maxlength="350" placeholder="心に残ったこと" value="${e(mark?.note??'')}"></label></div>`:''}
@@ -265,9 +271,10 @@ export function createWorld(root,{go,notify,profile,records,onRecords}){
     const visible=entries().filter(entry=>(!chosen||entry.id===chosen)&&(!journey||entry.dayTripId===journey.id)&&(!byId(params.get('pref'))||entry.pref===params.get('pref')));
     const linkToTrip=entry=>{
       const trip=tripById(records(),entry.tripId);
-      if(trip)return a(tripUrl(trip.id),'この旅のしおりへ','world-text');
-      if(dayTrip(game,entry.dayTripId))return a(dayTripUrl(entry.dayTripId),'今日の旅へ','world-text');
-      return sharedTrip(game,entry.sharedTripId)?a(ticketUrl(entry.sharedTripId),'おとも旅の予定へ','world-text'):'';
+      const related=dayTrip(game,entry.dayTripId);
+      return `${related?a(dayTripUrl(related.id),related.endedAt===null?'今日の旅へ':'旅の振り返りへ','world-text'):''}
+        ${trip?a(tripUrl(trip.id),'この旅のしおりへ','world-text'):''}
+        ${sharedTrip(game,entry.sharedTripId)?a(ticketUrl(entry.sharedTripId),'おとも旅の予定へ','world-text'):''}`;
     };
     return frame('自分だけの冒険記録',journey?'この旅の絵日記':'旅の絵日記',episode(params.get('event'))+`<div class="world-actions">${journey?a(dayTripUrl(journey.id),'旅を振り返る','world-btn')+a('#memories','すべての絵日記'):a('#activity','体験を記録　＋','world-btn')+a('#journal/new','自由に日記を書く')}</div>
       <h2>現実の旅 <small>${visible.length}件</small></h2>${visible.length?visible.map(entry=>`<article class="memory-card">${entry.photo?`<img data-memory-photo="${e(entry.id)}" alt="自分で選んだ旅の写真">`:''}<div class="memory-body">${person(activities[entry.activity][1],`data-entry="${e(entry.id)}" data-activity="${entry.activity}"`)}<div><small>${dateLabel(entry.date)} · 本人が記録</small><h3>${e(where(entry))}</h3><p>${e(entryText(entry))}</p>${entry.note?`<p class="prewrap">${e(entry.note)}</p>`:''}</div></div><div class="world-actions">${linkToTrip(entry)}${a(postcardComposerUrl('memory',entry.id),'旅の絵はがきを作る','world-text')}${btn('export','絵はがきを画像にする','world-text').replace('data-world','data-id="'+e(entry.id)+'" data-world')}${btn('booklet','絵入りの栞にする','world-text').replace('data-world','data-id="'+e(entry.id)+'" data-world')}${btn('remove','この記録を削除','world-text').replace('data-world','data-id="'+e(entry.id)+'" data-world')}</div></article>`).join(''):'<p class="letter">旅先で見たもの、食べたもの。最初の体験を記録すると、ここに絵日記が届きます。</p>'}
@@ -454,7 +461,7 @@ export function createWorld(root,{go,notify,profile,records,onRecords}){
     if(form.id==='start-day-trip'){
       event.preventDefault();
       const origin=dayOrigin(new URLSearchParams(sourceHash.split('?')[1]));
-      const next={id:crypto.randomUUID(),pref:fields.get('journey-pref')??'',origin,avatar:saveAppearance(avatar()),at:Date.now()};
+      const next={id:crypto.randomUUID(),pref:origin.kind==='spot'?origin.pref:fields.get('journey-pref')??'',origin,avatar:saveAppearance(avatar()),at:Date.now()};
       await save(g=>startDayTrip(g,next),()=>afterSave(dayTripUrl(activeDayTrip(game).id)));
       return;
     }

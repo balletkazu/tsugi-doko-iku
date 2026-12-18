@@ -44,6 +44,16 @@ test('a chosen destination is represented separately from a recorded trip',()=>{
   assert.deepEqual(old.points.map(({id})=>id),['JP-20']);
 });
 
+test('planned sight keeps its own point and multi-prefecture plans keep the chosen representative point',()=>{
+  const sightTrip={...trip,pref:'JP-29',origin:{kind:'trip',spot:'world-heritage:wh-660'}};
+  const planned=atlasJourney({dayTrips:[sightTrip]},{ride:trip.id});
+  assert.equal(planned.planned.spot,'world-heritage:wh-660');
+  assert.equal(planned.planned.name,'法隆寺地域の仏教建造物');
+  assert.deepEqual(planned.points,[]);
+  const broad={...trip,pref:'JP-30',origin:{kind:'spot',id:'world-heritage:wh-1142',pref:'JP-30'}};
+  assert.equal(atlasJourney({dayTrips:[broad]},{ride:trip.id}).planned.name,'和歌山県');
+});
+
 test('recognized confirmed sights form local legs; free text and multi-prefecture sights retain a coarse point',()=>{
   const first=entry('JP-29',600,{place:'法隆寺地域の仏教建造物',dayTripSpot:'world-heritage:wh-660'});
   const second=entry('JP-29',700,{place:'古都奈良の文化財',dayTripSpot:'world-heritage:wh-870',dayTripMode:'cycle'});

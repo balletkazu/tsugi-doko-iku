@@ -1,5 +1,5 @@
 import {escapeHtml as e} from './core.js';
-import {dayTripUrl} from './day-trip.js';
+import {dayTripUrl,plannedJourneySpot} from './day-trip.js';
 import {journeyModes,validJourneyMode} from './journey-modes.js';
 import {memoryUrl} from './toyama-trip.js';
 import {character,travelerAssets} from './traveler-art.js';
@@ -43,8 +43,11 @@ export function atlasJourney(game,{pref,ride}={}){
   if(!points.length&&!areas.has(selected?.pref))return null;
   const chosen=validJourneyMode(selected?.mobility?.kind);
   const invite=selected?.origin?.kind==='companion'&&(game.companions?.sharedTrips??[]).find(item=>item.id===selected.origin.id);
+  const destination=plannedJourneySpot(selected);
+  const planned=points.length?null:destination?.prefs.length===1?
+    toPoint(selected.pref,{dayTripSpot:destination.id,place:destination.name.slice(0,80)}):toPoint(selected.pref);
   return {
-    points,segments,planned:points.length?null:toPoint(selected.pref),
+    points,segments,planned,
     mode:segments.length?segments.find(segment=>segment.mode)?.mode??'':last?validJourneyMode(last.dayTripMode)||validJourneyMode(last.activity):chosen,
     modeSource:chosen&&!last?'selected':'entry',
     tripId:selected?.id,entry:last?.id,looks:last?.avatar??selected?.avatar,
@@ -64,7 +67,7 @@ export function atlasJourneyCard(journey){
     <div class="atlas-journey-art${journey.mode?' mode-'+e(journey.mode):''}" aria-hidden="true"></div>
     <div class="atlas-journey-info"><small>${journey.active?'旅の途中':'旅の思い出'}${journey.date?' · '+e(journey.date):''}</small>
       <h2 id="atlas-journey-title">${e(route)}</h2>
-      <p>${journey.planned?'手帖で選んだ行き先':journey.points.length>1&&!journey.points.some(point=>point.spot)?'記録した都道府県を代表地点でたどる':pointSource(journey)}</p>
+      <p>${journey.planned?(journey.planned.spot?'手帖で選んだ行き先 · 掲載された代表地点':'手帖で選んだ行き先 · 都道府県の代表地点'):journey.points.length>1&&!journey.points.some(point=>point.spot)?'記録した都道府県を代表地点でたどる':pointSource(journey)}</p>
       ${mode&&!journey.segments.length?`<p>${journey.modeSource==='selected'?'選んだ移動手段':'絵日記に残した体験'} · ${e(mode)}</p>`:''}
       <div class="atlas-journey-actions">
         <button class="world-btn alt" type="button" data-atlas-replay aria-pressed="false">${journey.points.length>1?'旅をたどる':'地図に旅人を表示'}</button>

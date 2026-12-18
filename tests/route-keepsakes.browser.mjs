@@ -31,7 +31,9 @@ try{
     sendai:{entry:'sendai-paper-streamers',title:'仙台の紙の吹き流し',place:'仙台七夕まつり',pref:'JP-04',credit:/仙台七夕まつり協賛会/,source:'https://www.sendaitanabata.com/'},
     imabari:{entry:'imabari-tidal-scroll',title:'島と潮の絵巻',place:'村上海賊ミュージアム',pref:'JP-38',credit:/今治市 村上海賊ミュージアム/,source:'https://www.city.imabari.ehime.jp/museum/suigun/'},
     karatsu:{entry:'karatsu-festival-fish',title:'唐津の赤い鯛の小車',place:'唐津くんちの曳山行事',pref:'JP-41',credit:/文化遺産オンライン/,source:'https://online.bunka.go.jp/heritages/detail/221914'},
-    enamel:{entry:'owari-enamel-flower-pin',title:'尾張の七宝に着想を得た花の胸飾り',place:'尾張七宝',pref:'JP-23',credit:/伝統的工芸品産業振興協会/,source:'https://kougeihin.jp/craft/1410/',wear:true}
+    enamel:{entry:'owari-enamel-flower-pin',title:'尾張の七宝に着想を得た花の胸飾り',place:'尾張七宝',pref:'JP-23',credit:/伝統的工芸品産業振興協会/,source:'https://kougeihin.jp/craft/1410/',wear:true},
+    higo:{entry:'higo-inlay-star-plaque',title:'肥後の金銀を入れた星の小板',place:'肥後象がん',pref:'JP-43',credit:/伝統的工芸品産業振興協会/,source:'https://kougeihin.jp/craft/0714/',wear:true},
+    miyajima:{entry:'miyajima-woodgrain-rice-paddle',title:'宮島の木目を残した小さな杓子',place:'宮島細工',pref:'JP-34',credit:/伝統的工芸品産業振興協会/,source:'https://kougeihin.jp/craft/0629/'}
   };
   const {entry,title,place,pref,credit,source,wear}=fixtures[process.env.TEST_KEEPSAKE??'iwaizumi'];
   await page.goto(`http://127.0.0.2:${server.address().port}/#activity?today=1&pref=${pref}`);

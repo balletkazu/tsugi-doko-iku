@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 import { extname,resolve,sep } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { verifyCompanionExchange } from './companion-exchange.browser.mjs';
-import { verifyDayTrip, verifyJourneyAlbum } from './day-trip.browser.mjs';
+import { verifyDayTrip, verifyJourneyAlbum, verifyJourneyConnections } from './day-trip.browser.mjs';
 import { verifyHomeExpansion } from './home-expansion.browser.mjs';
 import { verifyTravelExpansion } from './travel-expansion.browser.mjs';
 // Optional mobile browser regression. Build dist/ before running this file.
@@ -342,11 +342,13 @@ try {
     await page.locator('#pilot-results').screenshot({path:process.env.ARTIFACT_DIR+'/route-panel.png',animations:'disabled'});
   }
   await page.getByText('経路の表示条件').tap();await page.getByLabel('路面電車とバスの両方を使う').uncheck();
+  const oldResults=await page.locator('#pilot-results').elementHandle();
   await page.locator('[data-walk-minutes="120"]').tap();await page.getByText('経路を検索',{exact:true}).tap();
+  await page.waitForFunction(results=>!results.isConnected,oldResults);
   const options=page.locator('[data-route-index]');
   assert.ok(await options.count()>1);
   await options.nth(1).tap();
-  assert.equal(await options.nth(1).getAttribute('aria-pressed'),'true');
+  await page.locator('[data-route-index="1"][aria-pressed="true"]').waitFor();
   assert.equal(await page.locator('.route-map canvas').count(),1);
   assert.equal(await page.locator('.pilot-result:visible').count(),1);
   for (const width of [320,390,768,1280]){await page.setViewportSize({width,height:844});for(const hash of ['#village','#atlas','#avatar','#activity','#memories','#plan','#pilot','#home','#shop','#companions','#stamps','#decorate','#type','#cabinet','#cottage/garden']){await visit(hash);assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'overflow '+width+hash);}}
@@ -653,6 +655,7 @@ try {
   await verifyRegions(browser,origin,tile,errors);
   await verifyDayTrip(browser,origin,tile,errors,process.env.ARTIFACT_DIR);
   await verifyJourneyAlbum(browser,origin,errors,process.env.ARTIFACT_DIR);
+  await verifyJourneyConnections(browser,origin,errors,process.env.ARTIFACT_DIR);
   await verifyHomeExpansion(browser,origin,errors,process.env.ARTIFACT_DIR);
   await verifyTravelExpansion(browser,origin,errors,process.env.ARTIFACT_DIR);
   const ctx2=await browser.newContext({viewport:{width:320,height:680},reducedMotion:'reduce'});const denied=await ctx2.newPage();await denied.addInitScript(()=>{Object.defineProperty(navigator,'geolocation',{value:{watchPosition(_ok,fail){setTimeout(fail,10);return 3;},clearWatch(){}}});});await denied.goto(origin+'#activity');await denied.getByText('現在地から候補を探す').click();await denied.getByText('位置情報を取得できません。手入力で記録できます。').waitFor();await ctx2.close();

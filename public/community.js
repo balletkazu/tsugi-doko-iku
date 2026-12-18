@@ -67,7 +67,7 @@ export function communityHome(params, profile, game={}) {
     </div>` : empty('見つかりませんでした','キーワードや #タグを変えてお試しください。');
   return `<section class="home-section community" aria-labelledby="community-title">
     <div class="section-title community-title"><h1 id="community-title">みんなの旅</h1>
-      ${link('#photos/new','投稿を書く','edit')}</div>
+      <div class="actions">${link('#exchange','旅仲間の広場','heart','text-link')}${link('#photos/new','投稿を書く','edit')}</div></div>
 
     <form id="community-search" class="search" data-feed="${tab}">
       <label><span class="visually-hidden">投稿やハッシュタグを検索</span><input type="search" name="q" value="${e(query)}" maxlength="80" placeholder="投稿・ #タグ を探す"></label>
