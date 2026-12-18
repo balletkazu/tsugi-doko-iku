@@ -1,11 +1,12 @@
 import {escapeHtml as e} from './core.js';
-import {link,page} from './ui.js';
+import {icon,link,page} from './ui.js';
 import {homeTime} from './companion-life.js';
 import {activities,prefectures} from './world-data.js';
 import {journeyModes,validJourneyMode} from './journey-modes.js';
 import {collectionItem} from './item-catalog.js';
 import {decorationUrl,homeStock} from './home-layout.js';
 import {relicArt} from './cabinet.js';
+import {collectionSheets} from './collection-art.js';
 import {postcardComposerUrl} from './journey-postcard.js';
 import {memoryUrl} from './toyama-trip.js';
 
@@ -50,7 +51,7 @@ function illustration(leaf,journey){
   const pose=home?'joy':leaf.type==='cover'||['walk','hike'].includes(mode)?'walk':'look';
   const snapshot=leaf.entry?.avatar?`data-entry="${e(leaf.entry.id)}"`:`data-day-actor="${e(journey.id)}"`;
   const actor=`<canvas width="192" height="192" data-person data-pose="${pose}" ${snapshot} aria-hidden="true"></canvas>`;
-  return `<div class="journey-album-scene" data-daylight="${memory?'day':moment.period}" ${leaf.entry?.photo?'data-has-photo':''}>
+  return `<div class="journey-album-scene" data-daylight="${memory?'day':moment.period}" data-album-place="${home?'home':'travel'}" ${leaf.entry?.photo?'data-has-photo':''}>
     ${leaf.entry?.photo?`<img class="journey-album-photo" data-memory-photo="${e(leaf.entry.id)}" alt="自分が残した旅の写真">`:
       `<img class="journey-album-landscape" src="./assets/world/${scene}.webp" alt=""><span class="journey-album-caption">${home?'家の絵':moment.season+(memory?'の旅':'の'+moment.label)} · 演出</span>`}
     <div class="journey-album-actor ${mode?'mode-'+mode:''}">${mode?'<span class="journey-album-transit" aria-hidden="true"></span>':''}${actor}</div>
@@ -71,7 +72,7 @@ export function journeyAlbumScreen(game,journey,leafNumber,stepTypes,{recap,map}
   const dateText=date&&(memory?date:`${date} · ${clock.format(leaf.at)}`);
   const linkTo=i=>journeyAlbumUrl(journey.id,i);
   const souvenirs=leaf.type==='home'&&album.keepsakes.length?`<section class="journey-album-keepsakes" aria-label="この旅の記念品">
-    <h3>この旅の記念品</h3><ul>${album.keepsakes.map(item=>`<li>${relicArt(item)}<div><strong>${e(item.name)}</strong>
+    <h3>この旅の記念品</h3><ul>${album.keepsakes.map(item=>`<li><span class="journey-album-keepsake-art">${collectionSheets[item.sheet]?.[item.art]?`<i aria-hidden="true">${icon('stamp')}</i>`:''}${relicArt(item)}</span><div><strong>${e(item.name)}</strong>
       ${link(decorationUrl(game,item.id),'家に飾る','home','text-link')}</div></li>`).join('')}</ul></section>`:'';
 
   return page('旅のアルバム','',`<article class="journey-album" aria-labelledby="journey-leaf-title">

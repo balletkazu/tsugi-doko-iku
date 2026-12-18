@@ -192,6 +192,11 @@ export async function verifyJourneyAlbum(browser,origin,errors,artifacts){
     await page.getByRole('heading',{name:'おかえり',exact:true}).waitFor();
     assert.equal((await state()).entries.length,recordCount);
     assert.equal(await page.getByText('表示しない思い出').count(),0);
+    await page.locator('.journey-album-keepsake-art i').waitFor({state:'visible'});
+    await context.setOffline(false);
+    await page.reload();
+    await page.getByRole('heading',{name:'おかえり',exact:true}).waitFor();
+    await page.locator('.journey-album-keepsakes img').evaluate(image=>image.decode());
     await capture('home');
     await page.getByRole('link',{name:'家に飾る',exact:true}).tap();
     await page.waitForURL(/#decorate(?:\/garden)?\?item=taisho-pond-reflection/);

@@ -7,6 +7,7 @@ import {continuityItems,continuityTowns,continuityNames,continuityArt} from './r
 import {terrainItems,terrainTowns,terrainNames,terrainArt} from './regional-terrains.js';
 import {routeKeepsakeItems,routeKeepsakeTowns,routeKeepsakeNames,routeKeepsakeArt} from './regional-routes.js';
 import {workshopItems,workshopTowns,workshopNames,workshopArt} from './regional-workshops.js';
+import {heritageItems,heritageTowns,heritageNames,heritageArt} from './regional-heritage.js';
 
 // Representative municipality points from GSI's address search, checked 2026-12-10.
 // Municipality pins are deliberately distinct from the destinations mentioned in the entries.
@@ -87,7 +88,8 @@ export const regionalBatches=[
   {names:continuityNames,towns:continuityTowns,items:continuityItems,art:continuityArt},
   {names:terrainNames,towns:terrainTowns,items:terrainItems,art:terrainArt},
   {names:routeKeepsakeNames,towns:routeKeepsakeTowns,items:routeKeepsakeItems,art:routeKeepsakeArt},
-  {names:workshopNames,towns:workshopTowns,items:workshopItems,art:workshopArt}
+  {names:workshopNames,towns:workshopTowns,items:workshopItems,art:workshopArt},
+  {names:heritageNames,towns:heritageTowns,items:heritageItems,art:heritageArt}
 ];
 export const {names:editionNames,towns:regionalTowns,items:editionItems,art:regionalArt,
   itemsFor:editionItemsFor,townsFor:editionTownsFor}=compileEditions(regionalBatches);

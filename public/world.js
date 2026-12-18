@@ -367,6 +367,10 @@ export function createWorld(root,{go,notify,profile,records,onRecords}){
     mountLife(root,avatar());
     if(name==='companions')mountExchange(root,location.href,{game,save,go,notify});
     for(const img of root.querySelectorAll('[data-memory-photo]')){const blob=entries().find(x=>x.id===img.dataset.memoryPhoto)?.photo;if(blob){img.src=URL.createObjectURL(blob);revokes.push(img.src);}}
+    for(const img of root.querySelectorAll('.journey-album-keepsake-art img')){
+      const show=()=>img.closest('.journey-album-keepsake-art').toggleAttribute('data-album-image',img.naturalWidth>0);
+      img.addEventListener('load',show,{once:true});show();
+    }
     const selector=root.querySelector('#pref-choice');
     if(selector){
       const {pref:p,area,members,zoomed,filter,kind,query,municipality,towns,city,discoveries,focus,url,spotUrl,ride}=atlasContext(params);

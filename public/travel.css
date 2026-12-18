@@ -194,6 +194,7 @@ body .nav-link[aria-current=page]::after{display:none}
 .journey-album-scene[data-daylight=morning]::after{background:#f9cd8935}
 .journey-album-caption{position:absolute;z-index:1;top:9px;left:10px;padding:4px 9px;border-radius:8px;background:#fff7df;color:#4c503c;font-size:.72rem}
 .journey-album-actor{position:absolute;z-index:1;right:6%;bottom:0;display:flex;align-items:end;gap:4px;pointer-events:none}
+.journey-album-scene[data-album-place=home] .journey-album-actor{right:37%}
 .journey-album-actor canvas{display:block;width:clamp(77px,25vw,116px);height:auto;filter:drop-shadow(0 1px 2px #42332270)}
 .journey-album-transit{display:block;width:clamp(58px,16vw,94px);aspect-ratio:1;filter:drop-shadow(0 1px 2px #42332260)}
 .journey-album-scene[data-has-photo]{padding-bottom:36px;background:#f1e5c8}
@@ -215,7 +216,11 @@ body .nav-link[aria-current=page]::after{display:none}
 .journey-album-index li{padding:5px 0}
 .journey-album-keepsakes ul{display:grid;gap:7px;list-style:none;margin:5px 0 0;padding:0}
 .journey-album-keepsakes li{display:grid;grid-template-columns:52px minmax(0,1fr);align-items:center;gap:8px;padding:5px 7px;border:1px solid #d9c9a4;border-radius:8px;background:#fff6df;font-size:.88rem}
-.journey-album-keepsakes li>span{width:52px;height:52px}
+.journey-album-keepsake-art{width:52px;height:52px;position:relative;display:grid;place-items:center}
+.journey-album-keepsake-art>span{width:100%;height:100%;z-index:1}
+.journey-album-keepsake-art i{position:absolute;display:grid;place-items:center;inset:3px;border:1px solid #c9b684;border-radius:8px;background:#f2e6c1;color:#806b41}
+.journey-album-keepsake-art i svg{width:22px;height:22px}
+.journey-album-keepsake-art[data-album-image] i{display:none}
 .journey-album-keepsakes a{display:flex;align-items:center;gap:4px;min-height:38px;font-size:.82rem}
 .regional-followups,.trip-reference-note{padding:.8rem 1rem;margin:.7rem 0;border:1px solid #dcd2b7;border-radius:12px;background:#f5f0e0}
 .regional-followups h2,.trip-reference-note h2{margin:0 0 .4rem;font-size:1.05rem}

@@ -23,9 +23,13 @@ try{
   const page=await context.newPage(),errors=[];
   page.on('pageerror',error=>errors.push(error.message));
   const capture=name=>process.env.ARTIFACT_DIR? page.screenshot({path:resolve(process.env.ARTIFACT_DIR,`keepsakes-${name}.png`),scale:'css',animations:'disabled'}):null;
-  const {entry,title,place,pref,credit,source}=process.env.TEST_KEEPSAKE==='oya'?
-    {entry:'oya-underground-stone-diorama',title:'大谷石の地下空間の小景',place:'大谷資料館',pref:'JP-09',credit:/大谷資料館/,source:'https://www.oya909.co.jp/'}:
-    {entry:'iwaizumi-blue-cave-model',title:'龍泉洞の青い地底湖',place:'龍泉洞',pref:'JP-03',credit:/岩泉町・龍泉洞/,source:'https://www.iwate-ryusendo.jp/'};
+  const fixtures={
+    oya:{entry:'oya-underground-stone-diorama',title:'大谷石の地下空間の小景',place:'大谷資料館',pref:'JP-09',credit:/大谷資料館/,source:'https://www.oya909.co.jp/'},
+    fan:{entry:'kyoto-maple-folding-fan',title:'京の楓をひらく小扇',place:'京扇子',pref:'JP-26',credit:/伝統的工芸品産業振興協会/,source:'https://kougeihin.jp/craft/1411/',wear:true},
+    tono:{entry:'tono-kappa-pool-bridge',title:'カッパ淵を思う水辺の小景',place:'カッパ淵',pref:'JP-03',credit:/遠野市観光協会・遠野時間/,source:'https://tonojikan.jp/tourism/kappabuchi-pool/'},
+    iwaizumi:{entry:'iwaizumi-blue-cave-model',title:'龍泉洞の青い地底湖',place:'龍泉洞',pref:'JP-03',credit:/岩泉町・龍泉洞/,source:'https://www.iwate-ryusendo.jp/'}
+  };
+  const {entry,title,place,pref,credit,source,wear}=fixtures[process.env.TEST_KEEPSAKE??'iwaizumi'];
   await page.goto(`http://127.0.0.2:${server.address().port}/#activity?today=1&pref=${pref}`);
   await page.getByRole('button',{name:'旅を始める'}).tap();
   await page.waitForURL(/daytrip=/);
@@ -61,6 +65,18 @@ try{
   await capture('home');
   await page.getByRole('button',{name:'配置を保存'}).tap();
   await page.getByRole('heading',{name:'旅人の家'}).waitFor();
+  if(wear){
+    await page.goto(new URL('#avatar',page.url()).href);
+    await page.getByRole('button',{name:'小物',exact:true}).tap();
+    await page.getByRole('button',{name:'記念品',exact:true}).tap();
+    await page.getByRole('button',{name:title,exact:true}).tap();
+    await page.waitForFunction(()=>document.querySelector('[data-doll]')?._waitingForArt==='');
+    await capture('wear');
+    await page.getByRole('button',{name:'できあがり',exact:true}).tap();
+    await page.getByRole('heading',{name:'旅人の家'}).waitFor();
+    const pin=await page.evaluate(async()=>(await (await import('/storage.js')).read('world')).pin);
+    assert.equal(pin,entry);
+  }
   assert.deepEqual(errors,[]);
   console.log('PASS mobile route keepsake from active trip to atlas, sourced cabinet, confirmed memory, and home placement.');
 }finally{await browser?.close();server.close();}

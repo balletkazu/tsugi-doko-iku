@@ -8,6 +8,7 @@ import {drawJourneyFootwear} from './journey-footwear.js';
 import {drawTravelHat,fitTravelHat,travelHatSheet} from './travel-hats.js';
 import {drawJourneyPack,journeyPackSheet,journeyPackStrap} from './journey-packs.js';
 import {collectionItem} from './item-catalog.js';
+import {collectionSheets} from './collection-art.js';
 import {authoredTurn,bodyFrame,referenceHair,referenceOutfit,resolvedTurn} from './avatar-frame.js';
 import {referenceAssets,referenceReady,referenceOptionReady,missingWardrobeLayers,referenceBody,referencePack,referenceTorsoGear,
   referenceHeadGeometry,referenceHat,referenceHairAndSkin,referenceFeatures,referenceGlasses,drawReferenceHat} from './reference-art.js';
@@ -18,6 +19,7 @@ export {facings};
 const core=['head-core','head-core-map','garments','garments-map','wardrobe','wardrobe-map','details','headwear','footwear','regional-objects'];
 const journeyShoes='journey-footwear';
 const addon=new Set(['head-cuts-a-v1','head-cuts-b-v1','atelier-towns','local-crafts',journeyShoes,travelHatSheet,journeyPackSheet]);
+const catalogSheet=name=>addon.has(name)||Object.hasOwn(collectionSheets,name);
 const journeyShoeRow=a=>styles.shoes[a.shoes].journeyRow;
 const travelHatRow=a=>styles.hat[a.hat].travelRow;
 const journeyPackRow=a=>styles.bag[a.bag].journeyRow;
@@ -32,7 +34,7 @@ const last=(a,b,t)=>a+(b-a)*t;
 function sheet(name){
   if(!images.has(name)){
     const image=new Image();
-    image.src='./assets/'+(addon.has(name.replace(/-map$/,''))?'catalog':'atelier')+'/'+name+'.webp';
+    image.src='./assets/'+(catalogSheet(name.replace(/-map$/,''))?'catalog':'atelier')+'/'+name+'.webp';
     images.set(name,{image,ready:image.decode().catch(()=>{})});
   }
   return images.get(name).image;
@@ -43,7 +45,7 @@ const materialReady=name=>available(name)&&available(name+'-map');
 function additions(a){
   const parts=[referenceHair.has(a.hair)?null:faces(a),styles.outfit[a.outfit].sheet].filter(name=>addon.has(name));
   const art=a.pin&&collectionItem(a.pin)?.sheet;
-  return [...new Set([...parts.flatMap(part=>[part,part+'-map']),...(addon.has(art)?[art]:[]),
+  return [...new Set([...parts.flatMap(part=>[part,part+'-map']),...(catalogSheet(art)?[art]:[]),
     ...(journeyShoeRow(a)===undefined?[]:[journeyShoes]),...(travelHatRow(a)===undefined?[]:[travelHatSheet]),
     ...(journeyPackRow(a)===undefined?[]:[journeyPackSheet])])];
 }
@@ -355,9 +357,11 @@ function collarAndHolding(ctx,a,view,w,neck,pose,pageTurn){
   if(a.pin&&pose!=='read'){
     const item=collectionItem(a.pin);
     const y=neck+12,x=w*.24;
-    if(item?.sheet&&available(item.sheet)){
-      const bounds=item.sheet==='regional-objects'?regionalObjects:materialGuides[item.sheet];
-      drawCell(ctx,sheet(item.sheet),item.art,x-4,y-4,8.4,8.4,bounds[item.art]);
+    const boxes=item?.sheet==='regional-objects'?regionalObjects:collectionSheets[item?.sheet]??materialGuides[item?.sheet];
+    const box=boxes?.[item?.art];
+    if(box&&available(item.sheet)){
+      const width=box[2]-box[0],height=box[3]-box[1],scale=8.4/Math.max(width,height);
+      drawCell(ctx,sheet(item.sheet),item.art,x-width*scale/2,y-height*scale/2,width*scale,height*scale,box);
     }
     else oval(ctx,x,y,2.25,2.25,'#d7a657');
   }

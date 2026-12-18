@@ -244,8 +244,11 @@ try {
     tileRequests++;
     return process.env.TEST_LIVE_GEODATA==='1'?r.continue():r.fulfill({body:tile,contentType:'image/png'});
   });
-  await page.goto(origin);
-  await page.getByRole('dialog').getByRole('button',{name:'タップでスキップ'}).tap();
+  await page.clock.install();
+  await page.clock.pauseAt(new Date(Date.now()+20000));
+  await page.goto(origin,{waitUntil:'domcontentloaded'});
+  await page.getByRole('dialog').getByRole('button',{name:'タップでスキップ'}).press('Enter');
+  await page.clock.resume();
   await page.getByText('はじめまして！').waitFor();await shot('opening');
   await page.getByText('旅人をつくる').tap();
   await page.getByLabel('旅人の名前').fill('はる');
