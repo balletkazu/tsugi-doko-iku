@@ -38,12 +38,18 @@ test('a bad editorial batch is rejected before it can replace an existing ID or 
   assert.throws(()=>compileEditions([{...seed,art:{}}]),/Invalid or reused keepsake art/);
 });
 
-test('related regional discoveries point to a real keepsake outside the source prefecture',()=>{
+test('curated connections can link a nearby workshop or another prefecture without repeated entries',()=>{
+  let nearby=false,farther=false;
   for(const [id,item] of Object.entries(editionItems)){
+    const seen=new Set([id]);
     for(const [destination,reason] of item.related??[]){
       assert.ok(editionItems[destination],`${id}: ${destination}`);
-      assert.notEqual(editionItems[destination].pref,item.pref,id);
+      assert.ok(!seen.has(destination),`${id}: ${destination}`);
       assert.ok(reason.trim(),id);
+      seen.add(destination);
+      if(editionItems[destination].pref===item.pref)nearby=true;
+      else farther=true;
     }
   }
+  assert.ok(nearby&&farther);
 });

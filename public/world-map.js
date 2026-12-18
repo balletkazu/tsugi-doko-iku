@@ -7,6 +7,9 @@ import {prefectures} from './world-data.js';
 
 const sea='#b2d3c8';
 const nationalBounds=[121.8,147.2,23.4,46.8];
+const reliefURL=new URL('./assets/world/japan-relief.webp',import.meta.url).href;
+const reliefRedraws=new WeakMap();
+let reliefImage,reliefDecoded;
 const regionInks=new Map(atlasRegions.map(region=>[region.name,region]));
 const discoveryInks={
   parks:'#416749',mountains:'#4c6585',culture:'#9c4937',springs:'#884863',
@@ -72,6 +75,37 @@ function drawMapScale(ctx,{text,x,y,width}){
   ctx.restore();
 }
 
+function atlasRelief(canvas,redraw){
+  if(!reliefImage){
+    reliefImage=new Image();
+    reliefImage.src=reliefURL;
+    reliefDecoded=reliefImage.decode().then(()=>true,()=>false);
+  }
+  if(reliefImage.complete&&reliefImage.naturalWidth)return reliefImage;
+  if(!reliefRedraws.has(canvas))reliefDecoded.then(ready=>{
+    const render=reliefRedraws.get(canvas);
+    reliefRedraws.delete(canvas);
+    if(ready&&canvas.isConnected)render();
+  });
+  reliefRedraws.set(canvas,redraw);
+  return null;
+}
+
+function drawAtlasRelief(ctx,image,coords,[west,east,south,north]){
+  const [rWest,rEast,rSouth,rNorth]=nationalBounds;
+  const left=Math.max(rWest,west),right=Math.min(rEast,east);
+  const bottom=Math.max(rSouth,south),top=Math.min(rNorth,north);
+  if(left>=right||bottom>=top)return false;
+  const xScale=image.naturalWidth/(rEast-rWest),yScale=image.naturalHeight/(rNorth-rSouth);
+  const [x0,y0]=coords(left,top),[x1,y1]=coords(right,bottom);
+  // Let the coarse relief recede at town scale before its pixels become obvious.
+  ctx.globalAlpha=.84*Math.min(1,(east-west)/3.4);
+  ctx.drawImage(image,(left-rWest)*xScale,(rNorth-top)*yScale,(right-left)*xScale,(top-bottom)*yScale,
+    x0,y0,x1-x0,y1-y0);
+  ctx.globalAlpha=1;
+  return true;
+}
+
 export function atlas(canvas,selected,choose,highlighted=[],detail={}) {
   const ctx=canvas.getContext('2d'),w=Number(canvas.dataset.logicalWidth)||canvas.width,h=Number(canvas.dataset.logicalHeight)||canvas.height;
   const density=canvas.width/w;
@@ -134,6 +168,8 @@ export function atlas(canvas,selected,choose,highlighted=[],detail={}) {
   const paper=ctx.createLinearGradient(w*.22,0,w*.72,h);
   paper.addColorStop(0,'#fff8dcc0');paper.addColorStop(.48,light.paper);paper.addColorStop(1,'#8a633b36');
   ctx.globalAlpha=.44;ctx.fillStyle=paper;ctx.fillRect(0,0,w,h);ctx.globalAlpha=1;
+  const relief=atlasRelief(canvas,()=>atlas(canvas,selected,choose,highlighted,detail));
+  canvas.dataset.atlasRelief=relief&&drawAtlasRelief(ctx,relief,coords,[west,east,south,north])?'visible':'unavailable';
   // The mottled paper treatment does not represent elevation or cover.
   const flecks=['#fff4d767','#8c79504a','#fff9e654'];
   for(let i=0;i<640;i++){
@@ -152,6 +188,15 @@ export function atlas(canvas,selected,choose,highlighted=[],detail={}) {
   ctx.font='bold 17px serif';
   const seasonTag={x:15,y:61,w:ctx.measureText(light.name).width+16,h:24};
   const labelBoxes=[{x:13,y:14,w:40,h:47},seasonTag,{x:scaleMark.x-22,y:h-50,w:scaleMark.width+38,h:46}];
+  const focusedLandmark=!journeyAreas&&detail.focus&&atlasLandmarks.find(({place})=>place.id===detail.focus);
+  const landmarkBox=(x,y,s)=>({x:x-20*s,y:y-23*s,w:40*s,h:27*s});
+  const roomFor=area=>labelBoxes.every(box=>area===box||area.x>=box.x+box.w||area.x+area.w<=box.x||area.y>=box.y+box.h||area.y+area.h<=box.y);
+  const fits=area=>visible(area.x,area.y,3)&&visible(area.x+area.w,area.y+area.h,3)&&roomFor(area);
+  let reserve;
+  if(focusedLandmark){
+    const [lat,lon]=focusedLandmark.place.coords[0],area=landmarkBox(...coords(lon,lat),1.38);
+    if(fits(area)){reserve=area;labelBoxes.push(area);}
+  }
   function tag(text,x,y,{size=20,fill='#fcf3da',ink='#29483f',leader=false}={}){
     if(!visible(x,y))return null;
     ctx.font='bold '+size+'px serif';
@@ -221,19 +266,19 @@ export function atlas(canvas,selected,choose,highlighted=[],detail={}) {
   const illustrated=new Map();
   const visibleDiscoveries=new Set(detail.discoveries?.map(place=>place.id));
   const wide=!zoomed&&!district&&scale<1.8;
-  for(const {place,art,national} of journeyAreas?[]:atlasLandmarks){
+  const candidates=focusedLandmark?[focusedLandmark,...atlasLandmarks.filter(landmark=>landmark!==focusedLandmark)]:atlasLandmarks;
+  for(const {place,art,national} of journeyAreas?[]:candidates){
     if(!place.prefs.some(id=>activeIds.has(id)))continue;
     if(!detail.terrainRoam&&!visibleDiscoveries.has(place.id))continue;
     const current=place.id===detail.focus;
     if(wide&&!national&&!current)continue;
     const [lat,lon]=place.coords[0], [x,y]=coords(lon,lat);
     const iconScale=current?1.38:wide?1:1.12;
-    const area={x:x-20*iconScale,y:y-23*iconScale,w:40*iconScale,h:27*iconScale};
-    if(!visible(area.x,area.y,3)||!visible(area.x+area.w,area.y+area.h,3))continue;
-    const room=labelBoxes.every(box=>area.x>=box.x+box.w||area.x+area.w<=box.x||area.y>=box.y+box.h||area.y+area.h<=box.y);
-    if(!room||!current&&markerHits.some(hit=>hit.kind!=='pref'&&Math.hypot(x-hit.x,y-hit.y)<10))continue;
+    const area=current&&reserve?reserve:landmarkBox(x,y,iconScale);
+    if(!fits(area)||!current&&markerHits.some(hit=>hit.kind!=='pref'&&Math.hypot(x-hit.x,y-hit.y)<10))continue;
     drawAtlasLandmark(ctx,x,y,art,iconScale,light);
-    illustrated.set(place.id,[x,y]);labelBoxes.push(area);
+    illustrated.set(place.id,[x,y]);
+    if(area!==reserve)labelBoxes.push(area);
     markerHits.push({x,y,id:place.id,kind:'feature',r:22});
     labelHits.push({area,id:place.id,kind:'feature'});
     if(current||!wide&&scale>=1.4){

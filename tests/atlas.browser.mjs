@@ -33,13 +33,19 @@ try{
   const mobile=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:3});
   const page=await mobile.newPage(),errors=[];
   page.on('pageerror',error=>errors.push(error.message));
+  let releaseRelief;
+  const waitForRelief=new Promise(resolve=>{releaseRelief=resolve;});
+  await page.route('**/assets/world/japan-relief.webp',async route=>{
+    await waitForRelief;
+    await route.continue();
+  });
   const tile=await readFile(new URL('../public/assets/icon-192.png',import.meta.url));
   await page.route('https://cyberjapandata.gsi.go.jp/**',route=>route.fulfill({body:tile,contentType:'image/png'}));
   const capture=async name=>{
     if(process.env.ARTIFACT_DIR)await page.screenshot({path:`${process.env.ARTIFACT_DIR}/${name}.png`,scale:'css',animations:'disabled'});
   };
   await page.clock.setFixedTime(new Date('2026-04-12T08:30:00+09:00'));
-  await page.goto(origin+'#atlas');
+  await page.goto(origin+'#atlas',{waitUntil:'domcontentloaded'});
   await page.getByRole('heading',{name:'日本地図',exact:true}).waitFor();
   assert.equal(await page.locator('#pref-choice option').count(),47);
   assert.equal(await page.getByRole('navigation',{name:'地方を選ぶ'}).getByRole('link').count(),9);
@@ -47,6 +53,22 @@ try{
   assert.equal(await chart.getAttribute('data-atlas-season'),'春');
   assert.equal(await chart.getAttribute('data-atlas-period'),'morning');
   assert.ok(Number(await chart.getAttribute('data-atlas-illustrated'))>=4);
+  assert.equal(await chart.getAttribute('data-atlas-relief'),'unavailable');
+  const terrainPixels=()=>chart.evaluate(canvas=>{
+    const ctx=canvas.getContext('2d');
+    const x=lon=>Math.round((lon-121.8)/25.4*canvas.width);
+    const y=lat=>Math.round((46.8-lat)/23.4*canvas.height);
+    // Sample the central mountains and an offshore patch in the Pacific.
+    const sample=(west,south,east,north)=>Array.from(ctx.getImageData(x(west),y(north),x(east)-x(west),y(south)-y(north)).data);
+    return {land:sample(137,35.8,138,36.8),water:sample(141,30,142,31)};
+  });
+  const withoutRelief=await terrainPixels();
+  await capture('atlas-before-relief');
+  releaseRelief();
+  await page.locator('#japan-map[data-atlas-relief="visible"]').waitFor();
+  const withRelief=await terrainPixels();
+  assert.notDeepEqual(withRelief.land,withoutRelief.land);
+  assert.deepEqual(withRelief.water,withoutRelief.water);
   await capture('atlas-national');
   const size=await chart.boundingBox();
   await chart.tap({position:{x:(138.7275-121.8)/25.4*size.width,y:((46.8-35.360833)/23.4-12/490)*size.height}});
@@ -61,6 +83,27 @@ try{
   await page.getByRole('navigation',{name:'地方を選ぶ'}).getByText('近畿',{exact:true}).tap();
   await page.getByRole('navigation',{name:'近畿の都道府県'}).waitFor();
   await capture('atlas-kinki');
+  const coastMarker=await chart.evaluate(async canvas=>{
+    const {atlas}=await import('/world-map.js');
+    const {atlasRegions,atlasPrefecturesFor,discoveryByKey}=await import('/atlas-data.js');
+    const area=atlasRegions.find(region=>region.name==='近畿');
+    const areaPrefs=atlasPrefecturesFor(area).map(pref=>pref.id);
+    const sandbox=document.createElement('canvas');
+    sandbox.width=600;sandbox.height=490;
+    const {project}=atlas(sandbox,areaPrefs[0],()=>{},[],{area,areaPrefs});
+    const [[lat,lon]]=discoveryByKey('national-park:ise-shima').coords;
+    const [x,y]=project(lon,lat),view=canvas.getBoundingClientRect();
+    return {x:x/600*view.width,y:(y-12)/490*view.height};
+  });
+  await chart.tap({position:coastMarker});
+  const coast=page.getByRole('complementary',{name:'選んだ見どころ'});
+  await coast.getByText('伊勢志摩国立公園',{exact:true}).waitFor();
+  await capture('atlas-ise-shima');
+  if(process.env.ARTIFACT_DIR){
+    await coast.scrollIntoViewIfNeeded();
+    await capture('atlas-ise-shima-details');
+  }
+  await page.getByRole('navigation',{name:'地方を選ぶ'}).getByText('近畿',{exact:true}).tap();
   await page.getByRole('navigation',{name:'近畿の都道府県'}).getByText('奈良県',{exact:true}).focus();
   await page.keyboard.press('Enter');
   await page.getByRole('heading',{name:'奈良県',exact:true}).waitFor();

@@ -20,8 +20,9 @@ function regionalSuggestions(item){
   if(!item?.cityId)return '';
   const local=editionItemsFor(item.pref,item.cityId);
   const matching=searchCollection('regional','',item.topic,item.pref).map(value=>[value.id,value]);
-  const candidates=[...new Map([...local,...matching]).entries()].filter(([id])=>id!==item.id).slice(0,4);
   const related=(item.related??[]).map(([id,reason])=>[collectionItem(id),reason]).filter(([value])=>value?.category==='regional');
+  const suggestedIds=new Set([item.id,...related.map(([value])=>value.id)]);
+  const candidates=[...new Map([...local,...matching]).entries()].filter(([id])=>!suggestedIds.has(id)).slice(0,4);
   const atlas='#atlas?'+new URLSearchParams({pref:item.pref,region:'1'});
   return `<section class="regional-followups" aria-label="次に見つける旅先"><h2>次に見つける旅先</h2>
     ${related.length?`<ul>${related.map(([value,reason])=>`<li>${link('#cabinet?'+new URLSearchParams({item:value.id}),value.subject??value.name,'arrow','text-link')} <small>${e(reason)}</small></li>`).join('')}</ul>`:''}

@@ -22,6 +22,15 @@ const twoKindsOfMemory=(_profile,_records,game)=>{
   const topics=new Set(keepsakes(game).map(regionalTopic));
   return topics.has('craft')&&topics.has('nature');
 };
+function regionalTables(_profile,_records,game){
+  const prefectures=new Set();
+  for(const entry of realEntries(game)){
+    if(entry.activity!=='meal'||!entry.pref||!(entry.finds??[]).some(id=>regionalTopic(id)==='food'))continue;
+    prefectures.add(entry.pref);
+    if(prefectures.size>=2)return true;
+  }
+  return false;
+}
 const virtualOuting=(_profile,_records,game)=>(game.explored??[]).some(id=>/^JP-(?:0[1-9]|[1-3]\d|4[0-7])$/.test(id));
 function journeyMemories(predicate){
   return (_profile,_records,game)=>{
@@ -65,7 +74,18 @@ export const milestones=[
       entries.some(entry=>(entry.finds??[]).some(id=>regionalTopic(id))))},
   {id:'changing-windows',name:'景色を乗りつぐ旅人',theme:'移動',icon:'route',
     detail:'二つ以上の移動手段を、ひとつの旅の体験に残して帰る',hidden:true,
-    qualifies:journeyMemories(entries=>new Set(entries.map(entry=>validJourneyMode(entry.dayTripMode)).filter(Boolean)).size>=2)}
+    qualifies:journeyMemories(entries=>new Set(entries.map(entry=>validJourneyMode(entry.dayTripMode)).filter(Boolean)).size>=2)},
+  {id:'stone-and-water',name:'石のかたちを読む人',theme:'自然',icon:'compass',hidden:true,
+    detail:'波や川、火山がつくった岩の景色を、旅の記念品で持ち帰る',
+    qualifies:localFind('nature-folio-gorge','nature-folio-boulder','nature-folio-arch','nature-folio-redwall')},
+  {id:'lives-by-the-water',name:'水辺のいのちの見守り人',theme:'自然',icon:'heart',hidden:true,
+    detail:'水辺に暮らす生き物を知った記念品を持ち帰る',
+    qualifies:localFind('nature-folio-auk','nature-folio-salamander','nature-folio-goose','nature-folio-horseshoe','nature-folio-porpoise','nature-folio-coral','nature-folio-manta')},
+  {id:'festival-colors',name:'祭りの色を拾う人',theme:'文化',icon:'stamp',hidden:true,
+    detail:'土地の祭りや芸能を知った記念品を持ち帰る',
+    qualifies:localFind('karatsu-festival-fish','sendai-paper-streamers','hirosaki-neputa-fan','suwa-festival-timber','hanamaki-kagura-flute')},
+  {id:'regional-tables',name:'土地の食卓をめぐる人',theme:'文化',icon:'book',hidden:true,
+    detail:'二つ以上の都道府県で出会った郷土料理の記念品を持ち帰る',qualifies:regionalTables}
 ];
 const byId=new Map(milestones.map(medal=>[medal.id,medal]));
 export const medalById=id=>byId.get(id);

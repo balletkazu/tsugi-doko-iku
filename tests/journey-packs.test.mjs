@@ -4,7 +4,8 @@ import {styles} from '../public/style-catalog.js';
 import {fitJourneyPack} from '../public/journey-packs.js';
 import {packBounds,packCell} from '../public/journey-pack-guides.js';
 import {avatarFrom,saveAppearance} from '../public/world-data.js';
-import {medalById,medalEarned} from '../public/medals.js';
+import {keepEarnedMedals,medalById,medalEarned} from '../public/medals.js';
+import {keepsakesFor} from '../public/regional-data.js';
 
 test('five turn views of each original pack use stable appended IDs and keep the gear on the back',()=>{
   assert.equal(avatarFrom({styleIds:{bag:'leather-pack'},bag:3}).bag,1);
@@ -42,4 +43,33 @@ test('travel medals recognise only notes confirmed by the player in a single fin
     assert.ok(!medalEarned(medal,{},{},{dayTrips:[recent,more],entries:[photo,{...craft,dayTripId:more.id}]}));
     assert.ok(medalEarned(medal,{medals:[id]},{},{}));
   }
+});
+
+test('regional medals persist only after confirmed records with qualifying keepsakes',()=>{
+  const record=(pref,place,activity='tour')=>{
+    const entry={source:'self-confirmed',pref,place,activity};
+    return {...entry,finds:keepsakesFor(entry)};
+  };
+  const ichigoni=record('JP-02','いちご煮','meal');
+  const sushiko=record('JP-02','すしこ','meal');
+  const harako=record('JP-04','はらこ飯','meal');
+  const cases=[
+    ['stone-and-water',[record('JP-17','百万貫の岩','nature')]],
+    ['lives-by-the-water',[record('JP-33','笠岡市立カブトガニ博物館','nature')]],
+    ['festival-colors',[record('JP-41','唐津くんち')]],
+    ['regional-tables',[ichigoni,harako]]
+  ];
+  for(const [id,entries] of cases){
+    const medal=medalById(id);
+    assert.ok(medal.hidden);
+    assert.ok(entries.every(entry=>entry.finds.length));
+    assert.ok(medalEarned(medal,{},{},{entries}));
+    for(const source of ['companion','virtual']){
+      assert.equal(medalEarned(medal,{},{},{entries:[{...entries[0],source},...entries.slice(1)]}),false);
+    }
+    const earned=keepEarnedMedals({entries},{},{});
+    assert.ok(earned.earnedMedals.includes(id));
+    assert.ok(medalEarned(medal,{},{},{...earned,entries:[]}));
+  }
+  assert.equal(medalEarned(medalById('regional-tables'),{},{},{entries:[ichigoni,sushiko]}),false);
 });

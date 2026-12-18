@@ -19,7 +19,7 @@ await new Promise(resolve=>server.listen(0,'127.0.0.2',resolve));
 let browser;
 try{
   browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH??undefined});
-  const context=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:3,isMobile:true,hasTouch:true,reducedMotion:'reduce'});
+  const context=await browser.newContext({viewport:{width:Number(process.env.TEST_VIEWPORT_WIDTH??390),height:844},deviceScaleFactor:3,isMobile:true,hasTouch:true,reducedMotion:'reduce'});
   const page=await context.newPage(),errors=[];
   page.on('pageerror',error=>errors.push(error.message));
   const capture=name=>process.env.ARTIFACT_DIR? page.screenshot({path:resolve(process.env.ARTIFACT_DIR,`keepsakes-${name}.png`),scale:'css',animations:'disabled'}):null;
@@ -27,7 +27,11 @@ try{
     oya:{entry:'oya-underground-stone-diorama',title:'大谷石の地下空間の小景',place:'大谷資料館',pref:'JP-09',credit:/大谷資料館/,source:'https://www.oya909.co.jp/'},
     fan:{entry:'kyoto-maple-folding-fan',title:'京の楓をひらく小扇',place:'京扇子',pref:'JP-26',credit:/伝統的工芸品産業振興協会/,source:'https://kougeihin.jp/craft/1411/',wear:true},
     tono:{entry:'tono-kappa-pool-bridge',title:'カッパ淵を思う水辺の小景',place:'カッパ淵',pref:'JP-03',credit:/遠野市観光協会・遠野時間/,source:'https://tonojikan.jp/tourism/kappabuchi-pool/'},
-    iwaizumi:{entry:'iwaizumi-blue-cave-model',title:'龍泉洞の青い地底湖',place:'龍泉洞',pref:'JP-03',credit:/岩泉町・龍泉洞/,source:'https://www.iwate-ryusendo.jp/'}
+    iwaizumi:{entry:'iwaizumi-blue-cave-model',title:'龍泉洞の青い地底湖',place:'龍泉洞',pref:'JP-03',credit:/岩泉町・龍泉洞/,source:'https://www.iwate-ryusendo.jp/'},
+    sendai:{entry:'sendai-paper-streamers',title:'仙台の紙の吹き流し',place:'仙台七夕まつり',pref:'JP-04',credit:/仙台七夕まつり協賛会/,source:'https://www.sendaitanabata.com/'},
+    imabari:{entry:'imabari-tidal-scroll',title:'島と潮の絵巻',place:'村上海賊ミュージアム',pref:'JP-38',credit:/今治市 村上海賊ミュージアム/,source:'https://www.city.imabari.ehime.jp/museum/suigun/'},
+    karatsu:{entry:'karatsu-festival-fish',title:'唐津の赤い鯛の小車',place:'唐津くんちの曳山行事',pref:'JP-41',credit:/文化遺産オンライン/,source:'https://online.bunka.go.jp/heritages/detail/221914'},
+    enamel:{entry:'owari-enamel-flower-pin',title:'尾張の七宝に着想を得た花の胸飾り',place:'尾張七宝',pref:'JP-23',credit:/伝統的工芸品産業振興協会/,source:'https://kougeihin.jp/craft/1410/',wear:true}
   };
   const {entry,title,place,pref,credit,source,wear}=fixtures[process.env.TEST_KEEPSAKE??'iwaizumi'];
   await page.goto(`http://127.0.0.2:${server.address().port}/#activity?today=1&pref=${pref}`);
@@ -38,14 +42,20 @@ try{
   await page.getByRole('link',{name:'旅人を地図で見る'}).tap();
   const sight=page.locator('.region-entry').filter({hasText:place});
   await sight.scrollIntoViewIfNeeded();
-  await sight.locator('img').evaluate(image=>image.decode());
+  await sight.locator('img').evaluate(async image=>{
+    await image.decode();
+    await new Promise(requestAnimationFrame);
+    await new Promise(requestAnimationFrame);
+  });
   await capture('map');
   await sight.tap();
   await page.getByRole('heading',{name:title}).waitFor();
   assert.equal(new URLSearchParams(new URL(page.url()).hash.split('?')[1]).get('daytrip'),id);
-  assert.equal(await page.locator('.cabinet-shelves').getByRole('link',{name:credit}).getAttribute('href'),source);
+  const creditLink=page.locator('.cabinet-shelves').getByRole('link',{name:credit});
+  assert.equal(await creditLink.getAttribute('href'),source);
   await page.getByRole('heading',{name:title}).scrollIntoViewIfNeeded();
   await page.locator('.cabinet-shelves img').evaluate(image=>image.decode());
+  if(process.env.ARTIFACT_DIR)await creditLink.scrollIntoViewIfNeeded();
   await capture('cabinet');
   await page.getByRole('link',{name:'訪れた体験を記録する'}).tap();
   assert.equal(await page.getByLabel('訪ねた場所').inputValue(),place);

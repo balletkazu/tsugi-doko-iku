@@ -101,7 +101,7 @@
   transform: translateX(-50%);
 }
 .atlas-marker-layer .atlas-travel-token canvas { left: 50%; }
-.atlas-travel-token span, .atlas-journey-art, .journey-album-transit {
+.atlas-travel-token span, .atlas-journey-art, .journey-album-transit, .day-trip-vehicle {
   background-image: url('./assets/world/journey-modes.webp');
   background-position: var(--mode-x,100%) var(--mode-y,66.6667%);
   background-size: 400% 400%;

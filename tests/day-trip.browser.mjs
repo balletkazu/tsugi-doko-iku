@@ -105,6 +105,9 @@ export async function verifyDayTrip(browser,origin,tile,errors,artifacts){
     await page.getByRole('button',{name:'自分の体験として記録'}).tap();
     await page.getByRole('heading',{name:'奈良県・法隆寺地域の仏教建造物',exact:true}).waitFor();
     assert.equal((await state()).entries[0].dayTripSpot,'world-heritage:wh-660');
+    await page.goto(origin+'#atlas?pref=JP-29&region=1&spot=world-heritage%3Awh-660');
+    await page.getByRole('link',{name:'この場所の絵日記'}).tap();
+    await page.getByRole('heading',{name:'奈良県・法隆寺地域の仏教建造物',exact:true}).waitFor();
     await page.goto(origin+'#activity');
     await page.getByRole('link',{name:'今日の旅を開く'}).tap();
     await page.waitForURL(day);

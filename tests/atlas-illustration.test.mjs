@@ -5,11 +5,13 @@ import {discoveryByKey} from '../public/atlas-data.js';
 import riverLines from '../public/data/atlas-rivers.js';
 
 test('each landmark draws at the original sourced discovery and only selected landmarks appear nationwide',()=>{
-  assert.ok(atlasLandmarks.length>=24);
+  assert.equal(atlasLandmarks.length,45);
   assert.equal(new Set(atlasLandmarks.map(({place})=>place.id)).size,atlasLandmarks.length);
   assert.ok(atlasLandmarks.every(({place})=>place===discoveryByKey(place.id)&&place.source.startsWith('https://')));
   assert.ok(atlasLandmarks.some(({national})=>national)&&atlasLandmarks.some(({national})=>!national));
-  assert.equal(new Set(atlasLandmarks.map(({art})=>art)).size,6);
+  const illustrations=new Set(atlasLandmarks.map(({art})=>art));
+  assert.equal(illustrations.size,11);
+  for(const art of ['lake','marsh','coast','volcano','falls'])assert.ok(illustrations.has(art));
 });
 
 test('the stylized lighting follows Japan time and the three Natural Earth lines stay in Japan',()=>{

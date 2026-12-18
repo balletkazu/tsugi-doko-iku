@@ -19,7 +19,15 @@ const landmarks=[
   ['mountain-100:hyaku-98','summit'], ['world-heritage:wh-1193','grove'],
   ['world-heritage:shirakawago','gassho'], ['world-heritage:wh-660','gate'],
   ['world-heritage:wh-776','gate'], ['world-heritage:wh-913','gate'],
-  ['world-heritage:wh-1449','workshop']
+  ['world-heritage:wh-1449','workshop'],
+  ['national-park:akan-mashu','lake'], ['national-park:shikotsu-toya','lake'],
+  ['national-park:towada-hachimantai','lake'], ['national-park:kushiro-shitsugen','marsh'],
+  ['national-park:oze','marsh'], ['national-park:rishiri-rebun-sarobetsu','marsh'],
+  ['national-park:sanriku-fukko','coast'], ['national-park:sanin-kaigan','coast'],
+  ['national-park:ise-shima','coast'], ['national-park:kerama-shoto','coast'],
+  ['national-park:ashizuri-uwakai','coast'], ['national-park:iriomote-ishigaki','coast'],
+  ['national-park:aso-kuju','volcano'], ['national-park:kirishima-kinkowan','volcano'],
+  ['wd:Q37321','falls'], ['wd:Q11603215','falls']
 ];
 export const atlasLandmarks=landmarks.map(([id,art,national=false])=>({place:discoveryByKey(id),art,national}));
 
@@ -102,7 +110,41 @@ function workshop(ctx){
   path(ctx,[[8,-8],[11,-8],[11,-4],[8,-4]],'#fff2d3',line);
 }
 
-const artists={summit,grove,castle,gassho,gate,workshop};
+function lake(ctx,light){
+  path(ctx,[[-17,-6],[-12,-13],[-8,-16],[-3,-13],[1,-9],[5,-11],[9,-15],[16,-8],[17,-3],[-17,-3]],light.leaf,line);
+  ctx.beginPath();ctx.ellipse(0,-5,14,4,0,0,Math.PI*2);
+  ctx.fillStyle='#7fb9b3';ctx.fill();ctx.strokeStyle='#557b76';ctx.lineWidth=.8;ctx.stroke();
+  path(ctx,[[-8,-6],[-4,-5],[4,-5],[8,-6]],null,'#e9eed4');
+}
+
+function marsh(ctx,light){
+  path(ctx,[[-18,-3],[-15,-11],[-7,-13],[-2,-11],[6,-12],[12,-10],[17,-3],[12,0],[-10,0]],light.leaf,line);
+  path(ctx,[[8,-10],[1,-8],[9,-6],[-1,-5],[4,-3],[-5,-1]],null,'#9dcac4',3);
+  for(const x of [-12,-7,10,14])path(ctx,[[x,-4],[x-1.5,-8],[x,-5],[x+2,-8]],null,'#6a7355');
+}
+
+function coast(ctx,light){
+  path(ctx,[[-18,-5],[-16,-9],[-3,-12],[15,-10],[18,-5],[12,-2],[-9,0]],'#83b4b6','#567c78');
+  path(ctx,[[-17,-8],[-13,-16],[-8,-18],[-1,-15],[-3,-10],[-12,-8]],light.leaf,line);
+  path(ctx,[[1,-8],[4,-14],[9,-16],[12,-14],[15,-9],[12,-7]],light.leaf,line);
+  path(ctx,[[-13,-5],[-9,-4],[-4,-6],[1,-4],[6,-5],[11,-4],[16,-6]],null,'#ecedd0');
+}
+
+function volcano(ctx){
+  path(ctx,[[-17,-3],[-11,-10],[-7,-16],[-3,-18],[0,-16],[4,-16],[7,-19],[10,-15],[17,-3]],'#c3a07c',line);
+  path(ctx,[[-7,-16],[-2,-15],[4,-14],[8,-17]],null,'#815c51',1.35);
+  path(ctx,[[7,-13],[7,-9],[10,-6],[11,-3]],null,'#e4ca96',1.15);
+  path(ctx,[[-10,-7],[-5,-11],[-2,-9]],null,'#f4deb5');
+}
+
+function falls(ctx,light){
+  path(ctx,[[-17,-7],[-14,-18],[-4,-21],[9,-19],[15,-14],[17,-5],[10,-2],[-11,-2]],'#a6a48b',line);
+  path(ctx,[[-16,-15],[-10,-21],[-4,-19],[3,-20],[11,-18],[14,-13],[6,-15],[-7,-15]],light.leaf,line);
+  path(ctx,[[-3,-17],[5,-17],[5,-11],[8,-5],[12,-3],[5,0],[-4,-1],[-8,-5],[-4,-10]],'#8bbdb7','#5d8b88');
+  path(ctx,[[-1,-16],[-1,-11],[-4,-5],[0,-3],[6,-3]],null,'#edf0d6',1.8);
+}
+
+const artists={summit,grove,castle,gassho,gate,workshop,lake,marsh,coast,volcano,falls};
 export function drawAtlasLandmark(ctx,x,y,art,scale,light){
   ctx.save();ctx.translate(x,y);ctx.scale(scale,scale);
   ctx.lineJoin='round';ctx.lineCap='round';
