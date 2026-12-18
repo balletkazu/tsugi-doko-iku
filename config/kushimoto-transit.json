@@ -1,0 +1,20 @@
+{
+  "regionId": "jp-kushimoto-town",
+  "timezone": "Asia/Tokyo",
+  "outputSlug": "kushimoto",
+  "bounds": [33.40, 135.74, 33.52, 135.88],
+  "documentation": "docs/kushimoto-transit.md",
+  "feeds": [
+    {
+      "id": "magutoru",
+      "publisher": "南紀熊野ジオパークセンター",
+      "name": "くしもと観光周遊バス まぐトル号",
+      "mode": "bus",
+      "routeTypes": ["3"],
+      "license": "CC-BY-4.0",
+      "catalog": "https://api.gtfs-data.jp/v2/organizations/kushimoto/feeds/bus-kushimotokankoshuyu-wakayama-jp",
+      "download": "https://api.gtfs-data.jp/v2/organizations/kushimoto/feeds/bus-kushimotokankoshuyu-wakayama-jp/files/feed.zip?uid=0b4e9db4-a900-4527-bae3-02180027a514"
+    }
+  ],
+  "places": []
+}
