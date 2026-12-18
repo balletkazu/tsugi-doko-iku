@@ -83,20 +83,8 @@ def tuft(x,y,spread=12,height=27,seed=1):
                    for tip,rise in ((rng.randint(-spread,spread),rng.randint(max(7,height//3),height)) for _ in range(15)))
 
 
-def star(x,y,r,fill='#fff2be',rotation=0):
-    import math
-    pts=[(x+math.cos(i*math.pi/5+rotation)*r*(.42 if i%2 else 1),
-          y+math.sin(i*math.pi/5+rotation)*r*(.42 if i%2 else 1)) for i in range(10)]
-    d='M'+' '.join(f'{a:.1f} {b:.1f}' for a,b in pts)+'Z'
-    return path(d,fill,'#9a774d',.9)
-
-
 def grass_plate(d,edge,seed):
     return shadow()+path(edge,'peat')+wash(d,'moss',seed,(12,70,197,171),('#4e613c','#e0d194','#a8ba77'),95)
-
-
-def plaque(body,shape):
-    return shadow()+path(shape,'paper')+body
 
 
 def orchid():
