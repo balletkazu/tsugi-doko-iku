@@ -53,11 +53,13 @@ function routeFor(user){
 }
 async function open(user,width){
   const context=await browser.newContext({viewport:{width,height:844},deviceScaleFactor:3,isMobile:true,hasTouch:true,serviceWorkers:'block'});
+  await context.addInitScript(()=>sessionStorage.setItem('tsugi-opening-seen','1'));
   const page=await context.newPage();
   page.on('pageerror',error=>{throw error;});
   await page.route('**/api/community',routeFor(user));
   await page.goto(origin+'#home');
   await page.getByRole('link',{name:'旅仲間の広場'}).tap();
+  await page.waitForURL(/#exchange$/);
   await page.getByLabel('メールアドレス').fill('invited@example.com');
   await page.getByLabel('パスワード').fill('local-browser-fixture');
   await page.getByRole('button',{name:'ログイン',exact:true}).tap();
