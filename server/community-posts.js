@@ -62,8 +62,8 @@ export const postActions = {
   photo:(db,_user,data)=>rpc(db,'travel_read_post_photo',{item:identifier(data.id)}),
   publish(db,_user,data){
     const item=identifier(data.id);
-    return data.friend?rpc(db,'travel_request_friend_publication',{item,with_friend:identifier(data.friend)}):
-      rpc(db,'travel_request_publication',{item,audience:'public'});
+    return data.friend===null?rpc(db,'travel_request_publication',{item,audience:'public'}):
+      rpc(db,'travel_request_friend_publication',{item,with_friend:identifier(data.friend)});
   },
   withdraw:(db,_user,data)=>rpc(db,'travel_withdraw_publication',{item:identifier(data.id)}),
   deleteDraft:(db,user,data)=>db('travel_posts?id=eq.'+identifier(data.id)+'&author=eq.'+user.id+

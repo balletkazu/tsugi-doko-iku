@@ -18,3 +18,7 @@
 この変更で外部サービスは接続していない。接続前のプレビューには「アカウント接続の準備中」と表示される。招待試行を始めるには、企画者が承認した既存または無料の環境で、`database/001` から `009` を順に適用し、招待済みテスト利用者を用意する。Vercel Preview のサーバー環境へ `TRAVEL_COMMUNITY_ENABLED=1`、`TRAVEL_COMMUNITY_URL`、`TRAVEL_COMMUNITY_PUBLISHABLE_KEY` を設定する。アプリ側のキーは `sb_publishable_` 形式を使う。公開登録はAuth側で停止し、試行は招待済みのアカウントに限る。運営の審査と通報の確認にはアプリから分離した権限を使う。 [従来の構成と承認手順](community-database.md)
 
 ローカルでは、APIのセッションと実際のPostgreSQL権限を3件のテストアカウントで確認する。スマートフォン相当の画面では、写真の保存、公開範囲の選択、読む側の反応、取り下げ、未接続表示を確認する。接続後は、実サービスの認証・配信と端末間の再読み込みを同じ経路で検証する。
+
+![限定公開を選ぶ投稿者と写真を読む相手の画面](screenshots/alpha-community-post-mobile.jpg)
+
+画像はローカルの画面試験で撮影した。写真は Hiroaki Kaneko の元滝伏流水をテスト用に再圧縮したもの。 [撮影者・出典・CC BY-SA 3.0](photo-credits.md)

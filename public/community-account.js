@@ -29,7 +29,7 @@ const composer=source=>`<details class="surface" ${source?'open':''}><summary>�
   ${source?'<p class="notice">この端末の記録からタイトルと本文を写しています。共有する内容を編集できます。</p>':''}
   <label><span id="account-kind-label">種類</span><select name="kind" aria-labelledby="account-kind-label">${Object.entries(kinds).map(([key,label])=>`<option value="${key}" ${key===source?.kind?'selected':''}>${label}</option>`).join('')}</select></label>
   <label>タイトル<input name="title" maxlength="100" value="${e(source?.title)}" required></label>
-  <label>本文<textarea name="body" maxlength="4000" rows="4">${e(source?.body)}</textarea></label>
+  <label><span id="account-body-label">本文</span><textarea name="body" aria-labelledby="account-body-label" maxlength="4000" rows="4">${e(source?.body)}</textarea></label>
   <label>写真を添える<input name="photo" type="file" accept="image/jpeg,image/png,image/webp,image/avif"></label>
   ${source?.photo?'<label class="check-row"><input type="checkbox" name="source-photo">この端末の記録の最初の写真を使う</label>':''}
   <label>写真の説明<input name="alt" maxlength="160"></label>

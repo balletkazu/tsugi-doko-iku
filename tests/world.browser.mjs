@@ -79,7 +79,7 @@ async function verifyToyamaLoop(browser,origin,tile,errors){
   await tour.locator('#'+retryId).getByRole('button',{name:'しおりの経路を更新'}).tap();
   await tour.waitForURL(booklet);
   await tour.getByText('作品を見たあとで、街を歩く。').waitFor();
-  await tour.getByText(/10:30発 →/).waitFor();
+  await tour.locator('.saved-journey').getByText(/10:30以降 · .*着/).waitFor();
 
   await tour.getByRole('link',{name:'この旅の体験を記録する'}).tap();
   assert.equal(await tour.getByLabel('訪ねた場所').inputValue(),'富山市ガラス美術館');
