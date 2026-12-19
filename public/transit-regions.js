@@ -3,6 +3,8 @@ import {toyamaDestinations,toyamaPrefecture} from './toyama-trip.js';
 const kushimotoGuide='https://nankikumanogeo.jp/magutorugo/';
 const manyosenGuide='https://www.manyosen.co.jp/';
 const komatsuGuide='https://www.city.komatsu.lg.jp/soshiki/1985/rosenbasu/2/3198.html';
+const koriyamaGuide='https://www.city.yamatokoriyama.lg.jp/soshiki/koutu/7/1263.html';
+const tazawakoGuide='https://ugokotsu.co.jp/rosen/timetable/index';
 const kushimotoDestinations=[
   {id:'kushimoto-hashigui',name:'橋杭岩',stop:'magutoru/4_01',nearby:true,activity:'tour',source:kushimotoGuide,
     description:'串本の海に、大小の岩が列をなす風景。',arrivalNote:'海岸へは公式案内で進み方を確認してください。'},
@@ -37,6 +39,26 @@ export const transitAreas={
         description:'木場潟中央園地の停留所へ。水辺の道や白山を望む風景。',source:komatsuGuide},
       {id:'komatsu-roadside',name:'道の駅こまつ木場潟',stop:'kibagatasen/308_0',nearby:true,activity:'tour',
         description:'木場潟周辺の旅の途中で立ち寄れる道の駅。',source:komatsuGuide}
+    ]},
+  koriyama:{id:'koriyama',name:'大和郡山市',shortcut:'大和郡山のコミュニティバス',pref:'JP-29',center:[34.6473,135.7869],
+    intro:'元気城下町号、元気平和号、元気治道号の時刻表を収録しています。近鉄郡山駅から、城下町をめぐる旅へ。',
+    start:'kingyobus/34_0',destinationStart:'kingyobus/34_0',end:'kingyobus/3_0',guide:koriyamaGuide,publisherLabel:'大和郡山市',
+    fareNote:'収録運賃は大人1回乗車の通常額です。運行日と現金・回数券、割引の扱いは市の公式案内で確認できます。',
+    destinations:[
+      {id:'koriyama-konya',name:'箱本館 「紺屋」',stop:'kingyobus/3_0',nearby:true,activity:'art',
+        description:'大和郡山の城下町にある藍染の施設。最寄りの同名停留所へ。',source:koriyamaGuide},
+      {id:'koriyama-hall',name:'やまと郡山城ホール',stop:'kingyobus/32_0',nearby:true,activity:'tour',
+        description:'市街地の文化施設。最寄りの同名停留所へ。',source:koriyamaGuide}
+    ]},
+  tazawako:{id:'tazawako',name:'田沢湖地区',shortcut:'田沢湖駅から湖畔・温泉へ',pref:'JP-05',center:[39.739,140.702],
+    intro:'羽後交通の田沢湖地区の時刻表を収録しています。田沢湖駅から湖畔や温泉郷への行き方を探せます。',
+    start:'ugokotsu_tazawako/001_01',destinationStart:'ugokotsu_tazawako/001_01',end:'ugokotsu_tazawako/015_01',guide:tazawakoGuide,
+    fareNote:'区間運賃と季節により異なる時刻は羽後交通の公式案内で確認できます。',
+    destinations:[
+      {id:'tazawako-lakeside',name:'田沢湖畔',stop:'ugokotsu_tazawako/015_01',nearby:true,activity:'tour',
+        description:'田沢湖を眺める湖畔の停留所へ。',source:tazawakoGuide},
+      {id:'tazawako-nyuto',name:'乳頭温泉郷',stop:'ugokotsu_tazawako/038_01',nearby:true,activity:'resort',
+        description:'乳頭温泉郷の乳頭温泉停留所へ。宿や施設の最寄り停留所は公式案内で確かめられます。',source:tazawakoGuide}
     ]}
 };
 export const transitArea=id=>Object.hasOwn(transitAreas,id)?transitAreas[id]:transitAreas.toyama;

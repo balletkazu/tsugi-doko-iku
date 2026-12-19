@@ -3,8 +3,9 @@ import {collectionItem} from './item-catalog.js';
 import {homeWaveModels} from './home-wave2.js';
 import {trailHomeModels} from './home-wave3.js';
 import {eveningHomeModels} from './home-wave4.js';
+import {travelFixtureModels} from './travel-fixtures.js';
 
-const starters=['bed','shelf','tea','chair','plant','rug','bench','pond','greenhouse','stream','lamp','oak-desk','rocking-chair','potted-hydrangea','cedar-birdbath','indigo-stool','souvenir-cabinet','stitched-frame','reed-bench','lily-basin','cedar-lantern',...Object.keys(homeWaveModels),...Object.keys(trailHomeModels),...Object.keys(eveningHomeModels)];
+const starters=['bed','shelf','tea','chair','plant','rug','bench','pond','greenhouse','stream','lamp','oak-desk','rocking-chair','potted-hydrangea','cedar-birdbath','indigo-stool','souvenir-cabinet','stitched-frame','reed-bench','lily-basin','cedar-lantern',...Object.keys(homeWaveModels),...Object.keys(trailHomeModels),...Object.keys(eveningHomeModels),...Object.keys(travelFixtureModels)];
 export const homeAreas={
   room:{name:'居間',width:9,height:7,arrival:[4,6],outside:false},
   garden:{name:'庭',width:12,height:9,arrival:[5,0],outside:true},

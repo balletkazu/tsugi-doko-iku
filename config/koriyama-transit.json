@@ -1,0 +1,21 @@
+{
+  "regionId": "jp-yamatokoriyama-community-bus",
+  "timezone": "Asia/Tokyo",
+  "outputSlug": "koriyama",
+  "bounds": [34.61, 135.77, 34.67, 135.83],
+  "documentation": "docs/koriyama-transit.md",
+  "feeds": [
+    {
+      "id": "kingyobus",
+      "publisher": "大和郡山市",
+      "name": "大和郡山市コミュニティバス",
+      "mode": "bus",
+      "routeTypes": ["3"],
+      "universalFare": true,
+      "license": "CC-BY-4.0",
+      "catalog": "https://api.gtfs-data.jp/v2/organizations/yamatokoriyamacity/feeds/kingyobus",
+      "download": "https://api.gtfs-data.jp/v2/organizations/yamatokoriyamacity/feeds/kingyobus/files/feed.zip?uid=f7523f13-4613-4a78-8649-2ba495b0a883"
+    }
+  ],
+  "places": []
+}

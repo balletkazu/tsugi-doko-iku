@@ -21,6 +21,7 @@ const friend={id:'12345678-1234-4000-8000-123456789abc',display_name:'湖辺の�
 const me={id:'12345678-1234-4000-8000-123456789abd',display_name:'町歩きの旅人'};
 let draft,asked,status='private';
 const samples=[];
+const notebookCopies=new Map();
 function routeFor(user){
   let signedIn=false;
   return route=>{
@@ -46,6 +47,13 @@ function routeFor(user){
       case 'reaction':assert.equal(user,friend);assert.equal(data.active,true);break;
       case 'report':assert.equal(data.reason,'写り込みの確認をお願いします');break;
       case 'withdraw':assert.equal(user,me);status='private';result=true;break;
+      case 'syncList':result=notebookCopies.has(user.id)?[notebookCopies.get(user.id)]:[];break;
+      case 'syncSave':
+        assert.equal(user,me);
+        assert.equal(data.revision,0);
+        notebookCopies.set(user.id,{item:data.item,kind:data.kind,contents:data.contents,revision:1,updated_at:'2026-12-18T09:00:00Z'});
+        result={status:'saved',revision:1};break;
+      case 'syncRemove':result=notebookCopies.delete(user.id);break;
       default:throw new Error('Unrecognized account test action '+action);
     }
     return route.fulfill({json:{result},headers:{'Cache-Control':'private, no-store'}});
@@ -129,6 +137,40 @@ try{
   assert.equal(await page.getByLabel('タイトル',{exact:true}).inputValue(),'公開先を決める前の自分の日記');
   assert.equal(await page.getByLabel('本文',{exact:true}).inputValue(),'記録を選んだときだけコピーする');
   assert.equal(samples.filter(([,action])=>action==='draft').length,1);
+  await page.goto(origin+'#exchange?panel=sync');
+  const local=page.getByLabel('この端末の記録',{exact:true});
+  await local.selectOption({label:'旅日記 · 公開先を決める前の自分の日記'});
+  page.once('dialog',dialog=>dialog.accept());
+  await page.getByRole('button',{name:'選んだ記録の控えを保存'}).tap();
+  await page.getByText('控えを保存しました。',{exact:true}).waitFor();
+  const carried=notebookCopies.get(me.id);
+  assert.equal(carried.contents.body,'記録を選んだときだけコピーする');
+  assert.deepEqual(Object.keys(carried.contents).sort(),['body','date','mood','place','title','transport']);
+  await reader.page.goto(origin+'#exchange?panel=sync');
+  await reader.page.getByText('同期用の控えはまだありません。').waitFor();
+  const second=await open(me,320);
+  await second.page.evaluate(async item=>{
+    const {update}=await import('/storage.js');
+    await update('records',()=>({trips:[],journals:[{id:item,title:'端末側の日記',body:'すでにある文章',photos:[],updatedAt:1}]}));
+  },carried.item);
+  await second.page.goto(origin+'#exchange?panel=sync');
+  const receive=second.page.getByRole('button',{name:'この端末に取り込む'});
+  await receive.tap();
+  await second.page.getByText('既存の記録を残し、別の記録として取り込みました。').waitFor();
+  await capture(second.page,'sync');
+  await receive.tap();
+  await second.page.getByText('同じ内容がこの端末にあります。').waitFor();
+  await second.page.getByRole('link',{name:'旅の計画',exact:true}).tap();
+  await second.page.getByRole('link',{name:'自分の旅日記',exact:true}).tap();
+  await second.page.getByRole('heading',{name:'公開先を決める前の自分の日記'}).waitFor();
+  const journalNames=await second.page.evaluate(async()=>{
+    const {read}=await import('/storage.js');
+    return (await read('records')).journals.map(journal=>journal.title);
+  });
+  assert.deepEqual(journalNames,['公開先を決める前の自分の日記','端末側の日記']);
+  page.once('dialog',dialog=>dialog.accept());
+  await page.getByRole('button',{name:'同期用の控えを削除'}).tap();
+  await page.getByText('同期用の控えを削除しました。').waitFor();
   await page.getByRole('button',{name:'ログアウト'}).tap();
   await page.getByRole('heading',{name:'招待アカウントでログイン'}).waitFor();
   assert.ok(!samples.some(([,action,data])=>action!=='login'&&Object.hasOwn(data,'password')));
@@ -136,5 +178,5 @@ try{
   await disabled.goto(origin+'#exchange');
   await disabled.getByRole('heading',{name:'アカウント接続の準備中'}).waitFor();
   await disabled.getByRole('link',{name:'招待リンクのおとも旅'}).waitFor();
-  console.log('PASS mobile account login UI, private canvas photo, explicit audience, reading, reaction, report, withdrawal, and disabled fallback.');
+  console.log('PASS mobile account, private photo and audience, disclosure controls, two-device notebook copy and merge, other-account isolation, and disabled fallback.');
 }finally{await browser.close();server.close();}

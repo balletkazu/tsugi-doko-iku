@@ -3,10 +3,11 @@ import {regionalArt} from './regional-editions.js';
 import {homeWaveArt} from './home-wave2.js';
 import {trailHomeArt} from './home-wave3.js';
 import {eveningHomeArt} from './home-wave4.js';
+import {travelFixtureArt} from './travel-fixtures.js';
 
 // Both the illustrated cabinet and the room render the same source cell.
 // An addressable sheet is fetched only when at least one cell is visible.
-export const collectionSheets={...editionArt,...regionalArt,...homeWaveArt,...trailHomeArt,...eveningHomeArt};
+export const collectionSheets={...editionArt,...regionalArt,...homeWaveArt,...trailHomeArt,...eveningHomeArt,...travelFixtureArt};
 export function collectionSheetMarkup(sheet,cell){
   const frames=collectionSheets[sheet];
   if(!frames?.[cell])return '';

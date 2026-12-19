@@ -1,11 +1,12 @@
 import {postActions,field} from './community-posts.js';
 import {exchangeActions} from './community-exchange.js';
+import {syncActions} from './community-sync.js';
 
 const sessionCookie='__Host-tsugi-community';
 const maxBody=360000;
 const uuid=/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i;
 const sessionToken=/^[A-Za-z0-9._~-]{40,3600}$/;
-const actions={...postActions,...exchangeActions};
+const actions={...postActions,...exchangeActions,...syncActions};
 const failure=(status)=>Object.assign(new Error('Community request failed'),{status});
 const plainObject=value=>value!==null&&typeof value==='object'&&!Array.isArray(value);
 

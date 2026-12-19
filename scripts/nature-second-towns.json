@@ -1,0 +1,262 @@
+{
+  "alps-matsumoto": {
+    "id": "alps-matsumoto",
+    "pref": "JP-20",
+    "name": "松本市"
+  },
+  "ashoro": {
+    "id": "nature-second-ashoro",
+    "pref": "JP-01",
+    "name": "足寄町",
+    "lat": 43.244801,
+    "lon": 143.554047
+  },
+  "hakuba": {
+    "id": "nature-second-hakuba",
+    "pref": "JP-20",
+    "name": "白馬村",
+    "lat": 36.698334,
+    "lon": 137.862228
+  },
+  "higashikawa": {
+    "id": "higashikawa",
+    "pref": "JP-01",
+    "name": "東川町"
+  },
+  "horonobe": {
+    "id": "nature-second-horonobe",
+    "pref": "JP-01",
+    "name": "幌延町",
+    "lat": 45.017776,
+    "lon": 141.849442
+  },
+  "inawashiro": {
+    "id": "nature-second-inawashiro",
+    "pref": "JP-07",
+    "name": "猪苗代町",
+    "lat": 37.557777,
+    "lon": 140.104736
+  },
+  "kamaishi": {
+    "id": "nature-second-kamaishi",
+    "pref": "JP-03",
+    "name": "釜石市",
+    "lat": 39.275837,
+    "lon": 141.885666
+  },
+  "kawazu": {
+    "id": "nature-second-kawazu",
+    "pref": "JP-22",
+    "name": "河津町",
+    "lat": 34.757221,
+    "lon": 138.987503
+  },
+  "kesennuma": {
+    "id": "nature-second-kesennuma",
+    "pref": "JP-04",
+    "name": "気仙沼市",
+    "lat": 38.90807,
+    "lon": 141.570068
+  },
+  "kiyosato": {
+    "id": "nature-second-kiyosato",
+    "pref": "JP-01",
+    "name": "清里町",
+    "lat": 43.835239,
+    "lon": 144.594681
+  },
+  "kokonoe": {
+    "id": "nature-second-kokonoe",
+    "pref": "JP-44",
+    "name": "九重町",
+    "lat": 33.228333,
+    "lon": 131.188889
+  },
+  "minamiosumi": {
+    "id": "nature-second-minamiosumi",
+    "pref": "JP-46",
+    "name": "南大隅町",
+    "lat": 31.217297,
+    "lon": 130.768646
+  },
+  "miyake": {
+    "id": "nature-second-miyake",
+    "pref": "JP-13",
+    "name": "三宅村",
+    "lat": 34.075832,
+    "lon": 139.479721
+  },
+  "miyako": {
+    "id": "nature-second-miyako",
+    "pref": "JP-03",
+    "name": "宮古市",
+    "lat": 39.639553,
+    "lon": 141.946121
+  },
+  "nature-folio-ishigaki": {
+    "id": "nature-folio-ishigaki",
+    "pref": "JP-47",
+    "name": "石垣市"
+  },
+  "nature-folio-kamishihoro": {
+    "id": "nature-folio-kamishihoro",
+    "pref": "JP-01",
+    "name": "上士幌町"
+  },
+  "nature-folio-okinoshima": {
+    "id": "nature-folio-okinoshima",
+    "pref": "JP-32",
+    "name": "隠岐の島町"
+  },
+  "nature-folio-shari": {
+    "id": "nature-folio-shari",
+    "pref": "JP-01",
+    "name": "斜里町"
+  },
+  "nature-folio-teshikaga": {
+    "id": "nature-folio-teshikaga",
+    "pref": "JP-01",
+    "name": "弟子屈町"
+  },
+  "nishiizu": {
+    "id": "nature-second-nishiizu",
+    "pref": "JP-22",
+    "name": "西伊豆町",
+    "lat": 34.771667,
+    "lon": 138.775284
+  },
+  "ogasawara": {
+    "id": "nature-second-ogasawara",
+    "pref": "JP-13",
+    "name": "小笠原村",
+    "lat": 27.094267,
+    "lon": 142.191925
+  },
+  "otari": {
+    "id": "nature-second-otari",
+    "pref": "JP-20",
+    "name": "小谷村",
+    "lat": 36.779079,
+    "lon": 137.90834
+  },
+  "rausu": {
+    "id": "nature-second-rausu",
+    "pref": "JP-01",
+    "name": "羅臼町",
+    "lat": 44.021942,
+    "lon": 145.189438
+  },
+  "rishirifuji": {
+    "id": "nature-second-rishirifuji",
+    "pref": "JP-01",
+    "name": "利尻富士町",
+    "lat": 45.247501,
+    "lon": 141.214722
+  },
+  "route-izumo": {
+    "id": "route-izumo",
+    "pref": "JP-32",
+    "name": "出雲市"
+  },
+  "route-katashina": {
+    "id": "route-katashina",
+    "pref": "JP-10",
+    "name": "片品村"
+  },
+  "route-kitashiobara": {
+    "id": "route-kitashiobara",
+    "pref": "JP-07",
+    "name": "北塩原村"
+  },
+  "route-maniwa": {
+    "id": "route-maniwa",
+    "pref": "JP-33",
+    "name": "真庭市"
+  },
+  "route-nikko": {
+    "id": "route-nikko",
+    "pref": "JP-09",
+    "name": "日光市"
+  },
+  "shibecha": {
+    "id": "shibecha",
+    "pref": "JP-01",
+    "name": "標茶町"
+  },
+  "sobetsu": {
+    "id": "nature-second-sobetsu",
+    "pref": "JP-01",
+    "name": "壮瞥町",
+    "lat": 42.552109,
+    "lon": 140.885834
+  },
+  "suo-oshima": {
+    "id": "nature-second-suo-oshima",
+    "pref": "JP-35",
+    "name": "周防大島町",
+    "lat": 33.927502,
+    "lon": 132.195282
+  },
+  "suzaka": {
+    "id": "nature-second-suzaka",
+    "pref": "JP-20",
+    "name": "須坂市",
+    "lat": 36.6511,
+    "lon": 138.307251
+  },
+  "table-folio-kyotango": {
+    "id": "table-folio-kyotango",
+    "pref": "JP-26",
+    "name": "京丹後市"
+  },
+  "takayama-nagano": {
+    "id": "nature-second-takayama-nagano",
+    "pref": "JP-20",
+    "name": "高山村",
+    "lat": 36.679764,
+    "lon": 138.363312
+  },
+  "taketomi": {
+    "id": "nature-second-taketomi",
+    "pref": "JP-47",
+    "name": "竹富町",
+    "lat": 24.326866,
+    "lon": 124.088974
+  },
+  "tsurui": {
+    "id": "nature-second-tsurui",
+    "pref": "JP-01",
+    "name": "鶴居村",
+    "lat": 43.230072,
+    "lon": 144.321182
+  },
+  "unzen": {
+    "id": "nature-second-unzen",
+    "pref": "JP-42",
+    "name": "雲仙市",
+    "lat": 32.834999,
+    "lon": 130.1875
+  },
+  "workbench-amakusa": {
+    "id": "workbench-amakusa",
+    "pref": "JP-43",
+    "name": "天草市"
+  },
+  "workshop-gujo": {
+    "id": "workshop-gujo",
+    "pref": "JP-21",
+    "name": "郡上市"
+  },
+  "yakushima": {
+    "id": "yakushima",
+    "pref": "JP-46",
+    "name": "屋久島町"
+  },
+  "yamanouchi": {
+    "id": "nature-second-yamanouchi",
+    "pref": "JP-20",
+    "name": "山ノ内町",
+    "lat": 36.744598,
+    "lon": 138.412704
+  }
+}

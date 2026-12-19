@@ -20,9 +20,13 @@ const origin=`http://127.0.0.2:${server.address().port}/`;
 let browser;
 try{
   browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH??undefined});
-  for(const {name,pref,heading,suffix,mask,end,narrow} of [
+  for(const {name,pref,heading,suffix,mask,end,narrow,date='2026-12-14',time='10:00',fare,onlyStops,walkLimit} of [
     {name:'海王丸パーク',pref:'JP-16',heading:'高岡・射水で行き方を探す',suffix:'manyosen',mask:1,end:'10:47',narrow:false},
-    {name:'木場潟公園',pref:'JP-17',heading:'小松市で行き方を探す',suffix:'komatsu',mask:2,end:'11:54',narrow:true}
+    {name:'木場潟公園',pref:'JP-17',heading:'小松市で行き方を探す',suffix:'komatsu',mask:2,end:'11:54',narrow:true},
+    {name:'箱本館 「紺屋」',pref:'JP-29',heading:'大和郡山市で行き方を探す',suffix:'koriyama',mask:2,end:'11:21',narrow:true,
+      date:'2026-12-21',time:'10:30',fare:200,onlyStops:true,walkLimit:'0'},
+    {name:'乳頭温泉郷',pref:'JP-05',heading:'田沢湖地区で行き方を探す',suffix:'tazawako',mask:2,end:'11:27',narrow:false,
+      date:'2026-12-21',time:'10:30',walkLimit:'0'}
   ]){
     const context=await browser.newContext({viewport:{width:narrow?320:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:3,reducedMotion:'reduce'});
     const page=await context.newPage(),errors=[];
@@ -37,14 +41,15 @@ try{
     await place.getByRole('link',{name:'行き方を探す',exact:true}).tap();
     await page.getByRole('heading',{name:heading,exact:true}).waitFor();
     await page.getByRole('heading',{name,exact:true}).waitFor();
-    await page.getByLabel('日付',{exact:true}).fill('2026-12-14');
-    await page.getByLabel('出発時刻（日本時間）',{exact:true}).fill('10:00');
+    await page.getByLabel('日付',{exact:true}).fill(date);
+    await page.getByLabel('出発時刻（日本時間）',{exact:true}).fill(time);
+    if(walkLimit)await page.getByLabel('分単位で設定（0〜180分）').fill(walkLimit);
     await page.getByRole('button',{name:'経路を検索',exact:true}).tap();
     const result=page.locator(`article.pilot-result[data-modes="${mask}"]`).first();
     await result.waitFor();
     assert.match(await result.innerText(),new RegExp(end));
-    await result.getByText('運賃の全区間分は収録されていません').waitFor();
-    await page.getByText('路線と収録済みの徒歩経路を表示しています。徒歩時間は概算です。').waitFor();
+    await result.getByText(fare?`収録運賃の合計 ${fare}円`:'運賃の全区間分は収録されていません',{exact:!fare}).waitFor();
+    await page.getByText(onlyStops?'形状が未収録の区間は両端の地点のみ。徒歩時間は概算です。':'路線と収録済みの徒歩経路を表示しています。徒歩時間は概算です。').waitFor();
     const capture=async subject=>{
       if(process.env.ARTIFACT_DIR)await page.screenshot({path:resolve(process.env.ARTIFACT_DIR,`hokuriku-${suffix}-${subject}.png`),scale:'css',animations:'disabled'});
     };
@@ -64,7 +69,7 @@ try{
     await capture('saved');
     await page.getByRole('link',{name:'この条件で検索し直す'}).tap();
     await page.getByRole('heading',{name:heading,exact:true}).waitFor();
-    assert.equal(await page.getByLabel('日付',{exact:true}).inputValue(),'2026-12-14');
+    assert.equal(await page.getByLabel('日付',{exact:true}).inputValue(),date);
     if(suffix==='manyosen'){
       await page.getByRole('navigation',{name:'乗換案内の地域'}).getByRole('link',{name:'高岡・射水'}).tap();
       const from=page.getByLabel('出発地',{exact:true});
@@ -97,5 +102,5 @@ try{
     assert.deepEqual(errors,[]);
     await context.close();
   }
-  console.log('PASS Hokuriku atlas to Manyosen and Komatsu schedules, same-name platform directions, real routes, and saved itinerary.');
+  console.log('PASS Manyosen, Komatsu, Yamatokoriyama and Tazawako atlas to real timetables and saved itineraries.');
 }finally{await browser?.close();server.close();}

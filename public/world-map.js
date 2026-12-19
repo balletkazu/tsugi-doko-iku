@@ -261,7 +261,7 @@ export function atlas(canvas,selected,choose,highlighted=[],detail={}) {
     const [x,y]=coords(p.lon,p.lat);
     if(!visible(x,y,4)||!p.pref)continue;
     point(x,y,6,'#347263');
-    markerHits.push({x,y,id:p.pref,kind:'pref',r:15});
+    markerHits.push(p.spot?{x,y,id:p.spot,kind:'feature',r:15}:{x,y,id:p.pref,kind:'pref',r:15});
   }
   const illustrated=new Map();
   const visibleDiscoveries=new Set(detail.discoveries?.map(place=>place.id));

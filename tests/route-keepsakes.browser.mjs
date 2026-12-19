@@ -26,6 +26,8 @@ try{
   const fixtures={
     oya:{entry:'oya-underground-stone-diorama',title:'大谷石の地下空間の小景',place:'大谷資料館',pref:'JP-09',credit:/大谷資料館/,source:'https://www.oya909.co.jp/'},
     fan:{entry:'kyoto-maple-folding-fan',title:'京の楓をひらく小扇',place:'京扇子',pref:'JP-26',credit:/伝統的工芸品産業振興協会/,source:'https://kougeihin.jp/craft/1411/',wear:true},
+    shuttle:{entry:'ushikubi-silk-shuttle',title:'白峰の玉糸を運ぶ杼',place:'牛首紬',pref:'JP-17',credit:/伝統的工芸品産業振興協会/,source:'https://kougeihin.jp/craft/0118/'},
+    ink:{entry:'nara-kneaded-ink-ball',title:'奈良の手揉みの墨玉',place:'奈良墨',pref:'JP-29',credit:/伝統的工芸品産業振興協会/,source:'https://kougeihin.jp/craft/10051/'},
     tono:{entry:'tono-kappa-pool-bridge',title:'カッパ淵を思う水辺の小景',place:'カッパ淵',pref:'JP-03',credit:/遠野市観光協会・遠野時間/,source:'https://tonojikan.jp/tourism/kappabuchi-pool/'},
     iwaizumi:{entry:'iwaizumi-blue-cave-model',title:'龍泉洞の青い地底湖',place:'龍泉洞',pref:'JP-03',credit:/岩泉町・龍泉洞/,source:'https://www.iwate-ryusendo.jp/'},
     sendai:{entry:'sendai-paper-streamers',title:'仙台の紙の吹き流し',place:'仙台七夕まつり',pref:'JP-04',credit:/仙台七夕まつり協賛会/,source:'https://www.sendaitanabata.com/'},
@@ -33,9 +35,11 @@ try{
     karatsu:{entry:'karatsu-festival-fish',title:'唐津の赤い鯛の小車',place:'唐津くんちの曳山行事',pref:'JP-41',credit:/文化遺産オンライン/,source:'https://online.bunka.go.jp/heritages/detail/221914'},
     enamel:{entry:'owari-enamel-flower-pin',title:'尾張の七宝に着想を得た花の胸飾り',place:'尾張七宝',pref:'JP-23',credit:/伝統的工芸品産業振興協会/,source:'https://kougeihin.jp/craft/1410/',wear:true},
     higo:{entry:'higo-inlay-star-plaque',title:'肥後の金銀を入れた星の小板',place:'肥後象がん',pref:'JP-43',credit:/伝統的工芸品産業振興協会/,source:'https://kougeihin.jp/craft/0714/',wear:true},
-    miyajima:{entry:'miyajima-woodgrain-rice-paddle',title:'宮島の木目を残した小さな杓子',place:'宮島細工',pref:'JP-34',credit:/伝統的工芸品産業振興協会/,source:'https://kougeihin.jp/craft/0629/'}
+    miyajima:{entry:'miyajima-woodgrain-rice-paddle',title:'宮島の木目を残した小さな杓子',place:'宮島細工',pref:'JP-34',credit:/伝統的工芸品産業振興協会/,source:'https://kougeihin.jp/craft/0629/'},
+    yokote:{entry:'living-iburi-daikon',title:'横手の燻し大根の小盆',place:'いぶりがっこ',pref:'JP-05',credit:/農林水産省 うちの郷土料理/,source:'https://www.maff.go.jp/j/keikaku/syokubunka/k_ryouri/search_menu/menu/29_1_akita.html',activity:'ご当地の食事'},
+    iya:{entry:'living-iya-buckwheat-grain-soup',title:'祖谷のそば米雑炊と穀粒',place:'そば米雑炊',pref:'JP-36',credit:/農林水産省 うちの郷土料理/,source:'https://www.maff.go.jp/j/keikaku/syokubunka/k_ryouri/search_menu/menu/44_1_tokushima.html',activity:'ご当地の食事'}
   };
-  const {entry,title,place,pref,credit,source,wear}=fixtures[process.env.TEST_KEEPSAKE??'iwaizumi'];
+  const {entry,title,place,pref,credit,source,wear,activity='観光'}=fixtures[process.env.TEST_KEEPSAKE??'iwaizumi'];
   await page.goto(`http://127.0.0.2:${server.address().port}/#activity?today=1&pref=${pref}`);
   await page.getByRole('button',{name:'旅を始める'}).tap();
   await page.waitForURL(/daytrip=/);
@@ -62,7 +66,7 @@ try{
   await page.getByRole('link',{name:'訪れた体験を記録する'}).tap();
   assert.equal(await page.getByLabel('訪ねた場所').inputValue(),place);
   assert.equal(await page.getByLabel('都道府県',{exact:true}).inputValue(),pref);
-  await page.getByRole('button',{name:'観光',exact:true}).tap();
+  await page.getByRole('button',{name:activity,exact:true}).tap();
   await page.getByRole('button',{name:'記録を確認',exact:true}).tap();
   await page.getByRole('button',{name:'自分の体験として記録'}).tap();
   await page.getByText(`${title}が図鑑に届きました。`).waitFor();

@@ -5,11 +5,13 @@ import {collectionItem} from '../public/item-catalog.js';
 import {canPlace,decorationUrl,footprint,furnitureForArea,homePath,homeStock,readHome,validateHome} from '../public/home-layout.js';
 import {homeWaveArt,homeWaveModels} from '../public/home-wave2.js';
 import {eveningHomeArt,eveningHomeModels} from '../public/home-wave4.js';
+import {travelFixtureArt,travelFixtureModels} from '../public/travel-fixtures.js';
 import {keepEarnedMedals,medalById,medalEarned} from '../public/medals.js';
 
 for(const [art,models,inside,garden,byteBudget] of [
   [homeWaveArt,homeWaveModels,8,8,100_000],
-  [eveningHomeArt,eveningHomeModels,8,7,115_000]
+  [eveningHomeArt,eveningHomeModels,8,7,115_000],
+  [travelFixtureArt,travelFixtureModels,2,2,30_000]
 ]){
   const sheet=Object.keys(art)[0];
   test(`${sheet} has distinct artwork, starter availability and consistent area filters`,async()=>{

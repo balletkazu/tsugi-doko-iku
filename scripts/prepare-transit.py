@@ -128,13 +128,21 @@ def ingest(source, raw, stops, routes, services, patterns, journeys, bounds, geo
             local_stops[stop_id] = len(stops)
             stops.append([f'{feed_id}/{stop_id}', row['stop_name'], source['mode'], lat, lon])
         by_route = simple_fares(archive)
+        flat_fare = None
+        if source.get('universalFare'):
+            # A reviewed fare with one unrestricted rule applies to every route.
+            rule, = records(archive, 'fare_rules')
+            fare, = records(archive, 'fare_attributes')
+            require(set(by_route) == {''} and rule['fare_id'] == fare['fare_id'] and fare.get('transfers') == '0',
+                    f'Review the previously unrestricted fare for {feed_id}')
+            flat_fare = by_route['']
         local_routes = {}
         for route_id, row in keyed(records(archive, 'routes'), 'route_id').items():
             require(row['route_type'] in source['routeTypes'], f'Unapproved mode in {feed_id}/{route_id}')
             name = row['route_long_name'] or row['route_short_name']
             require(name, f'Missing route label: {route_id}')
             local_routes[route_id] = len(routes)
-            routes.append([f'{feed_id}/{route_id}', name, source['mode'], by_route.get(route_id)])
+            routes.append([f'{feed_id}/{route_id}', name, source['mode'], by_route.get(route_id, flat_fare)])
         calendars = keyed(records(archive, 'calendar', required=False), 'service_id')
         exceptions = defaultdict(dict)
         for row in records(archive, 'calendar_dates', required=False):

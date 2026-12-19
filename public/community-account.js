@@ -2,6 +2,7 @@ import {escapeHtml as e} from './core.js';
 import {link,page} from './ui.js';
 import {accountPhoto} from './account-photo.js';
 import {exchangeMarkup,mountAccountExchange} from './account-exchange.js';
+import {mountNotebookSync,notebookSyncMarkup} from './account-notebooks.js';
 
 const kinds={journal:'旅行日記',photo:'写真',booklet:'旅のしおり'};
 const unavailable='このプレビューではアカウント接続の準備中です。';
@@ -56,16 +57,16 @@ function postCard(post,{owner=false,friends=[]}={}){
       <label>理由<textarea name="reason" required maxlength="500" rows="2"></textarea></label><button class="button button-outline" type="submit">運営に通報を送る</button></form></details>`}</article>`;
 }
 
-function dashboard(view,source){
+function dashboard(view,source,openSync){
   return `<div class="actions"><strong>${e(view.profile)}</strong>${button('friends','友達とおとも旅へ')}${button('refresh','投稿を更新')}${button('logout','ログアウト')}</div>
-    ${composer(source)}<section class="flow" aria-labelledby="account-mine"><h2 id="account-mine">自分の投稿</h2>
+    ${notebookSyncMarkup(openSync)}${composer(source)}<section class="flow" aria-labelledby="account-mine"><h2 id="account-mine">自分の投稿</h2>
     ${view.drafts.map(post=>postCard(post,{owner:true,friends:view.friends})).join('')||'<p>下書きや公開中の投稿はありません。</p>'}</section>
     <section class="flow" aria-labelledby="account-feed"><h2 id="account-feed">旅仲間の投稿</h2>
     ${view.feed.map(post=>postCard(post)).join('')||'<p>閲覧できる投稿はまだありません。</p>'}</section>
     ${view.blocks.length?`<details class="surface"><summary>ブロックした相手</summary><div class="flow">${view.blocks.map(id=>`<p>${e(id.slice(0,8))} ${button('unblock','ブロックを解除',id)}</p>`).join('')}</div></details>`:''}${exchangeMarkup}`;
 }
 
-export function mountCommunityAccount(root,source){
+export function mountCommunityAccount(root,source,{openSync=false,onImported=()=>{}}={}){
   const lifecycle=new AbortController();
   const urls=new Set();
   const request=async(action,data={})=>{
@@ -93,8 +94,9 @@ export function mountCommunityAccount(root,source){
     const session=await request('session');
     if(!session.signedIn)return signedOut();
     const view=await request('timeline');
-    if(!view.profile)return render(profileForm+button('logout','ログアウト'));
-    render(dashboard(view,source));
+    render(view.profile?dashboard(view,source,openSync):notebookSyncMarkup(openSync)+profileForm+button('logout','ログアウト'));
+    const notebooks=root.querySelector('[data-notebook-sync]');
+    if(notebooks)mountNotebookSync(notebooks,request,onImported);
     const exchange=root.querySelector('[data-account-exchange]');
     if(exchange)void mountAccountExchange(exchange,request,friends=>{
       const options=friendOptions(friends.map(friend=>({id:friend.id,name:friend.display_name})));

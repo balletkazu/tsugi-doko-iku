@@ -73,3 +73,39 @@ test('regional medals persist only after confirmed records with qualifying keeps
   }
   assert.equal(medalEarned(medalById('regional-tables'),{},{},{entries:[ichigoni,sushiko]}),false);
 });
+
+test('new workshop and waterfront medals require distinct real discoveries',()=>{
+  const record=(pref,place,activity='tour')=>{
+    const entry={source:'self-confirmed',pref,place,activity};
+    return {...entry,finds:keepsakesFor(entry)};
+  };
+  const examples=[
+    ['enamel-light',record('JP-23','尾張七宝'),record('JP-26','京七宝')],
+    ['life-by-the-water',record('JP-25','八幡堀'),record('JP-26','伊根の舟屋')]
+  ];
+  for(const [id,a,b] of examples){
+    assert.ok(a.finds.length&&b.finds.length);
+    const earned=entries=>medalEarned(medalById(id),{},{},{entries});
+    assert.equal(earned([a,a]),false);
+    assert.equal(earned([a,{...b,source:'companion'}]),false);
+    assert.equal(earned([a,{...b,source:'virtual'}]),false);
+    assert.ok(earned([a,b]));
+  }
+});
+
+test('booklet and cross-prefecture medals describe one closed trip without treating plans as visits',()=>{
+  const journey={id:'trip-a',origin:{kind:'trip',id:'booklet-a'},endedAt:1710000000000};
+  const a={source:'self-confirmed',pref:'JP-25',place:'八幡堀',dayTripId:journey.id};
+  const b={...a,pref:'JP-26',place:'伊根の舟屋'};
+  const has=(id,entries,dayTrips=[journey])=>medalEarned(medalById(id),{},{},{dayTrips,entries});
+  assert.ok(has('booklet-to-memory',[a]));
+  assert.equal(has('booklet-to-memory',[]),false);
+  assert.equal(has('booklet-to-memory',[a],[{...journey,origin:{kind:'spot',id:'spot-a'}}]),false);
+  assert.equal(has('booklet-to-memory',[a],[{...journey,endedAt:null}]),false);
+  assert.ok(has('two-prefecture-album',[a,b]));
+  assert.equal(has('two-prefecture-album',[a,{...b,place:' '}]),false);
+  assert.equal(has('two-prefecture-album',[a,{...b,source:'virtual'}]),false);
+  assert.equal(has('two-prefecture-album',[a,{...b,dayTripId:'trip-b'}],[journey,{...journey,id:'trip-b'}]),false);
+  const saved=keepEarnedMedals({dayTrips:[journey],entries:[a,b]},{},{});
+  assert.ok(medalEarned(medalById('two-prefecture-album'),{},{},{...saved,entries:[]}));
+});

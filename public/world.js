@@ -27,6 +27,7 @@ import {atlas,practicalMap,practicalMarkup} from './world-map.js';
 import {atlasJourney,atlasJourneyCard,atlasMarkers,mountAtlasJourney} from './atlas-journey.js';
 import {atlasPrefecturesFor,atlasRegionFor,atlasRegions,discoveryByKey,discoveryKinds,findDiscoveries,municipalitiesFor,wikidataSource} from './atlas-data.js';
 import {planReferenceUrl} from './plan-reference.js';
+import {changePlannedStop,plannedStop,plannedStops,plannedStopsBookletUrl,plannedStopsUrl} from './planned-stops.js';
 import {transitAreasForPref,transitDestination,transitPilotUrl} from './transit-regions.js';
 import {editionItems,editionItemsFor,editionNames,editionTownsFor} from './regional-editions.js';
 import {regionGuide,regionalCabinetUrl} from './region-guide.js';
@@ -105,7 +106,7 @@ export function createWorld(root,{go,notify,profile,records,onRecords}){
     const ride=game.dayTrips?.find(trip=>trip.id===params.get('ride'))?.id;
     const scoped={pref:pref.id,show:filter,view:real?'map':null,guide:guided?'1':null,area:area?.id,region:zoomed?'1':null,city:city?.id,muni:municipality,kind,q:query,spot:focus?.id,ride};
     const url=overrides=>'#atlas?'+new URLSearchParams(Object.entries({...scoped,...overrides}).filter(([,value])=>value));
-    const spotUrl=(item,page)=>url({pref:item.prefs.includes(pref.id)?pref.id:item.prefs[0]??pref.id,region:'1',city:null,spot:item.id,p:page||null});
+    const spotUrl=(item,page)=>url({show:'discover',pref:item.prefs.includes(pref.id)?pref.id:item.prefs[0]??pref.id,region:'1',city:null,spot:item.id,p:page||null});
     return {pref,area,members,zoomed,real,guided,filter,kind,query,towns,city,discoveries,focus,url,spotUrl,localities,municipality,ride};
   }
   function journalsFor(pref){
@@ -116,7 +117,14 @@ export function createWorld(root,{go,notify,profile,records,onRecords}){
     });
   }
   function pins(filter){
-    if(filter==='saved')return places.filter(p=>(profile().saved??[]).includes(p.id)).map(p=>({lat:p.lat,lon:p.lng,label:p.name,pref:prefectures.find(x=>p.region.split('・').includes(x.name))?.id}));
+    if(filter==='saved')return [
+      ...places.filter(p=>(profile().saved??[]).includes(p.id)).map(p=>({lat:p.lat,lon:p.lng,label:p.name,pref:prefectures.find(x=>p.region.split('・').includes(x.name))?.id})),
+      ...plannedStops(game.planStops).map(({id,pref,spot})=>{
+        const area=byId(pref);
+        const [lat,lon]=spot.prefs.length===1?spot.coords[0]:[area.lat,area.lon];
+        return {lat,lon,label:spot.name,pref,spot:id};
+      })
+    ];
     return prefectures.filter(p=>filter==='journal'?(entries().some(entry=>entry.pref===p.id)||journalsFor(p).length>0):entryKinds(profile(),'JP/prefecture/'+p.id,p,game).some(x=>x.kind==='self'||x.kind==='gps')).map(p=>({...p,label:p.name,pref:p.id}));
   }
   function mapPage(params){
@@ -135,6 +143,10 @@ export function createWorld(root,{go,notify,profile,records,onRecords}){
       ].join(''):'';
     const scope=zoomed||real?pref.name:area?.name??'全国';
     const start=Math.max(0,Math.min(Math.ceil(discoveries.length/10)-1,Number.parseInt(params.get('p'),10)||0))*10;
+    const stops=plannedStops(game.planStops);
+    const focusStop=focus&&plannedStop(focus.id,focus.prefs.includes(pref.id)?pref.id:focus.prefs[0]);
+    const kept=focusStop&&stops.some(stop=>stop.id===focusStop.id);
+    const stopAction=(stop,keep,label)=>`<button type="button" class="world-text" data-world="plan-stop" data-id="${e(stop.id)}" data-pref="${e(stop.pref)}" data-keep="${keep}" aria-label="${e(label)}">${keep?'候補に追加':'候補から外す'}</button>`;
     const serviceAreas=transitAreasForPref(pref.id);
     const service=focus&&serviceAreas.find(item=>item.destinations.some(place=>place.name===focus.name));
     const transitPlace=service?.destinations.find(place=>place.name===focus.name);
@@ -145,6 +157,8 @@ export function createWorld(root,{go,notify,profile,records,onRecords}){
     const focusCard=focus?`<aside class="atlas-spot" aria-label="選んだ見どころ"><div><small>${e(focus.book)}</small><strong>${e(focus.name)}</strong><p>${e(focus.area)}${focus.external?' · Wikidata の掲載地点':''}</p></div>
       ${focus.external?external(focus.source,'出典を開く'):a(focus.href,'場所の詳細','world-btn alt')}
       ${a(planReferenceUrl({kind:'spot',id:focus.id,pref:pref.id}),'この場所で栞を作る','world-text')}
+      ${focusStop?stopAction(focusStop,!kept,focus.name+(kept?'を候補から外す':'を立ち寄り候補に追加')):''}
+      ${kept?a(plannedStopsUrl,'立ち寄り候補を開く','world-text'):''}
       ${active?.endedAt===null?a('#activity?'+new URLSearchParams({daytrip:active.id,spot:focus.id,pref:pref.id}),'ここで体験を残す','world-btn alt'):
         focus.prefs.includes(pref.id)?a(dayTripStart({spot:focus.id,pref:pref.id}),'旅人とここへ出かける','world-btn alt'):''}
       ${memoryAtFocus?a(memoryUrl(memoryAtFocus.id),'この場所の絵日記','world-text'):''}
@@ -176,12 +190,20 @@ export function createWorld(root,{go,notify,profile,records,onRecords}){
       ${real?'':`<div class="atlas-location-note" id="atlas-location-note"><span>この画面で最大3分。位置の保存や送信は行いません。</span><span data-atlas-position role="status"></span></div>`}</div>
       ${atlasJourneyCard(journey)}
       ${focusCard}
+      ${filter==='saved'?`<section class="surface flow" aria-labelledby="atlas-planned-stops"><h2 id="atlas-planned-stops" tabindex="-1">立ち寄り候補</h2>
+        ${stops.length?`<ol class="plan-stop-list">${stops.map(stop=>`<li>
+          ${a('#atlas?'+new URLSearchParams({pref:stop.pref,region:'1',spot:stop.id}),e(stop.spot.name),'world-text')}
+          <small class="muted">${e(byId(stop.pref).name)}</small> ${stopAction(stop,false,stop.spot.name+'を候補から外す')}</li>`).join('')}</ol>
+          ${stops.some(stop=>stop.spot.prefs.length>1)?'<p class="muted">複数の都道府県にまたがる見どころは、選んだ都道府県の代表地点に印を表示します。</p>':''}
+          <div class="actions">${a(plannedStopsBookletUrl,'候補からしおりを作る','button')}${a(url({show:'discover'}),'見どころを探す','world-text')}</div>`:
+          `<p>見どころを選ぶと立ち寄り候補に加えられます。</p>${a(url({show:'discover'}),'見どころを探す','world-text')}`}
+      </section>`:''}
       ${!zoomed&&!real&&members.length?`<nav class="atlas-pref-links" aria-label="${e(scope)}の都道府県">${members.map(p=>a(url({pref:p.id,region:'1',city:null,spot:null}),e(p.name),'world-text')).join('')}</nav>`:''}
       <details class="atlas-editions-menu"><summary>地域の手帖</summary><nav class="atlas-pref-links" aria-label="地域の手帖">
         ${Object.keys(editionNames).map(id=>a(url({pref:id,region:'1',area:null,city:null,spot:null}),e({'JP-25':'近江','JP-17':'加賀・能登','JP-18':'越前・若狭'}[id]??byId(id)?.name??editionNames[id]),'world-text')).join('')}
       </nav></details>
       <section class="travel-collection"><h2>${e(pref.name)}</h2>${visited?'<p class="muted">訪問記録があります。</p>':''}
-      ${list?`<div class="world-actions">${list}</div>`:filter==='saved'||filter==='journal'?'<p class="muted">この都道府県の記録はまだありません。</p>':''}
+      ${list?`<div class="world-actions">${list}</div>`:filter==='saved'?'<p class="muted">この都道府県で保存した旅先カードはまだありません。</p>':filter==='journal'?'<p class="muted">この都道府県の記録はまだありません。</p>':''}
       <div class="world-actions">${a('#stamps/prefecture?item='+pref.id,'スタンプを見る')}${a('#discover','旅先を探す','world-text')}${a('#nearby','寄り道','world-text')}</div>
       ${regionGuide(pref.id,city?.id,(id,p)=>url({region:'1',city:id,spot:null,rp:p??null}),params.get('rp'),dayTrip(game,ride)?.id)}
       ${serviceAreas.map(service=>`<section class="toyama-destinations" aria-label="${e(service.name)}の収録旅先">
@@ -202,8 +224,11 @@ export function createWorld(root,{go,notify,profile,records,onRecords}){
   function dayOrigin(params){
     const trip=tripById(records(),params.get('trip'));
     if(trip){
-      const spot=trip.placeRef?.startsWith('spot:')?discoveryByKey(trip.placeRef.slice(5)):null;
-      return {kind:'trip',id:trip.id,pref:trip.journey?.region??trip.prefecture??'',...(spot?{spot:spot.id}:{})};
+      const firstStop=plannedStops(trip.plannedStops)[0];
+      const pref=trip.journey?.region||trip.prefecture||firstStop?.pref||'';
+      const reference=trip.placeRef?.startsWith('spot:')?discoveryByKey(trip.placeRef.slice(5)):null;
+      const spot=reference?.prefs.includes(pref)?reference.id:firstStop?.pref===pref?firstStop.id:null;
+      return {kind:'trip',id:trip.id,pref,...(spot?{spot}:{})};
     }
     const invite=sharedTrip(game,params.get('co'));
     if(invite&&invite.date<=dateInJapan())return {kind:'companion',id:invite.id,pref:invite.pref};
@@ -577,6 +602,18 @@ export function createWorld(root,{go,notify,profile,records,onRecords}){
   root.addEventListener('click',async event=>{
     const b=event.target.closest('[data-world]');if(!b)return;
     switch(b.dataset.world){
+      case 'plan-stop':{
+        const {id,pref,keep}=b.dataset,hash=location.hash,top=window.scrollY;
+        await save(g=>changePlannedStop(g,id,pref,keep==='true'),()=>{
+          if(location.hash!==hash)return;
+          go(hash);
+          window.scrollTo({top,behavior:'instant'});
+          const next=[...root.querySelectorAll('[data-world="plan-stop"]')].find(button=>button.dataset.id===id);
+          (next??root.querySelector('#atlas-planned-stops'))?.focus({preventScroll:true});
+          notify(keep==='true'?'立ち寄り候補に加えました。':'立ち寄り候補から外しました。');
+        });
+        break;
+      }
       case 'finish-day-trip':{
         const id=b.dataset.id,sourceHash=location.hash;
         await save(g=>keepEarnedMedals(finishDayTrip(g,id,Date.now()),profile(),records()),()=>{if(location.hash===sourceHash)go(dayTripUrl(id));});

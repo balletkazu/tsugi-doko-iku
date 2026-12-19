@@ -144,6 +144,7 @@ function travelPlan(params) {
   return page('旅の計画','',`<div class="travel-shortcuts">
     ${Object.values(transitAreas).map((area,index)=>link(transitPilotUrl(area.id),area.shortcut,'route',index?'button button-outline':'button')).join('')}
     ${link('#atlas?pref=JP-16','富山の旅先を選ぶ','pin','button button-outline')}
+    ${link('#atlas?show=saved','地図の立ち寄り候補','pin','text-link')}
     ${link('#activity','旅を記録','edit','button button-outline')}
     ${link('#route','ほかの地域の行き方','pin','text-link')}
   </div>
@@ -156,6 +157,7 @@ function travelPlan(params) {
       ${link(diary?'#journal/new':'#trip/new',diary?'日記を書く':'しおりを作る','edit','button button-outline')}</div>
     ${diary?recordList(state.data.journals,'journal','日記はまだありません。'):recordList(state.data.trips,'trip','しおりはまだありません。')}
     ${diary?link('#memories','写真と体験の絵日記','book','text-link'):''}
+    ${link('#exchange?panel=sync','しおり・旅日記を別の端末へ','book','text-link')}
   </section>
   <details class="travel-secondary"><summary>アプリの設定と案内</summary>
     <div class="travel-shortcuts">${link('#room-settings','音と動き','edit','text-link')}${link('#welcome','最初の案内','book','text-link')}${link('#about','データと公開範囲','arrow','text-link')}</div>
@@ -189,7 +191,7 @@ function render({ navigate = false } = {}) {
   const turningStamps = screen === 'stamps' && lastScreen === 'stamps';
   const screens = {
     home:()=>communityHome(params,state.profile,world.snapshot()), discover:()=>discover(params), place:()=>placeDetail(id), story:()=>storyDetail(id,params), route:()=>route(params), nearby:()=>nearby(params),
-    plan:()=>travelPlan(params), my:()=>travelPlan(params), menu:()=>travelPlan(params), trip:()=>recordScreen('trip',id,edit,state.data,world.snapshot().entries??[],params,world.snapshot().dayTrips??[]), journal:()=>recordScreen('journal',id,edit,state.data), stamps:()=>stampScreen(id,params,state.profile,world.snapshot()), about,
+    plan:()=>travelPlan(params), my:()=>travelPlan(params), menu:()=>travelPlan(params), trip:()=>recordScreen('trip',id,edit,state.data,world.snapshot().entries??[],params,world.snapshot().dayTrips??[],world.snapshot().planStops), journal:()=>recordScreen('journal',id,edit,state.data), stamps:()=>stampScreen(id,params,state.profile,world.snapshot()), about,
     saved:()=>savedPage(params), exchange:accountScreen, 'opening-photo':openingPhotoPage,
     photos:()=>gallery.screen(id,edit), type:fortunePage,
     medals:()=>medalPage(state.profile,state.data,world.snapshot()), mail:()=>mailbox(state.profile,state.data,world.snapshot()),
@@ -215,7 +217,7 @@ function render({ navigate = false } = {}) {
     const source=(kind==='journal'||kind==='trip')&&state.data[recordGroup(kind)].find(record=>record.id===params.get('record'));
     closeAccount=mountCommunityAccount(view.querySelector('[data-community-account]'),source&&{
       kind:kind==='trip'?'booklet':'journal',title:source.title,body:source.body,photo:source.photos?.[0]
-    });
+    },{openSync:params.get('panel')==='sync',onImported:records=>{state.data=records;}});
   }
   if (navigate && turningStamps) roomMotion(state.profile,view.querySelector('.stamp-grid'),'page');
   const title = view.querySelector('h1');

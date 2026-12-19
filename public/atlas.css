@@ -244,6 +244,9 @@
 .atlas-spot div { flex-grow: 1; }
 .atlas-spot small, .atlas-spot strong { display: block; }
 .atlas-spot p { margin: .2rem 0 0; }
+.plan-stop-list { padding-inline-start: 1.4rem; margin: .4rem 0; }
+.plan-stop-list li + li { margin-block-start: .65rem; }
+.plan-stop-list small { margin-inline-start: .4rem; }
 .atlas-spotlist { margin: .55rem 0 0; padding: 0; list-style: none; }
 .atlas-spotlist li { display: flex; align-items: center; justify-content: space-between; gap: .6rem; padding-block: .35rem; border-bottom: 1px solid #e7e4d4; }
 .atlas-spotlist li div { display: grid; gap: .08rem; }

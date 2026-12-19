@@ -16,6 +16,7 @@ const island=nameMatches(/伊豆大島|小値賀|犬島|利尻島|礼文島|屋�
 const keepsakes=game=>[...new Set(realEntries(game).flatMap(entry=>entry.finds??[]))];
 const atelierCount=minimum=>(_profile,_records,game)=>keepsakes(game).filter(id=>regionalTopic(id)==='craft').length>=minimum;
 const localFind=(...ids)=>recorded(entry=>(entry.finds??[]).some(id=>ids.includes(id)));
+const coastalKeepsakes=['hachiman-boat','ine-boathouse','shimanto-oar-boat','shionomisaki-lighthouse-picture'];
 const ravine=nameMatches(/渓谷|峡谷/u);
 const placeRecorded=entry=>typeof entry.place==='string'&&!!entry.place.trim();
 const twoKindsOfMemory=(_profile,_records,game)=>{
@@ -34,9 +35,10 @@ function regionalTables(_profile,_records,game){
 const virtualOuting=(_profile,_records,game)=>(game.explored??[]).some(id=>/^JP-(?:0[1-9]|[1-3]\d|4[0-7])$/.test(id));
 function journeyMemories(predicate){
   return (_profile,_records,game)=>{
-    const journeys=new Map((game.dayTrips??[]).filter(journey=>Number.isFinite(journey.endedAt)).map(journey=>[journey.id,[]]));
-    for(const entry of realEntries(game))journeys.get(entry.dayTripId)?.push(entry);
-    return Array.from(journeys.values()).some(predicate);
+    const journeys=new Map((game.dayTrips??[]).filter(journey=>Number.isFinite(journey.endedAt))
+      .map(journey=>[journey.id,{journey,entries:[]}]));
+    for(const entry of realEntries(game))journeys.get(entry.dayTripId)?.entries.push(entry);
+    return Array.from(journeys.values()).some(({journey,entries})=>predicate(entries,journey));
   };
 }
 
@@ -85,7 +87,23 @@ export const milestones=[
     detail:'土地の祭りや芸能を知った記念品を持ち帰る',
     qualifies:localFind('karatsu-festival-fish','sendai-paper-streamers','hirosaki-neputa-fan','suwa-festival-timber','hanamaki-kagura-flute')},
   {id:'regional-tables',name:'土地の食卓をめぐる人',theme:'文化',icon:'book',hidden:true,
-    detail:'二つ以上の都道府県で出会った郷土料理の記念品を持ち帰る',qualifies:regionalTables}
+    detail:'二つ以上の都道府県で出会った郷土料理の記念品を持ち帰る',qualifies:regionalTables},
+  {id:'enamel-light',name:'七宝の光をたどる人',theme:'文化',icon:'stamp',hidden:true,
+    detail:'尾張七宝と京七宝の記念品を、自分の旅から持ち帰る',
+    qualifies:(_profile,_records,game)=>{
+      const found=keepsakes(game);
+      return found.includes('owari-enamel-flower-pin')&&found.includes('kyoto-enamel-sail-frame');
+    }},
+  {id:'life-by-the-water',name:'水辺の暮らしを訪ねる人',theme:'文化',icon:'compass',hidden:true,
+    detail:'伊根の舟屋、四万十川の舟、潮岬の灯台、八幡堀の小舟にちなんだ記念品を二つ持ち帰る',
+    qualifies:(_profile,_records,game)=>keepsakes(game).filter(id=>coastalKeepsakes.includes(id)).length>=2},
+  {id:'booklet-to-memory',name:'しおりから始まった旅',theme:'記録',icon:'book',hidden:true,
+    detail:'しおりから出かけ、本人の体験をひとつ残して旅を閉じる',
+    qualifies:journeyMemories((entries,journey)=>journey.origin?.kind==='trip'&&entries.length>0)},
+  {id:'two-prefecture-album',name:'県境を越えた手帖',theme:'移動',icon:'route',hidden:true,
+    detail:'同じ旅で、異なる二つの都道府県での体験を絵日記に残して帰る',
+    qualifies:journeyMemories(entries=>new Set(entries.filter(placeRecorded)
+      .map(entry=>entry.pref).filter(pref=>/^JP-(?:0[1-9]|[1-3]\d|4[0-7])$/.test(pref))).size>=2)}
 ];
 const byId=new Map(milestones.map(medal=>[medal.id,medal]));
 export const medalById=id=>byId.get(id);

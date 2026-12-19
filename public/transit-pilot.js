@@ -9,7 +9,9 @@ const loadAreaData={
   toyama:()=>[import('./data/toyama-schedule.js'),import('./data/toyama-walking.js'),import('./data/toyama-geometry.js'),import('./data/toyama-footpaths.js')],
   kushimoto:()=>[import('./data/kushimoto-schedule.js'),import('./data/kushimoto-walking.js'),import('./data/kushimoto-geometry.js')],
   manyosen:()=>[import('./data/manyosen-schedule.js'),import('./data/manyosen-walking.js'),import('./data/manyosen-geometry.js')],
-  komatsu:()=>[import('./data/komatsu-schedule.js'),import('./data/komatsu-walking.js'),import('./data/komatsu-geometry.js')]
+  komatsu:()=>[import('./data/komatsu-schedule.js'),import('./data/komatsu-walking.js'),import('./data/komatsu-geometry.js')],
+  koriyama:()=>[import('./data/koriyama-schedule.js'),import('./data/koriyama-walking.js'),import('./data/koriyama-geometry.js')],
+  tazawako:()=>[import('./data/tazawako-schedule.js'),import('./data/tazawako-walking.js'),import('./data/tazawako-geometry.js')]
 };
 
 export async function loadTransitPilot(id) {
@@ -151,7 +153,7 @@ export function pilotPage(pilot,request,{destination,previous,origin,area=pilot?
     ${area.fareNote?`<p class="muted">${e(area.fareNote)} <a href="${e(area.guide)}" target="_blank" rel="noopener noreferrer">運賃と乗車の案内</a></p>`:''}
     <details><summary>時刻表と徒歩データの出典</summary><p class="muted">収録期間 ${iso(schedule.start)}〜${iso(schedule.end)} · 検証日 ${schedule.verified}</p>
       <ul class="muted">${schedule.feeds.map(feed=>`<li><a href="${e(feed.source)}" target="_blank" rel="noopener noreferrer">${e(feed.name)} · ${e(area.publisherLabel??feed.publisher)}</a>（${feed.license==='CC-BY-4.0'?'<a href="https://creativecommons.org/licenses/by/4.0/deed.ja" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>':feed.license==='CC0-1.0'?'<a href="https://creativecommons.org/publicdomain/zero/1.0/deed.ja" target="_blank" rel="noopener noreferrer">CC0 1.0</a>':e(feed.license)}）</li>`).join('')}</ul>
-      ${area.guide?`<p class="muted">停留所・時刻${hasFares?'・運賃':''}・路線形状を検索用に加工しました。</p>`:''}
+      ${area.guide?`<p class="muted">停留所・時刻${hasFares?'・運賃':''}${pilot.geometry.lines.length?'・路線形状':''}を検索用に加工しました。</p>`:''}
       <p class="muted">徒歩 ${pilot.walkDate}算出 · © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">OpenStreetMap contributors（ODbL）</a>・<a href="https://routing.openstreetmap.de/about.html" target="_blank" rel="noopener noreferrer">FOSSGIS OSRM</a>。<a href="https://www.openstreetmap.org/fixthemap" target="_blank" rel="noopener noreferrer">地図の修正</a></p>
     </details>${back}
   </div>`,{narrow:true});
