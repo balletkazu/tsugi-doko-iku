@@ -62,8 +62,14 @@ try{
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     await result.getByRole('button',{name:'この経路をしおりに保存'}).tap();
     await page.getByRole('heading',{name:name+'への旅',exact:true}).waitFor();
+    await page.reload();
+    await page.getByRole('heading',{name:name+'への旅',exact:true}).waitFor();
+    await page.getByText('乗り降りと徒歩を見る',{exact:true}).tap();
+    await page.locator('.saved-journey').getByText(fare?`収録運賃 ${fare}円（割引等は未反映）`:'全区間の運賃は未収録',{exact:true}).waitFor();
+    await page.getByText('乗り降りと徒歩を見る',{exact:true}).tap();
     await page.getByText('保存した経路を地図で見る',{exact:true}).tap();
     await page.locator('[data-saved-journey-map] canvas').waitFor();
+    await page.getByText(onlyStops?'形状が未収録の区間は両端の地点のみ表示します。徒歩は概算です。':'収録時の路線と徒歩経路です。徒歩は概算です。').waitFor();
     await page.locator('#notice').waitFor({state:'hidden'});
     if(process.env.TEST_LIVE_GEODATA)await page.waitForLoadState('networkidle');
     await capture('saved');

@@ -85,11 +85,11 @@ try{
   const sourcePhoto=await readFile(new URL('assets/photos/mototaki.webp',dist));
   await page.getByLabel('写真を添える').setInputFiles({name:'mototaki.webp',mimeType:'image/webp',buffer:sourcePhoto});
   await page.getByLabel('写真の説明').fill('苔の岩肌を流れる元滝伏流水');
-  await page.getByRole('button',{name:'非公開の下書きを保存'}).tap();
+  await page.getByRole('button',{name:'非公開の下書きを保存'}).click();
   await page.getByText('添付写真の共有について確認してください。').waitFor();
   assert.equal(draft,undefined);
   await page.getByLabel('添付写真を共有する権利').check();
-  await page.getByRole('button',{name:'非公開の下書きを保存'}).tap();
+  await page.getByRole('button',{name:'非公開の下書きを保存'}).click();
   await page.getByRole('heading',{name:'元滝伏流水の木漏れ日'}).waitFor();
   assert.ok(draft.photo.width<=1200&&draft.photo.height<=1200);
   const jpg=Buffer.from(draft.photo.jpeg,'base64');

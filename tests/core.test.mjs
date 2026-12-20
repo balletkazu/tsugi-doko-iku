@@ -442,7 +442,7 @@ test('the collection and permanent medals share stable, eligible item records',a
   const {medalById,medalEarned,keepEarnedMedals,selectedTitle}=await import('../public/medals.js');
   assert.ok(collectionItem('oshima-camellia').wear);
   assert.ok(homeStock({localFinds:['oshima-camellia']}).includes('oshima-camellia'));
-  assert.equal(searchCollection('regional','大島町')[0].id,'oshima-camellia');
+  assert.ok(searchCollection('regional','大島町').some(item=>item.id==='oshima-camellia'));
   const entry={source:'self-confirmed',pref:'JP-13',place:'伊豆大島',activity:'nature'};
   assert.deepEqual(keepsakesFor(entry),['oshima-camellia']);
   const medal=medalById('island-breeze'),game=keepEarnedMedals({entries:[entry]}, {}, {});
@@ -557,7 +557,7 @@ test('regional release attaches bounded art, sources, municipality and eligible 
     assert.ok(regionalTopics[item.topic]&&item.source.startsWith('https://')&&item.sourceName&&item.verified);
     assert.ok(item.themes.every(mode=>activities[mode]));
     assert.ok(collectionItem(id).placement);
-    assert.ok(keepsakesFor({source:'self-confirmed',pref:item.pref,place:item.subject,activity:item.themes[0]}).includes(id));
+    assert.equal(keepsakesFor({source:'self-confirmed',pref:item.pref,place:item.subject,activity:item.themes[0]}).includes(id),!item.variantOf);
     assert.ok(!keepsakesFor({source:'virtual',pref:item.pref,place:item.subject,activity:item.themes[0]}).includes(id));
   }
   for(const pref of ['JP-17','JP-18','JP-25']){

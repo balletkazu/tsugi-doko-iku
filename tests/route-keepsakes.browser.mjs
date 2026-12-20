@@ -24,6 +24,12 @@ try{
   page.on('pageerror',error=>errors.push(error.message));
   const capture=name=>process.env.ARTIFACT_DIR? page.screenshot({path:resolve(process.env.ARTIFACT_DIR,`keepsakes-${name}.png`),scale:'css',animations:'disabled'}):null;
   const fixtures={
+    rakkyou:{entry:'table-second-tottori-rakkyou-jar',title:'砂丘のらっきょう漬けの透き瓶',place:'らっきょう漬け',pref:'JP-31',credit:/農林水産省 うちの郷土料理/,source:'https://www.maff.go.jp/j/keikaku/syokubunka/k_ryouri/search_menu/menu/rakkyou_zuke_tottori.html',activity:'ご当地の食事'},
+    amamiMiki:{entry:'table-second-amami-miki-cup',title:'奄美のみきの白いひと杯',place:'奄美のみき',pref:'JP-46',credit:/農林水産省 うちの郷土料理/,source:'https://www.maff.go.jp/j/keikaku/syokubunka/k_ryouri/search_menu/menu/miki_kagoshima.html',activity:'ご当地の食事'},
+    goshono:{entry:'culture-second-ichinohe',title:'御所野の土屋根の小さな家',place:'御所野遺跡',pref:'JP-03',city:'culture-second-ichinohe',credit:/縄文遺跡群世界遺産保存活用協議会/,source:'https://jomon-japan.jp/learn/jomon-sites/goshono'},
+    nirayama:{entry:'culture-second-nirayama',title:'韮山の煉瓦炉と煙突の小景',place:'韮山反射炉',pref:'JP-22',city:'culture-second-izunokuni',credit:/伊豆の国市/,source:'https://www.city.izunokuni.shizuoka.jp/bunka_bunkazai/manabi/bunkazai/hansyaro/documents/hansyarotoha.html'},
+    ryuo:{entry:'nature-second-three-rocks',title:'龍王峡の渓流重ね板',place:'龍王峡',pref:'JP-09',credit:/環境省 国立公園/,source:'https://www.env.go.jp/nature/nationalparks/list/nikko/spot/#PIN033'},
+    myoken:{entry:'nature-second-elephant-coast',title:'天草の象に見える岩',place:'妙見浦の妙見岩',pref:'JP-43',credit:/環境省 国立公園/,source:'https://www.env.go.jp/nature/nationalparks/list/unzen-amakusa/spot/#PIN002'},
     oya:{entry:'oya-underground-stone-diorama',title:'大谷石の地下空間の小景',place:'大谷資料館',pref:'JP-09',credit:/大谷資料館/,source:'https://www.oya909.co.jp/'},
     fan:{entry:'kyoto-maple-folding-fan',title:'京の楓をひらく小扇',place:'京扇子',pref:'JP-26',credit:/伝統的工芸品産業振興協会/,source:'https://kougeihin.jp/craft/1411/',wear:true},
     shuttle:{entry:'ushikubi-silk-shuttle',title:'白峰の玉糸を運ぶ杼',place:'牛首紬',pref:'JP-17',credit:/伝統的工芸品産業振興協会/,source:'https://kougeihin.jp/craft/0118/'},
@@ -39,13 +45,20 @@ try{
     yokote:{entry:'living-iburi-daikon',title:'横手の燻し大根の小盆',place:'いぶりがっこ',pref:'JP-05',credit:/農林水産省 うちの郷土料理/,source:'https://www.maff.go.jp/j/keikaku/syokubunka/k_ryouri/search_menu/menu/29_1_akita.html',activity:'ご当地の食事'},
     iya:{entry:'living-iya-buckwheat-grain-soup',title:'祖谷のそば米雑炊と穀粒',place:'そば米雑炊',pref:'JP-36',credit:/農林水産省 うちの郷土料理/,source:'https://www.maff.go.jp/j/keikaku/syokubunka/k_ryouri/search_menu/menu/44_1_tokushima.html',activity:'ご当地の食事'}
   };
-  const {entry,title,place,pref,credit,source,wear,activity='観光'}=fixtures[process.env.TEST_KEEPSAKE??'iwaizumi'];
+  const {entry,title,place,pref,city,credit,source,wear,activity='観光'}=fixtures[process.env.TEST_KEEPSAKE??'iwaizumi'];
   await page.goto(`http://127.0.0.2:${server.address().port}/#activity?today=1&pref=${pref}`);
   await page.getByRole('button',{name:'旅を始める'}).tap();
   await page.waitForURL(/daytrip=/);
   const day=page.url();
   const id=new URLSearchParams(new URL(day).hash.split('?')[1]).get('daytrip');
   await page.getByRole('link',{name:'旅人を地図で見る'}).tap();
+  if(city){
+    await page.waitForURL(/#atlas\?/);
+    const url=new URL(page.url()),params=new URLSearchParams(url.hash.slice('#atlas?'.length));
+    params.set('city',city);
+    url.hash='atlas?'+params;
+    await page.goto(url.href);
+  }
   const sight=page.locator('.region-entry').filter({hasText:place});
   await sight.scrollIntoViewIfNeeded();
   await sight.locator('img').evaluate(async image=>{

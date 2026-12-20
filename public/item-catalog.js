@@ -47,8 +47,8 @@ export const collectionItem = id=>collection.get(id);
 export const itemNames = Object.fromEntries(entries.map(([id,item])=>[id,item.name]));
 const normalize = text=>text.normalize('NFKC').toLocaleLowerCase('ja-JP').trim();
 const terms = new Map(entries.map(([id,item])=>[id,normalize([item.name,item.place,item.subject,...(item.aliases??[])].filter(Boolean).join(' '))]));
-const shelves = new Map(Object.keys(collectionCategories).map(category=>[category,entries.flatMap(([,item])=>item.category===category?[item]:[])]));
-const allItems=[...collection.values()];
+const allItems=[...collection.values()].filter(item=>!item.variantOf);
+const shelves = new Map(Object.keys(collectionCategories).map(category=>[category,allItems.filter(item=>item.category===category)]));
 const prefShelves=new Map(),topicShelves=new Map();
 function indexItem(index,key,item){
   if(!index.has(key))index.set(key,[]);
@@ -69,7 +69,10 @@ export function searchCollection(category,query='',topic='',pref=''){
   return keywords.length?shelf.filter(item=>keywords.every(word=>terms.get(item.id).includes(word))):shelf;
 }
 export function countOwnedRegional(ids){
-  let count=0;
-  for(const id of ids)if(collection.get(id)?.category==='regional')count++;
-  return count;
+  const kinds=new Set();
+  for(const id of ids){
+    const item=collection.get(id);
+    if(item?.category==='regional')kinds.add(item.variantOf??id);
+  }
+  return kinds.size;
 }

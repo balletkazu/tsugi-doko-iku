@@ -59,7 +59,7 @@ export function savedJourneyMarkup(value){
   const [route,summary,...steps]=journeyLines(value);
   return `<section class="saved-journey flow" aria-label="保存した経路">
     <h2>保存した経路</h2><p>${e(route)}</p><strong>${e(summary)}</strong>
-    ${place?.nearby?`<p class="muted">${e(place.name)}の周辺までの案内です。最後の区間は収録対象外です。${place.arrivalNote?' '+e(place.arrivalNote):''} ${place.source?`<a href="${e(place.source)}" target="_blank" rel="noopener noreferrer">施設の公式案内</a>`:''}</p>`:''}
+    ${place?.nearby?`<p class="muted">${e(place.name)}の周辺までの案内です。最後の区間は収録対象外です。${place.arrivalNote?' '+e(place.arrivalNote):''} ${place.source?`<a href="${e(place.source)}" target="_blank" rel="noopener noreferrer">公式案内</a>`:''}</p>`:''}
     <details><summary>乗り降りと徒歩を見る</summary><ul class="route-steps">${steps.slice(0,-1).map(line=>`<li>${e(line)}</li>`).join('')}</ul></details>
     <details class="no-print" data-saved-journey-map><summary>保存した経路を地図で見る</summary><div data-saved-map-content></div></details>
     <p class="muted">保存時の時刻表による案内です。運休・遅延等は反映しません。徒歩は概算です。<br>データ確認日 ${e(value.verified)} · 収録期限 ${e(value.validUntil)}</p>

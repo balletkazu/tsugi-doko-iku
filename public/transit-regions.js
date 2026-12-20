@@ -5,6 +5,8 @@ const manyosenGuide='https://www.manyosen.co.jp/';
 const komatsuGuide='https://www.city.komatsu.lg.jp/soshiki/1985/rosenbasu/2/3198.html';
 const koriyamaGuide='https://www.city.yamatokoriyama.lg.jp/soshiki/koutu/7/1263.html';
 const tazawakoGuide='https://ugokotsu.co.jp/rosen/timetable/index';
+const tazawakoLoop='https://ugokotsu.co.jp/wp-content/jikoku/latest/tazawa2026.pdf';
+const nyutoLine='https://ugokotsu.co.jp/wp-content/jikoku/latest/nyuto2026.pdf';
 const kushimotoDestinations=[
   {id:'kushimoto-hashigui',name:'橋杭岩',stop:'magutoru/4_01',nearby:true,activity:'tour',source:kushimotoGuide,
     description:'串本の海に、大小の岩が列をなす風景。',arrivalNote:'海岸へは公式案内で進み方を確認してください。'},
@@ -56,9 +58,9 @@ export const transitAreas={
     fareNote:'区間運賃と季節により異なる時刻は羽後交通の公式案内で確認できます。',
     destinations:[
       {id:'tazawako-lakeside',name:'田沢湖畔',stop:'ugokotsu_tazawako/015_01',nearby:true,activity:'tour',
-        description:'田沢湖を眺める湖畔の停留所へ。',source:tazawakoGuide},
+        description:'田沢湖を眺める湖畔の停留所へ。',source:tazawakoLoop},
       {id:'tazawako-nyuto',name:'乳頭温泉郷',stop:'ugokotsu_tazawako/038_01',nearby:true,activity:'resort',
-        description:'乳頭温泉郷の乳頭温泉停留所へ。宿や施設の最寄り停留所は公式案内で確かめられます。',source:tazawakoGuide}
+        description:'乳頭温泉郷の乳頭温泉停留所へ。宿や施設の最寄り停留所は公式時刻表の停車順で確かめられます。',source:nyutoLine}
     ]}
 };
 export const transitArea=id=>Object.hasOwn(transitAreas,id)?transitAreas[id]:transitAreas.toyama;

@@ -51,6 +51,12 @@ export function compileEditions(volumes){
     if(box?.length!==4||box.some(v=>!Number.isInteger(v)||v<0||v>128)||box[0]>=box[2]||box[1]>=box[3]||slots.has(slot))
       throw new Error(`Invalid or reused keepsake art: ${id}`);
     slots.add(slot);
+    if(item.variantOf){
+      const original=Object.hasOwn(items,item.variantOf)&&items[item.variantOf];
+      if(!original||original.variantOf||original.cityId!==item.cityId||original.topic!==item.topic)
+        throw new Error(`Invalid keepsake variant: ${id}`);
+      continue;
+    }
     append(itemsByPref,item.pref,[id,item]);
     append(itemsByTown,item.cityId,[id,item]);
   }

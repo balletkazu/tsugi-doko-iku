@@ -1,0 +1,97 @@
+{
+  "hachinohe": {
+    "id": "nature-folio-hachinohe",
+    "pref": "JP-02",
+    "name": "八戸市"
+  },
+  "hakodate": {
+    "id": "heritage-hakodate",
+    "pref": "JP-01",
+    "name": "函館市"
+  },
+  "chitose": {
+    "id": "nature-folio-chitose",
+    "pref": "JP-01",
+    "name": "千歳市"
+  },
+  "aomori": {
+    "id": "culture-aomori",
+    "pref": "JP-02",
+    "name": "青森市"
+  },
+  "hirosaki": {
+    "id": "craft-hirosaki",
+    "pref": "JP-02",
+    "name": "弘前市"
+  },
+  "kazuno": {
+    "id": "kazuno",
+    "pref": "JP-05",
+    "name": "鹿角市"
+  },
+  "date": {
+    "id": "culture-second-date",
+    "pref": "JP-01",
+    "name": "伊達市",
+    "lat": 42.471943,
+    "lon": 140.864716
+  },
+  "ichinohe": {
+    "id": "culture-second-ichinohe",
+    "pref": "JP-03",
+    "name": "一戸町",
+    "lat": 40.213001,
+    "lon": 141.295486
+  },
+  "izunokuni": {
+    "id": "culture-second-izunokuni",
+    "pref": "JP-22",
+    "name": "伊豆の国市",
+    "lat": 35.027737,
+    "lon": 138.928909,
+    "source": "https://www.city.izunokuni.shizuoka.jp/bunka_bunkazai/manabi/bunkazai/hansyaro/documents/hansyarotoha.html",
+    "sourceName": "伊豆の国市"
+  },
+  "kitaakita": {
+    "id": "culture-second-kitaakita",
+    "pref": "JP-05",
+    "name": "北秋田市",
+    "lat": 40.226074,
+    "lon": 140.370712
+  },
+  "mori": {
+    "id": "culture-second-mori",
+    "pref": "JP-01",
+    "name": "森町",
+    "lat": 42.105015,
+    "lon": 140.576492
+  },
+  "shichinohe": {
+    "id": "culture-second-shichinohe",
+    "pref": "JP-02",
+    "name": "七戸町",
+    "lat": 40.744717,
+    "lon": 141.157776
+  },
+  "sotogahama": {
+    "id": "culture-second-sotogahama",
+    "pref": "JP-02",
+    "name": "外ヶ浜町",
+    "lat": 41.043259,
+    "lon": 140.632431
+  },
+  "toyako": {
+    "id": "culture-second-toyako",
+    "pref": "JP-01",
+    "name": "洞爺湖町",
+    "lat": 42.551117,
+    "lon": 140.764267
+  },
+  "tsugaru": {
+    "id": "culture-second-tsugaru",
+    "pref": "JP-02",
+    "name": "つがる市",
+    "lat": 40.808739,
+    "lon": 140.380188
+  }
+}

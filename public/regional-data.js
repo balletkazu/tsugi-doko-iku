@@ -30,6 +30,7 @@ export const regionalTopic=id=>regionalItems[id]?.topic??legacyTopics[id];
 const placeKey=value=>String(value??'').normalize('NFKC').replace(/\s/g,'');
 const keepsakesByPref=new Map();
 for(const [id,item] of Object.entries(regionalItems)){
+  if(item.variantOf)continue;
   const conditions={id,requiresConfirmation:!!item.cityId,aliases:item.aliases.map(placeKey).filter(Boolean),themes:item.themes};
   for(const pref of [item.pref].flat()){
     if(!keepsakesByPref.has(pref))keepsakesByPref.set(pref,[]);

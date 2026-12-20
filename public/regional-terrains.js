@@ -47,6 +47,7 @@ export const terrainItems=Object.fromEntries(rows.map(([id,city,name,subject,ref
     ['伝統的工芸品産業振興協会','https://kougeihin.jp/craft/'+reference+'/'];
   const aliases=subject==='岩谷堂箪笥'?['岩谷堂簞笥']:subject==='加茂桐箪笥'?['加茂桐簞笥']:subject==='津軽こぎん刺し'?['こぎん刺し']:[];
   return [id,{art,sheet,name,subject,cityId:town.id,pref:town.pref,place:town.name,topic:'craft',
-    aliases:[subject,...aliases],themes:['art','tour'],sourceName,source,fact,story,verified:'2026-12-11',booklet:true}];
+    aliases:[subject,...aliases],themes:['art','tour'],sourceName,source,fact,story,verified:'2026-12-11',booklet:true,
+    ...(id==='kawatsura-lacquer-tray'?{variantOf:'kawatsura-ring-tray'}:{})}];
 }));
 export const terrainArt={[sheet]:[[7,26,120,119],[7,19,120,119],[18,9,109,119],[16,9,111,119],[7,9,120,119],[7,33,120,119],[7,21,120,119],[14,9,114,119],[7,9,120,119],[18,9,109,119],[7,26,120,119],[7,15,120,119],[24,9,103,119],[7,28,120,119],[7,26,120,119],[7,16,120,119]]};

@@ -42,6 +42,10 @@ export function cabinetScreen(game,params){
   const pages=(p,label)=>`<a class="world-text" href="#cabinet?${e(new URLSearchParams({kind:category,topic,pref,q:filter,p}))}">${label}</a>`;
   const shelves=matching.slice(offset,offset+pageSize);
   const drafts=game.localProposals??[];
+  const originalEditions=new Map([...found].flatMap(id=>{
+    const item=collectionItem(id);
+    return item?.variantOf?[[item.variantOf,item]]:[];
+  }));
   const journeyId=game.dayTrips?.find(journey=>journey.id===params.get('daytrip'))?.id;
   return `<section class="world cabinet"><header class="dressing-header"><a href="#cottage" aria-label="自分の世界へ">‹</a><h1>旅の冒険図鑑</h1><a class="fortune-leave" href="#activity">旅を記録</a></header>
     <div class="cabinet-banner"><img src="./assets/world/open-garden.webp" alt=""><div><small>土地の記憶を持ち帰る</small><h2>小さなおみやげ</h2><p>${countOwnedRegional(found)} / ${regionalCount} 種</p></div></div>
@@ -51,10 +55,11 @@ export function cabinetScreen(game,params){
       <div><small>${e(item.place??collectionCategories[item.category])}${found.has(item.id)?' · 所蔵':''}</small><h3>${e(item.name)}</h3>
       <p class="muted">${[item.placement.wall?'壁に飾る':item.placement.outside?'庭に置く':'飾る',...(item.wear?['身につける']:[]),...(item.booklet?['しおりに添える']:[])].join('・')}</p>
       ${found.has(item.id)&&item.category==='regional'?`<a class="world-text" href="${e(decorationUrl(game,item.id))}">家に飾る</a>`:''}
-      ${item.cityId?`<p class="region-actions">${regionalRecordLink(item.id,journeyId)} <a class="world-text" href="#atlas?${e(new URLSearchParams({pref:item.pref,region:'1',city:item.cityId,...(journeyId?{ride:journeyId}:{})}))}">地域の地図へ</a> ${highlighted===item?link(planReferenceUrl({kind:'keepsake',id:item.id}),'この場所で栞を作る','book','text-link'):''}</p>`:''}
+      ${originalEditions.has(item.id)?`<p>${link('#cabinet?'+new URLSearchParams({item:originalEditions.get(item.id).id}),'以前の所蔵品を見る','book','text-link')}</p>`:''}
+      ${item.cityId?`<p class="region-actions">${item.variantOf?'以前の記念品です。':regionalRecordLink(item.id,journeyId)} <a class="world-text" href="#atlas?${e(new URLSearchParams({pref:item.pref,region:'1',city:item.cityId,...(journeyId?{ride:journeyId}:{})}))}">地域の地図へ</a> ${highlighted===item&&!item.variantOf?link(planReferenceUrl({kind:'keepsake',id:item.id}),'この場所で栞を作る','book','text-link'):''}</p>`:''}
       ${item.source?`<details ${highlighted===item?'open':''}><summary>土地の話と出典</summary>${item.fact?`<p><strong>${item.lore?'伝承':'地域の資料'}　</strong>${e(item.fact)}</p>`:''}
       <p class="muted">関連する場所や題材　${e((item.aliases??[]).join('・'))}</p>
-      <p class="muted">獲得　この土地を訪れた体験（${e(item.themes.map(key=>activities[key]?.[0]).filter(Boolean).join('・'))}）を記録</p><p>創作の記念品　${e(item.story)}</p><a href="${e(item.source)}" target="_blank" rel="noopener noreferrer">${e(item.sourceName??'出典をひらく')}（別のタブ）</a>${item.verified?`<p class="muted">確認日 ${e(item.verified)}</p>`:''}</details>`:''}</div></article>`).join('')||'<p>別の名前で探してみてください。</p>'}</div>
+      ${item.variantOf?'':`<p class="muted">獲得　この土地を訪れた体験（${e(item.themes.map(key=>activities[key]?.[0]).filter(Boolean).join('・'))}）を記録</p>`}<p>創作の記念品　${e(item.story)}</p><a href="${e(item.source)}" target="_blank" rel="noopener noreferrer">${e(item.sourceName??'出典をひらく')}（別のタブ）</a>${item.verified?`<p class="muted">確認日 ${e(item.verified)}</p>`:''}</details>`:''}</div></article>`).join('')||'<p>別の名前で探してみてください。</p>'}</div>
     ${offset||offset+pageSize<matching.length?`<nav class="catalog-pages" aria-label="図鑑のページ">${offset?pages(offset/pageSize-1,'前へ'):''}<span>${offset+1}–${Math.min(offset+pageSize,matching.length)} / ${matching.length} 件</span>${offset+pageSize<matching.length?pages(offset/pageSize+1,'次へ'):''}</nav>`:''}
     ${regionalSuggestions(highlighted)}
     <details class="proposal-desk" ${params.has('draft')?'open':''}><summary>地元の話を書き添える</summary><p>土地の自然や食、伝承を図鑑に加えるための提案を、この端末に下書きできます。</p>

@@ -4,14 +4,20 @@ import test from 'node:test';
 import {compileEditions} from '../public/regional-index.js';
 import {regionalBatches,editionItems,editionItemsFor} from '../public/regional-editions.js';
 import {collectionSheets} from '../public/collection-art.js';
-import {searchCollection} from '../public/item-catalog.js';
+import {collectionItem,countOwnedRegional,searchCollection} from '../public/item-catalog.js';
+import {keepsakesFor} from '../public/regional-data.js';
+import {homeStock} from '../public/home-layout.js';
+import {cabinetScreen} from '../public/cabinet.js';
 import {prefectures} from '../public/world-data.js';
 
 test('every prefecture has a keepsake and layered filters retain the stable ID',()=>{
+  assert.ok(searchCollection('regional').length>=500);
   assert.ok(prefectures.every(pref=>searchCollection('regional','','',pref.id).length>0));
   assert.deepEqual(searchCollection('regional','駿河 竹','craft','JP-22').map(item=>item.id),['suruga-bamboo-vase']);
   assert.deepEqual(searchCollection('regional','駿河 竹','craft','JP-35'),[]);
-  assert.deepEqual(editionItemsFor('JP-22','shizuoka').map(([id])=>id),['suruga-bamboo-vase']);
+  const local=editionItemsFor('JP-22','shizuoka');
+  assert.ok(local.some(([id])=>id==='suruga-bamboo-vase'));
+  assert.ok(local.every(([,item])=>item.pref==='JP-22'&&item.cityId==='shizuoka'));
   assert.deepEqual(editionItemsFor('JP-35','shizuoka'),[]);
 });
 
@@ -27,6 +33,18 @@ test('all the packed production sheets match their runtime crops and newly relea
     }
   }
   assert.ok(Object.values(editionItems).every(item=>collectionSheets[item.sheet]?.[item.art]));
+});
+
+test('a previously owned regional variant remains usable while the active kind is counted and awarded once',()=>{
+  const original='kawatsura-ring-tray',variant='kawatsura-lacquer-tray';
+  const owned={localFinds:[variant]};
+  assert.equal(collectionItem(variant).variantOf,original);
+  assert.ok(homeStock(owned).includes(variant));
+  assert.deepEqual(searchCollection('regional','川連漆器','craft','JP-05').map(item=>item.id),[original]);
+  assert.deepEqual(keepsakesFor({source:'self-confirmed',pref:'JP-05',place:'川連漆器',activity:'art'}),[original]);
+  assert.equal(countOwnedRegional([variant,original]),1);
+  assert.match(cabinetScreen(owned,new URLSearchParams({item:original})),/以前の所蔵品を見る/);
+  assert.match(cabinetScreen(owned,new URLSearchParams({item:variant})),/家に飾る/);
 });
 
 test('a bad editorial batch is rejected before it can replace an existing ID or unlink art',()=>{

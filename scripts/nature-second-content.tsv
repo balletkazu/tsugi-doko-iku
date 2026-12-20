@@ -6,7 +6,7 @@ geysers|rausu|羅臼の湯の柱模型|羅臼の間欠泉|知床羅臼の間欠�
 five-colors|ashoro|オンネトーの色見硝子|オンネトー|足寄のオンネトー|akan-mashu|004|オンネトーは風向きや天候、見る場所で水の色が変わり、五色沼とも呼ばれます。|色の違う硝子の帯を重ねた、湖を思う小さな色見本です。|land:glass:fern:lake:106
 spring-hole|kiyosato|神の子池の深青小箱|神の子池|清里町の神の子池|akan-mashu|005|神の子池は摩周カルデラの北側山麓にある、青い水をたたえた池です。|水底の倒木が透けて見えるよう、箱の奥に細い木を描きました。|land:box:peat:lake:107
 warm-point|nature-folio-teshikaga|和琴の湯気を抱く岬|和琴半島|和琴のオヤコツ地獄,和琴半島自然探勝路|akan-mashu|025|屈斜路湖の和琴半島は一帯に地熱があり、突端では噴気が見られます。|凍りにくい湖の一角を、曲がった岬と湯気で表した模型です。|land:spit:fern:ice:108
-marsh-bend|tsurui|キラコタンの川筋小景|キラコタン岬|釧路湿原のキラコタン岬|kushiro-shitsugen|005|キラコタン岬では丘陵の湧き水と湿原の景色が広がります。天然記念物の先端部への立ち入りには許可が必要です。|遠くの曲がった川を見下ろした小景です。特別な区域へ入る必要はありません。|land:bend:moss:water:109
+marsh-bend|tsurui|キラコタンの川筋小景|キラコタン岬|キラコタンの岬|kushiro-shitsugen|005|キラコタン岬では丘陵の湧き水と湿原の景色が広がります。天然記念物の先端部への立ち入りには許可が必要です。|遠くの曲がった川を見下ろした小景です。特別な区域へ入る必要はありません。|land:bend:moss:water:109
 frozen-path|shibecha|塘路湖の白い氷の道|塘路湖の御神渡り|塘路湖 御神渡り|kushiro-shitsugen|006|塘路湖の御神渡りは、結氷した湖面が膨張し、割れ目が道のように盛り上がる現象です。|青い氷の板を横切る白い尾根を、細い起伏で再現しました。|land:ice:ice:lake:110
 polemonium|shibecha|釧路の青紫花の栞|クシロハナシノブ|釧路のクシロハナシノブ|kushiro-shitsugen|008|クシロハナシノブは北海道では釧路と根室に分布する多年草で、初夏に紫色の花をつけます。|紫の小花と羽根状の葉を描いた飾り栞です。植物の採取は不要です。|flower:ladder:paper:fern:111
 bog-berry|tsurui|湿原の赤い実の小鉢|ツルコケモモ|温根内のツルコケモモ|kushiro-shitsugen|009|ツルコケモモは釧路湿原などの高層湿原に生え、秋に赤い実をつけます。|小さな実と、苔の上をはう枝を小鉢に描きました。|flower:berries:lichen:peat:112
@@ -21,7 +21,7 @@ bright-meadow|route-kitashiobara|雄国沼の黄花群落飾り|雄国沼のニ�
 spray-ice|inawashiro|猪苗代のしぶき氷模型|猪苗代湖のしぶき氷|猪苗代湖 天鏡湖,猪苗代 しぶき氷|bandai-asahi|028|厳冬期の猪苗代湖では、しぶきが湖畔に凍りついたしぶき氷が見られます。|枝を覆った氷の房を薄く重ね、冷たい湖風を描いた模型です。|rock:icicles:ice:lake:121
 three-rocks|route-nikko|龍王峡の渓流重ね板|龍王峡|鬼怒川の龍王峡,龍王峡自然研究路|nikko|033|龍王峡は火山岩が水に削られてできた渓谷で、岩や滝の形が変化します。|重なる岩壁と中央の川を斜めから描いた、小さな絵板です。|rock:ravine:basalt:moss:122
 otter-white|route-katashina|尾瀬の白い尾のオコジョ|尾瀬のホンドオコジョ|尾瀬のオコジョ,ホンドオコジョ|oze|018|ホンドオコジョはイタチの仲間で、亜高山帯などに暮らします。|白い冬毛と黒い尾先の姿を小さな置物にしました。|animal:stoat:ice:peat:123
-marsh-dragonfly|route-katashina|尾瀬の小さな赤とんぼ|尾瀬のハッチョウトンボ|尾瀬ヶ原のハッチョウトンボ,ハッチョウトンボ|oze|019|ハッチョウトンボは体長約2cmの小さなトンボで、尾瀬の湿原で見られます。|赤い胴と透ける四枚の翅を、湿地の草に添えた置物です。|animal:dragonfly:redrock:lichen:124
+marsh-dragonfly|route-katashina|尾瀬の小さな赤とんぼ|尾瀬のハッチョウトンボ|ハッチョウトンボ|oze|019|ハッチョウトンボは体長約2cmの小さなトンボで、尾瀬の湿原で見られます。|赤い胴と透ける四枚の翅を、湿地の草に添えた置物です。|animal:dragonfly:redrock:lichen:124
 paired-cascade|suzaka|米子の二筋の瀑布|米子大瀑布|米子大瀑布の不動滝,米子大瀑布の権現滝|joshinetsu-kogen|001|米子大瀑布では、不動滝と権現滝がそれぞれの源流から谷に流れ落ちます。|落ち方の違う二筋の水を、谷を見渡す小さな模型にしました。|rock:twin:cliff:fern:125
 acid-lake|yamanouchi|濃青の大沼池の水盤|志賀高原の大沼池|大沼池,志賀高原 大沼池|joshinetsu-kogen|003|志賀高原の大沼池は火山によるせき止め湖で、水の酸性が強く魚類が生息しません。|深い青のうつろいを、縁の暗い小さな水盤に描きました。|land:basin:peat:lake:126
 behind-water|takayama-nagano|雷滝を裏から見る窓|雷滝|松川渓谷の雷滝,高山村の雷滝|joshinetsu-kogen|032|雷滝は落差約30mの滝で、流れを裏側からも眺められます。|岩の陰から向こうに白い水を透かす、穴のあいた窓飾りです。|rock:cavewater:basalt:ice:127
