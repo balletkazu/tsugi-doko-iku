@@ -15,4 +15,8 @@
 
 20種すべての収録、獲得条件、配置、透過画像の切り出しを監査しました。各県で代表名・別名を使って、その一品だけが本人確認した食事の記録から届くことを確かめました。仮想の旅とおともの記録では獲得しません。
 
+Chromiumの390pxと320px、表示倍率DPR 3で、鳥取のらっきょう漬けと奄美のみきを絵地図から探し、出典と体験を確認して図鑑に受け取り、家の配置を保存しました。
+
+![鳥取の絵地図、図鑑の出典、配置画面と、奄美のみきの配置画面](screenshots/table-second-mobile.jpg)
+
 `python scripts/paint-table-second.py` で透過シート2枚、図鑑データ、比較画像を再生成できます。 [制作台帳](../scripts/table-second-content.tsv) · [描画と切り出し](../scripts/paint-table-second.py)

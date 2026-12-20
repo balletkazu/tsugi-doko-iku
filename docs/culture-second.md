@@ -13,4 +13,6 @@
 
 19種すべてを本人が確認した観光・アート鑑賞・撮影で獲得し、家に飾れます。59の題材名・別名と各対象活動を組み合わせた177件で、一つの記録に正しい記念品だけが届くことを確認しました。 [収録データ](../public/regional-culture-second.js) · [制作台帳](../scripts/culture-second-content.tsv)
 
+Chromiumで、幅390pxの御所野と幅320pxの韮山を試しました。市町の手帖から出典を開き、本人が確認した体験として記録し、付与された品を自宅に配置して保存できました。 [スマートフォンの実画面](screenshots/culture-second-mobile.jpg)
+
 図版は `python scripts/paint-culture-second.py` で再生成できます。InkscapeとPillowを使用します。 [地域品の制作工程](regional-batch-production.md)

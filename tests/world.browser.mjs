@@ -590,12 +590,14 @@ try {
   await page.getByRole('button',{name:'自分の体験として記録'}).tap();
   await page.getByText('大島椿のピンが図鑑に届きました。').waitFor();
   await page.getByRole('link',{name:'図鑑をひらく'}).tap();
-  const keepsakeCount=Object.keys((await import('../public/regional-data.js')).regionalItems).length;
+  const {searchCollection}=await import('../public/item-catalog.js');
+  const keepsakeCount=searchCollection('regional').length;
   await page.getByText(`2 / ${keepsakeCount} 種`,{exact:true}).waitFor();await shot('cabinet');
   await page.getByLabel('図鑑で探す').fill('大島');
   await page.getByRole('button',{name:'探す',exact:true}).tap();
   await page.getByRole('heading',{name:'大島椿のピン'}).waitFor();
   await page.locator('#cabinet-search [name=pref]').selectOption('JP-13');
+  await page.getByLabel('図鑑で探す').fill('大島椿');
   await page.getByRole('button',{name:'探す',exact:true}).tap();
   await page.waitForFunction(()=>document.querySelectorAll('.cabinet-shelves article').length===1);
   await page.getByRole('heading',{name:'大島椿のピン'}).waitFor();
