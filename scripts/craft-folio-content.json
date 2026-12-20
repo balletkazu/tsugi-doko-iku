@@ -1,0 +1,613 @@
+{
+  "verified": "2026-12-18",
+  "names": {
+    "JP-03": "いわての漆と金箔",
+    "JP-04": "鳴子の木地と漆",
+    "JP-07": "会津の工房と山の手仕事",
+    "JP-13": "江戸の工房と道具",
+    "JP-14": "小田原の木の細工",
+    "JP-15": "佐渡と越後の手仕事",
+    "JP-18": "若狭の漆と越前の土",
+    "JP-21": "飛騨の木地と漆",
+    "JP-23": "愛知の陶土・石・七宝",
+    "JP-26": "京の座敷を飾る手業",
+    "JP-27": "大阪の竹とガラス",
+    "JP-34": "瀬戸内の桐の音",
+    "JP-40": "上野の土と緑釉",
+    "JP-43": "肥後の紙の灯り"
+  },
+  "towns": {
+    "aizuwakamatsu": {
+      "id": "aizuwakamatsu",
+      "pref": "JP-07",
+      "name": "会津若松市",
+      "lat": 37.494431,
+      "lon": 139.929626
+    },
+    "craft-folio-ninohe": {
+      "id": "craft-folio-ninohe",
+      "pref": "JP-03",
+      "name": "二戸市",
+      "lat": 40.271206,
+      "lon": 141.30481
+    },
+    "craft-folio-aizumisato": {
+      "id": "craft-folio-aizumisato",
+      "pref": "JP-07",
+      "name": "会津美里町",
+      "lat": 37.465164,
+      "lon": 139.834564
+    },
+    "craft-folio-mishima": {
+      "id": "craft-folio-mishima",
+      "pref": "JP-07",
+      "name": "三島町",
+      "lat": 37.470276,
+      "lon": 139.644455
+    },
+    "craft-folio-taito": {
+      "id": "craft-folio-taito",
+      "pref": "JP-13",
+      "name": "台東区",
+      "lat": 35.712631,
+      "lon": 139.779678
+    },
+    "craft-folio-odawara": {
+      "id": "craft-folio-odawara",
+      "pref": "JP-14",
+      "name": "小田原市",
+      "lat": 35.264725,
+      "lon": 139.152222
+    },
+    "craft-folio-nagaoka": {
+      "id": "craft-folio-nagaoka",
+      "pref": "JP-15",
+      "name": "長岡市",
+      "lat": 37.446533,
+      "lon": 138.851486
+    },
+    "craft-folio-sanjo": {
+      "id": "craft-folio-sanjo",
+      "pref": "JP-15",
+      "name": "三条市",
+      "lat": 37.636387,
+      "lon": 138.96167
+    },
+    "craft-folio-obama": {
+      "id": "craft-folio-obama",
+      "pref": "JP-18",
+      "name": "小浜市",
+      "lat": 35.495556,
+      "lon": 135.746674
+    },
+    "craft-folio-echizen-town": {
+      "id": "craft-folio-echizen-town",
+      "pref": "JP-18",
+      "name": "越前町",
+      "lat": 35.974197,
+      "lon": 136.129196
+    },
+    "craft-folio-seto": {
+      "id": "craft-folio-seto",
+      "pref": "JP-23",
+      "name": "瀬戸市",
+      "lat": 35.22374,
+      "lon": 137.084045
+    },
+    "craft-folio-toyohashi": {
+      "id": "craft-folio-toyohashi",
+      "pref": "JP-23",
+      "name": "豊橋市",
+      "lat": 34.769169,
+      "lon": 137.391388
+    },
+    "craft-folio-ama": {
+      "id": "craft-folio-ama",
+      "pref": "JP-23",
+      "name": "あま市",
+      "lat": 35.188244,
+      "lon": 136.803696
+    },
+    "craft-folio-tondabayashi": {
+      "id": "craft-folio-tondabayashi",
+      "pref": "JP-27",
+      "name": "富田林市",
+      "lat": 34.49947,
+      "lon": 135.597229
+    },
+    "craft-folio-fukuyama": {
+      "id": "craft-folio-fukuyama",
+      "pref": "JP-34",
+      "name": "福山市",
+      "lat": 34.485832,
+      "lon": 133.362503
+    },
+    "craft-folio-fukuchi": {
+      "id": "craft-folio-fukuchi",
+      "pref": "JP-40",
+      "name": "福智町",
+      "lat": 33.683334,
+      "lon": 130.779999
+    },
+    "craft-folio-yamaga": {
+      "id": "craft-folio-yamaga",
+      "pref": "JP-43",
+      "name": "山鹿市",
+      "lat": 33.017574,
+      "lon": 130.69136
+    }
+  },
+  "items": [
+    {
+      "id": "hiraizumi-gold-leaf-bowl",
+      "drawing": "hiraizumi",
+      "code": "0502",
+      "cityId": "culture-hiraizumi",
+      "pref": "JP-03",
+      "place": "平泉町",
+      "name": "ひし形の箔が浮かぶ祝い椀",
+      "subject": "秀衡塗",
+      "fact": "秀衡塗は黒や朱の漆地に、雲形やひし形の金箔を配する技で知られています。",
+      "story": "黒い椀に三枚の箔を置き、赤い脚を添えました。",
+      "related": [
+        [
+          "johoji-vermilion-tray",
+          "同じ岩手で受け継がれる漆の手仕事"
+        ]
+      ]
+    },
+    {
+      "id": "johoji-vermilion-tray",
+      "drawing": "ninohe",
+      "code": "0503",
+      "cityId": "craft-folio-ninohe",
+      "pref": "JP-03",
+      "place": "二戸市",
+      "name": "浄法寺の朱の小盆と刷毛",
+      "subject": "浄法寺塗",
+      "fact": "浄法寺塗は地元の漆を用い、朱や黒など一色で仕上げる器を作ります。",
+      "story": "朱の丸盆に、漆をのせる刷毛と黒を塗った見本片を並べました。",
+      "related": [
+        [
+          "hiraizumi-gold-leaf-bowl",
+          "同じ岩手で受け継がれる漆の手仕事"
+        ]
+      ]
+    },
+    {
+      "id": "naruko-woodgrain-tray",
+      "drawing": "naruko",
+      "code": "0504",
+      "cityId": "workshop-osaki",
+      "pref": "JP-04",
+      "place": "大崎市",
+      "name": "鳴子の木肌をのぞかせた挽き盆",
+      "subject": "鳴子漆器",
+      "fact": "鳴子漆器の木地呂塗は、透明感のある漆で木目を生かす塗り方です。",
+      "story": "丸い木目がゆるやかに広がる挽き盆に、くぼみを一つ彫りました。"
+    },
+    {
+      "id": "aizu-hongo-glazed-medicine-flask",
+      "drawing": "hongo",
+      "code": "0402",
+      "cityId": "craft-folio-aizumisato",
+      "pref": "JP-07",
+      "place": "会津美里町",
+      "name": "本郷の薬瓶と土のふた",
+      "subject": "会津本郷焼",
+      "fact": "会津本郷焼には土を用いる陶器と、陶石を用いる磁器の両方があります。",
+      "story": "口の狭い青みの磁器瓶に、赤土のふたを添えました。",
+      "related": [
+        [
+          "aizu-gold-leaf-lacquer-box",
+          "同じ会津で受け継がれる、土と漆の別の手仕事"
+        ]
+      ]
+    },
+    {
+      "id": "aizu-gold-leaf-lacquer-box",
+      "drawing": "aizu",
+      "code": "0506",
+      "cityId": "aizuwakamatsu",
+      "pref": "JP-07",
+      "place": "会津若松市",
+      "name": "星を思う金箔の会津の文箱",
+      "subject": "会津塗",
+      "fact": "会津塗の会津絵には、ひし形の箔を押して飾る技法があります。",
+      "story": "深い青の文箱に、夜空を思わせるひし形の金箔を散らしました。",
+      "related": [
+        [
+          "aizu-hongo-glazed-medicine-flask",
+          "同じ会津で受け継がれる、土と漆の別の手仕事"
+        ]
+      ]
+    },
+    {
+      "id": "oku-aizu-vine-basket",
+      "drawing": "mishima",
+      "code": "0606",
+      "cityId": "craft-folio-mishima",
+      "pref": "JP-07",
+      "place": "三島町",
+      "name": "山ぶどうの蔓を編んだ手提げ",
+      "subject": "奥会津編み組細工",
+      "fact": "三島町などで、山ぶどうやマタタビなどの植物を編み組む技が伝わっています。",
+      "story": "荒い網目の手提げに草木の小片をひとつ描きました。"
+    },
+    {
+      "id": "edo-bamboo-rod-case",
+      "drawing": "rod",
+      "code": "0608",
+      "cityId": "sumida",
+      "pref": "JP-13",
+      "place": "墨田区",
+      "name": "継ぎの見える竹竿の飾り",
+      "subject": "江戸和竿",
+      "fact": "江戸和竿は天然の竹を用い、いくつかの節に分けて継いで使う竿です。",
+      "story": "竹竿を三つの長さにほどいて、布の竿袋と並べました。"
+    },
+    {
+      "id": "edo-joinery-drawer",
+      "drawing": "chest",
+      "code": "0609",
+      "cityId": "craft-folio-taito",
+      "pref": "JP-13",
+      "place": "台東区",
+      "name": "釘を使わずに組む江戸の小棚",
+      "subject": "江戸指物",
+      "fact": "江戸指物は木と木を組み合わせて作り、釘を表から見せない構造を特徴とします。",
+      "story": "二つの引き出しをそろえた小棚に、組み口を描き込みました。"
+    },
+    {
+      "id": "tokyo-hammered-silver-pourer",
+      "drawing": "silver",
+      "code": "0703",
+      "cityId": "craft-folio-taito",
+      "pref": "JP-13",
+      "place": "台東区",
+      "name": "鎚目が連なる銀の片口",
+      "subject": "東京銀器",
+      "fact": "東京銀器には銀板を鎚で打ち延ばして器を形作る技法があります。",
+      "story": "水面のように光がたゆたう、小さな銀色の片口です。"
+    },
+    {
+      "id": "edo-karakami-cloud-screen",
+      "drawing": "screens",
+      "code": "1403",
+      "cityId": "craft-folio-taito",
+      "pref": "JP-13",
+      "place": "台東区",
+      "name": "江戸の唐紙を思う雲のついたて",
+      "subject": "江戸からかみ",
+      "fact": "江戸からかみは襖や屏風などに使われる装飾の紙で、模様を写す技法が伝わっています。",
+      "story": "薄雲の模様を少しずつずらして摺った、小さな三つ折りのついたてです。",
+      "related": [
+        [
+          "edo-woodblock-sunset-tablet",
+          "文様を写しとる、江戸の紙の手仕事"
+        ]
+      ]
+    },
+    {
+      "id": "edo-woodblock-sunset-tablet",
+      "drawing": "woodprint",
+      "code": "1405",
+      "cityId": "craft-folio-taito",
+      "pref": "JP-13",
+      "place": "台東区",
+      "name": "板木と空の色摺りの見本",
+      "subject": "江戸木版画",
+      "fact": "江戸木版画の多色の摺りでは、色ごとの板木を使って紙に色を重ねます。",
+      "story": "折り重なる朝の空を題材に、板木と摺り上がりを並べました。",
+      "related": [
+        [
+          "edo-karakami-cloud-screen",
+          "文様を写しとる、江戸の紙の手仕事"
+        ]
+      ]
+    },
+    {
+      "id": "tokyo-cinnabar-seal-tray",
+      "drawing": "seal",
+      "code": "1506",
+      "cityId": "craft-folio-taito",
+      "pref": "JP-13",
+      "place": "台東区",
+      "name": "手彫りの印と朱肉の小台",
+      "subject": "東京手彫り印章",
+      "fact": "東京手彫り印章では、文字の配置を決める工程から彫刻までの技が伝わっています。",
+      "story": "文字に見えない幾何学模様を彫った印と、朱肉の小台です。"
+    },
+    {
+      "id": "odawara-sliding-wooden-puzzle",
+      "drawing": "puzzle",
+      "code": "1509",
+      "cityId": "craft-folio-odawara",
+      "pref": "JP-14",
+      "place": "小田原市",
+      "name": "三枚をすべらせる小田原の箱",
+      "subject": "箱根小田原からくり細工",
+      "fact": "箱根小田原からくり細工には、部材を順にずらして開ける構造の品があります。",
+      "story": "ふたの板を半分だけ開き、組み合わさる段を見せた小箱です。"
+    },
+    {
+      "id": "sado-mumyoi-red-pourer",
+      "drawing": "sado",
+      "code": "1504",
+      "cityId": "culture-sado",
+      "pref": "JP-15",
+      "place": "佐渡市",
+      "name": "赤い土を磨いた佐渡の小湯冷まし",
+      "subject": "佐渡無名異焼",
+      "fact": "佐渡無名異焼は酸化鉄を多く含む無名異土を原料に使います。",
+      "story": "鉄分を含む土肌を思わせる赤の小さな冷まし器です。"
+    },
+    {
+      "id": "yoita-plane-shavings",
+      "drawing": "plane",
+      "code": "0705",
+      "cityId": "craft-folio-nagaoka",
+      "pref": "JP-15",
+      "place": "長岡市",
+      "name": "与板のかんなと薄い木屑",
+      "subject": "越後与板打刃物",
+      "fact": "長岡市与板でつくられる越後与板打刃物には、かんなやのみなどの大工道具があります。",
+      "story": "木を削る道具を、巻いた木屑と並べた小さな飾りです。",
+      "related": [
+        [
+          "sanjo-pruning-shears-and-leaf",
+          "同じ越後で受け継がれる刃物の手仕事"
+        ]
+      ]
+    },
+    {
+      "id": "sanjo-pruning-shears-and-leaf",
+      "drawing": "shears",
+      "code": "0706",
+      "cityId": "craft-folio-sanjo",
+      "pref": "JP-15",
+      "place": "三条市",
+      "name": "三条の鍛冶を思う園芸の木鋏",
+      "subject": "越後三条打刃物",
+      "fact": "越後三条打刃物には、大工道具や、木鋏など暮らしに関わる刃物があります。",
+      "story": "丸い持ち手の木鋏と、庭木の葉を一枚だけ描きました。",
+      "related": [
+        [
+          "yoita-plane-shavings",
+          "同じ越後で受け継がれる刃物の手仕事"
+        ]
+      ]
+    },
+    {
+      "id": "wakasa-agate-rings",
+      "drawing": "agate",
+      "code": "1202",
+      "cityId": "craft-folio-obama",
+      "pref": "JP-18",
+      "place": "小浜市",
+      "name": "光を通す若狭めのうの丸飾り",
+      "subject": "若狭めのう細工",
+      "fact": "若狭のめのう細工では、めのうを削り、研磨してさまざまな形に仕立てます。",
+      "story": "めのうの縞が見える断面を、小さな展示台に立てました。",
+      "related": [
+        [
+          "wakasa-shell-inlay-chopsticks",
+          "同じ若狭で受け継がれる、石と貝の異なる光"
+        ]
+      ]
+    },
+    {
+      "id": "wakasa-shell-inlay-chopsticks",
+      "drawing": "chopsticks",
+      "code": "0518",
+      "cityId": "craft-folio-obama",
+      "pref": "JP-18",
+      "place": "小浜市",
+      "name": "海底を写した若狭の塗り箸",
+      "subject": "若狭塗",
+      "fact": "若狭塗には、貝殻や卵殻などで模様をつけ、漆を塗り重ねて研ぎ出す技法があります。",
+      "story": "青い海底のような小片を、細長い二本の箸に並べました。",
+      "related": [
+        [
+          "wakasa-agate-rings",
+          "同じ若狭で受け継がれる、石と貝の異なる光"
+        ]
+      ]
+    },
+    {
+      "id": "echizen-ash-glaze-jar",
+      "drawing": "echizen",
+      "code": "0412",
+      "cityId": "craft-folio-echizen-town",
+      "pref": "JP-18",
+      "place": "越前町",
+      "name": "薪の色を受けた越前の水壺",
+      "subject": "越前焼",
+      "fact": "越前焼は日本六古窯の一つで、水や穀物などを入れる甕が作られてきました。",
+      "story": "薪の灰が自然にかかったような、丸い水壺です。"
+    },
+    {
+      "id": "hida-shunkei-amber-tray",
+      "drawing": "shunkei",
+      "code": "0516",
+      "cityId": "workshop-takayama",
+      "pref": "JP-21",
+      "place": "高山市",
+      "name": "透いた飴色の飛騨の角盆",
+      "subject": "飛騨春慶",
+      "fact": "飛騨春慶では、木目を生かす透明感のある漆塗りが伝わっています。",
+      "story": "金色の木目を残した、角を折り上げた手のひらの盆です。"
+    },
+    {
+      "id": "akazu-dripping-glaze-caddy",
+      "drawing": "akazu",
+      "code": "0408",
+      "cityId": "craft-folio-seto",
+      "pref": "JP-23",
+      "place": "瀬戸市",
+      "name": "赤津の釉を重ねた耳付き茶入れ",
+      "subject": "赤津焼",
+      "fact": "赤津焼は愛知県瀬戸市の焼きもので、古くから伝わる複数の釉薬の技法が特徴です。",
+      "story": "取っ手のある茶入れに、雨粒の形に流れる釉薬を描きました。",
+      "related": [
+        [
+          "seto-blue-bird-flask",
+          "同じ瀬戸の、土と白磁の異なる表情"
+        ]
+      ]
+    },
+    {
+      "id": "seto-blue-bird-flask",
+      "drawing": "sometsuke",
+      "code": "0409",
+      "cityId": "craft-folio-seto",
+      "pref": "JP-23",
+      "place": "瀬戸市",
+      "name": "瀬戸の呉須を使う鳥絵の徳利",
+      "subject": "瀬戸染付焼",
+      "fact": "瀬戸染付焼では、白い素地に呉須で描く絵付けの技法が伝わっています。",
+      "story": "二羽の鳥が草の上を飛ぶ絵を、首の長い徳利に描きました。",
+      "related": [
+        [
+          "akazu-dripping-glaze-caddy",
+          "同じ瀬戸の、土と白磁の異なる表情"
+        ]
+      ]
+    },
+    {
+      "id": "toyohashi-brush-set",
+      "drawing": "brushes",
+      "code": "1002",
+      "cityId": "craft-folio-toyohashi",
+      "pref": "JP-23",
+      "place": "豊橋市",
+      "name": "水を含ませた豊橋の筆の束",
+      "subject": "豊橋筆",
+      "fact": "豊橋筆では、毛を混ぜるとき水を使う練り混ぜを行い、穂を整えます。",
+      "story": "太さの異なる筆を三本、毛先をそろえて並べました。"
+    },
+    {
+      "id": "okazaki-rain-stone-basin",
+      "drawing": "basin",
+      "code": "1102",
+      "cityId": "heritage-okazaki",
+      "pref": "JP-23",
+      "place": "岡崎市",
+      "name": "岡崎の石を彫った庭の水鉢",
+      "subject": "岡崎石工品",
+      "fact": "岡崎石工品は石を加工する手仕事で、燈籠や庭の水鉢などが作られます。",
+      "story": "縁を浅く刻んだ石の鉢に、雨の跡を描きました。"
+    },
+    {
+      "id": "owari-enamel-flower-pin",
+      "drawing": "enamel",
+      "code": "1410",
+      "cityId": "craft-folio-ama",
+      "pref": "JP-23",
+      "place": "あま市",
+      "name": "尾張の七宝に着想を得た花の胸飾り",
+      "subject": "尾張七宝",
+      "fact": "尾張七宝では金属の素地に釉薬を施して焼き付ける技法が伝わっています。",
+      "story": "金色のふちを残し、青い地に小花を散らした架空の胸飾りです。",
+      "wear": true
+    },
+    {
+      "id": "kyoto-moon-scroll",
+      "drawing": "scroll",
+      "code": "1413",
+      "cityId": "kyoto",
+      "pref": "JP-26",
+      "place": "京都市",
+      "name": "京の表具を思う野の月の掛軸",
+      "subject": "京表具",
+      "fact": "京表具では紙や布の縁取りや裏打ちを施し、書画を掛軸などに仕立てます。",
+      "story": "すすきの野と月を描き、藍色の細い布で縁取りました。",
+      "wall": true,
+      "related": [
+        [
+          "kyoto-bamboo-posy-basket",
+          "京の座敷を飾る、季節を映す別の手仕事"
+        ]
+      ]
+    },
+    {
+      "id": "kyoto-bamboo-posy-basket",
+      "drawing": "posy",
+      "code": "1508",
+      "cityId": "kyoto",
+      "pref": "JP-26",
+      "place": "京都市",
+      "name": "京のしなやかな竹花籠",
+      "subject": "京竹工芸",
+      "fact": "京竹工芸の花籠は、細く割り整えた竹ひごを組んで作ります。",
+      "story": "竹ひごの向きが分かる花籠に、小花を二輪挿しました。",
+      "related": [
+        [
+          "kyoto-moon-scroll",
+          "京の座敷を飾る、季節を映す別の手仕事"
+        ]
+      ]
+    },
+    {
+      "id": "kongo-reed-blind",
+      "drawing": "blind",
+      "code": "0623",
+      "cityId": "craft-folio-tondabayashi",
+      "pref": "JP-27",
+      "place": "富田林市",
+      "name": "金剛の細竹を結んだ座敷簾",
+      "subject": "大阪金剛簾",
+      "fact": "大阪金剛簾では、竹ひごを糸でつづり、座敷で使う簾に仕立てます。",
+      "story": "細竹の明暗を描き、薄紅の房を垂らしました。",
+      "wall": true
+    },
+    {
+      "id": "izumi-glass-bead-necklace",
+      "drawing": "necklace",
+      "code": "1505",
+      "cityId": "izumi",
+      "pref": "JP-27",
+      "place": "和泉市",
+      "name": "和泉のガラス玉をつないだ首飾り",
+      "subject": "いずみガラス",
+      "fact": "大阪府和泉市では、ガラス玉の製造から始まったガラス産業が続いてきました。",
+      "story": "透き通る玉をひとつずつ木綿糸で結んだ首飾りです。"
+    },
+    {
+      "id": "fukuyama-paulownia-koto",
+      "drawing": "koto",
+      "code": "1415",
+      "cityId": "craft-folio-fukuyama",
+      "pref": "JP-34",
+      "place": "福山市",
+      "name": "福山の音を思う小さな琴",
+      "subject": "福山琴",
+      "fact": "福山琴には、桐の胴を削り、弦を張って琴を仕上げる技が受け継がれています。",
+      "story": "斜めに並んだ琴柱と、桐のやさしい木目を描きました。"
+    },
+    {
+      "id": "agano-green-bird-pourer",
+      "drawing": "bird_jug",
+      "code": "0423",
+      "cityId": "craft-folio-fukuchi",
+      "pref": "JP-40",
+      "place": "福智町",
+      "name": "上野の緑釉を流す鳥の注器",
+      "subject": "上野焼",
+      "fact": "上野焼には、銅を含んだ緑色の釉薬を用いる技法があります。",
+      "story": "緑の釉薬が流れる小さな鳥の形の注器です。"
+    },
+    {
+      "id": "yamaga-folded-paper-lantern",
+      "drawing": "lantern",
+      "code": "1418",
+      "cityId": "craft-folio-yamaga",
+      "pref": "JP-43",
+      "place": "山鹿市",
+      "name": "紙を組んで作る山鹿の灯籠",
+      "subject": "山鹿灯籠",
+      "fact": "山鹿灯籠は、和紙と糊を使って立体に組み上げる工芸品です。",
+      "story": "小さな方形の灯りを紙で組んだように描き、屋根の重なりを見せました。"
+    }
+  ]
+}

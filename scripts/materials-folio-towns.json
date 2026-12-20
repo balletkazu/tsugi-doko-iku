@@ -1,0 +1,106 @@
+{
+  "craft-folio-odawara": {
+    "name": "小田原市",
+    "pref": "JP-14"
+  },
+  "craft-folio-taito": {
+    "name": "台東区",
+    "pref": "JP-13"
+  },
+  "craft-tokamachi": {
+    "name": "十日町市",
+    "pref": "JP-15"
+  },
+  "fukuoka": {
+    "name": "福岡市博多区",
+    "pref": "JP-40"
+  },
+  "hakusan": {
+    "name": "白山市",
+    "pref": "JP-17"
+  },
+  "kanazawa": {
+    "name": "金沢市",
+    "pref": "JP-17"
+  },
+  "karatsu": {
+    "name": "唐津市",
+    "pref": "JP-41"
+  },
+  "kofu": {
+    "name": "甲府市",
+    "pref": "JP-19"
+  },
+  "kyoto": {
+    "name": "京都市",
+    "pref": "JP-26"
+  },
+  "naha": {
+    "name": "那覇市",
+    "pref": "JP-47"
+  },
+  "nara": {
+    "name": "奈良市",
+    "pref": "JP-29"
+  },
+  "nature-folio-ishigaki": {
+    "name": "石垣市",
+    "pref": "JP-47"
+  },
+  "nature-folio-tottori": {
+    "name": "鳥取市",
+    "pref": "JP-31"
+  },
+  "route-haebaru": {
+    "name": "南風原町",
+    "pref": "JP-47"
+  },
+  "route-hamada": {
+    "name": "浜田市",
+    "pref": "JP-32"
+  },
+  "route-izumo": {
+    "name": "出雲市",
+    "pref": "JP-32"
+  },
+  "route-toho": {
+    "name": "東峰村",
+    "pref": "JP-40"
+  },
+  "sakai": {
+    "name": "堺市",
+    "pref": "JP-27"
+  },
+  "shizuoka": {
+    "name": "静岡市",
+    "pref": "JP-22"
+  },
+  "suzuka": {
+    "name": "鈴鹿市",
+    "pref": "JP-24"
+  },
+  "table-folio-niigata": {
+    "name": "新潟市",
+    "pref": "JP-15"
+  },
+  "takahama": {
+    "name": "高浜市",
+    "pref": "JP-23"
+  },
+  "toyooka": {
+    "name": "豊岡市",
+    "pref": "JP-28"
+  },
+  "workbench-nagoya": {
+    "name": "名古屋市",
+    "pref": "JP-23"
+  },
+  "workshop-ojiya": {
+    "name": "小千谷市",
+    "pref": "JP-15"
+  },
+  "workshop-osaka": {
+    "name": "大阪市",
+    "pref": "JP-27"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "regionId": "jp-komatsu-kibagata",
+  "timezone": "Asia/Tokyo",
+  "outputSlug": "komatsu",
+  "bounds": [36.32, 136.40, 36.43, 136.52],
+  "documentation": "docs/manyosen-komatsu-transit.md",
+  "feeds": [
+    {
+      "id": "kibagatasen",
+      "publisher": "3000020172031",
+      "name": "小松市コミュニティバス・木場潟線",
+      "mode": "bus",
+      "routeTypes": ["3"],
+      "license": "CC0-1.0",
+      "catalog": "https://api.gtfs-data.jp/v2/organizations/komatsucity/feeds/kibagatasen",
+      "download": "https://api.gtfs-data.jp/v2/organizations/komatsucity/feeds/kibagatasen/files/feed.zip?uid=4d4bea59-514b-4ae3-9214-eb54afae2b2a"
+    }
+  ],
+  "places": []
+}
